@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 452" font-family="-apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif" font-size="12" role="img" aria-label="Info card tab 直接拖曳資訊的位置和大小">
+<rect x="1" y="1" width="758" height="450" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<path d="M1 44H759M196 44V398M540 44V398" fill="none" stroke="#8c959f" stroke-width="0.7"/>
+<text x="24" y="28" fill="#59636e" font-size="13">‹ Home</text>
+<text x="84" y="28" fill="#1f2328" font-weight="600" font-size="13">燈光</text>
+<text x="220" y="28" fill="#1f2328" font-weight="600" font-size="13">Info card</text>
+<text x="316" y="28" fill="#59636e" font-size="13">Control panels</text>
+<path d="M220 43H278" fill="none" stroke="#0969da" stroke-width="2"/>
+<text x="24" y="70" fill="#1f2328" font-weight="600" font-size="13">資訊</text>
+<text x="32" y="102" fill="#1f2328">圖示</text>
+<text x="32" y="130" fill="#1f2328">名稱</text>
+<rect x="20" y="142" width="160" height="28" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="32" y="160" fill="#1f2328" font-weight="600">亮度數值</text>
+<text x="32" y="190" fill="#1f2328">色溫數值</text>
+<text x="32" y="218" fill="#59636e">+ 新增資訊</text>
+<text x="24" y="262" fill="#1f2328" font-weight="600" font-size="13">Control（只有一個）</text>
+<text x="32" y="290" fill="#1f2328">亮度</text>
+<text x="360" y="76" fill="#1f2328" font-weight="600" font-size="13" text-anchor="middle">Info card（預覽）</text>
+<circle cx="360" cy="242" r="140" fill="#1b1d21" stroke="#8c959f" stroke-width="1.25"/>
+<path d="M353 171C353 165 347 162 347 153A13 13 0 0 1 373 153C373 162 367 165 367 171Z M355 177H365" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="206" fill="#c9ccd1" font-size="16" text-anchor="middle">燈光</text>
+<text x="360" y="272" fill="#ffffff" font-weight="600" font-size="44" text-anchor="middle">80%</text>
+<rect x="305" y="231" width="110" height="50" rx="0" fill="none" stroke="#54aeff" stroke-width="1.5"/>
+<rect x="301.5" y="227.5" width="7" height="7" rx="0" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+<rect x="301.5" y="252.5" width="7" height="7" rx="0" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+<rect x="301.5" y="277.5" width="7" height="7" rx="0" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+<rect x="356.5" y="227.5" width="7" height="7" rx="0" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+<rect x="356.5" y="277.5" width="7" height="7" rx="0" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+<rect x="411.5" y="227.5" width="7" height="7" rx="0" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+<rect x="411.5" y="252.5" width="7" height="7" rx="0" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+<rect x="411.5" y="277.5" width="7" height="7" rx="0" fill="#ffffff" stroke="#54aeff" stroke-width="1.5"/>
+<text x="360" y="318" fill="#c9ccd1" font-size="18" text-anchor="middle">4000 K</text>
+<text x="556" y="70" fill="#1f2328" font-weight="600" font-size="13">屬性</text>
+<text x="556" y="100" fill="#59636e">類型</text>
+<rect x="626" y="84" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="100" fill="#1f2328">數值</text>
+<text x="556" y="134" fill="#59636e">Entity ID</text>
+<rect x="626" y="118" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="134" fill="#1f2328">light.bedroom</text>
+<text x="556" y="168" fill="#59636e">X、Y</text>
+<rect x="626" y="152" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="168" fill="#1f2328">180、198</text>
+<text x="556" y="202" fill="#59636e">寬、高</text>
+<rect x="626" y="186" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="202" fill="#1f2328">141、64</text>
+<text x="556" y="236" fill="#59636e">文字大小</text>
+<rect x="626" y="220" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="236" fill="#1f2328">56 px</text>
+<text x="556" y="270" fill="#59636e">顏色</text>
+<rect x="626" y="254" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="270" fill="#1f2328">跟隨 page</text>
+<rect x="664" y="354" width="76" height="30" rx="15" fill="#f0f2f4" stroke="#8c959f" stroke-width="1"/>
+<text x="702" y="373" fill="#1f2328" font-weight="600" text-anchor="middle">Theme</text>
+<path d="M1 398H759" fill="none" stroke="#8c959f" stroke-width="0.7"/>
+<text x="24" y="430" fill="#59636e">有未套用的修改</text>
+<rect x="640" y="410" width="102" height="30" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="691" y="430" fill="#1f2328" font-weight="600" font-size="13" text-anchor="middle">套用設定</text>
+</svg>

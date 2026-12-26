@@ -1,0 +1,42 @@
+# Example: a bedroom knob on a JC3636F318, using the preset knobs/JC3636F318/config.yaml.
+#
+# DRAFT: this does not compile yet, because the knob_remote component is not implemented.
+
+esphome:
+  name: bedroom-knob
+
+logger:
+
+api:                              # ESPHome built-in: the connection to Home Assistant. Also allow
+                                  # this device to perform actions in Home Assistant's ESPHome
+                                  # integration, or it cannot control anything.
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+external_components:              # ESPHome built-in: load this component from GitHub
+  - source: github://andy840119/KnobRemote
+
+packages:                         # ESPHome built-in: include YAML from outside this file
+  remote:
+    url: https://github.com/andy840119/KnobRemote
+    files:
+      - path: knobs/JC3636F318/config.yaml
+        vars:                     # variables listed at the top of the preset; all are optional
+          enable_vibration: false # this knob sits next to the bed, so keep it quiet
+          # enable_battery: true
+
+# Optional: change something without a variable. Your values win over the preset, and everything you
+# leave out keeps the preset's value.
+# esp32:                          # ESPHome built-in, already filled in by the preset
+#   cpu_frequency: 240MHz
+
+# Optional: ask for a password on the web page.
+# web_server:                     # ESPHome built-in
+#   auth:
+#     username: admin
+#     password: !secret web_password

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 496" font-family="-apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif" font-size="12" role="img" aria-label="Control panels tab 編輯 panel 和 control">
+<rect x="1" y="1" width="758" height="494" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<path d="M1 44H759M196 44V442M540 44V442" fill="none" stroke="#8c959f" stroke-width="0.7"/>
+<text x="24" y="28" fill="#59636e" font-size="13">‹ Home</text>
+<text x="84" y="28" fill="#1f2328" font-weight="600" font-size="13">燈光</text>
+<text x="220" y="28" fill="#59636e" font-size="13">Info card</text>
+<text x="316" y="28" fill="#1f2328" font-weight="600" font-size="13">Control panels</text>
+<path d="M316 43H410" fill="none" stroke="#0969da" stroke-width="2"/>
+<text x="24" y="70" fill="#1f2328" font-weight="600" font-size="13">Panel（拖曳排序）</text>
+<rect x="20" y="84" width="160" height="30" rx="8" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="32" y="104" fill="#1f2328" font-weight="600" font-size="13">Panel 1</text>
+<path d="M160 97l4 4l4 -4M161 319l4 4l-4 4" fill="none" stroke="#59636e" stroke-width="1.5"/>
+<text x="40" y="136" fill="#1f2328" font-weight="600">Lights</text>
+<text x="82" y="136" fill="#59636e">control group</text>
+<rect x="48" y="146" width="132" height="26" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="60" y="164" fill="#1f2328" font-weight="600">1　亮度</text>
+<text x="60" y="190" fill="#1f2328">2　開關</text>
+<text x="60" y="214" fill="#1f2328">3　色溫</text>
+<text x="60" y="238" fill="#1f2328">4　顏色</text>
+<text x="40" y="264" fill="#1f2328">5　夜燈</text>
+<text x="40" y="290" fill="#59636e">+ 新增 control</text>
+<rect x="20" y="308" width="160" height="30" rx="8" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="32" y="328" fill="#1f2328" font-weight="600" font-size="13">Panel 2</text>
+<text x="32" y="364" fill="#59636e" font-size="13">+ 新增 panel</text>
+<text x="360" y="76" fill="#1f2328" font-weight="600" font-size="13" text-anchor="middle">Panel 1（預覽）</text>
+<text x="360" y="96" fill="#59636e" text-anchor="middle">點選後，拖曳移動，或拖曳兩端改變寬度</text>
+<circle cx="360" cy="256" r="140" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<path d="M272.3 168.3A124 124 0 0 1 447.7 168.3" fill="none" stroke="#80ccff" stroke-width="22"/>
+<path d="M449.2 169.9A124 124 0 0 1 482.1 234.5" fill="none" stroke="#d8dee4" stroke-width="22"/>
+<path d="M482.1 277.5A124 124 0 0 1 447.7 343.7" fill="none" stroke="#d8dee4" stroke-width="22"/>
+<path d="M423.9 362.3A124 124 0 0 1 296.1 362.3" fill="none" stroke="#d8dee4" stroke-width="22"/>
+<path d="M258.4 327.1A124 124 0 0 1 247.6 203.6" fill="none" stroke="#d8dee4" stroke-width="22"/>
+<circle cx="272.3" cy="168.3" r="6" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<circle cx="447.7" cy="168.3" r="6" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<text x="360.0" y="136.0" fill="#1f2328" font-weight="600" text-anchor="middle">1</text>
+<text x="470.5" y="203.7" fill="#1f2328" font-weight="600" text-anchor="middle">4</text>
+<text x="470.0" y="317.3" fill="#1f2328" font-weight="600" text-anchor="middle">5</text>
+<text x="360.0" y="384.0" fill="#1f2328" font-weight="600" text-anchor="middle">back</text>
+<text x="236.5" y="270.8" fill="#1f2328" font-weight="600" text-anchor="middle">3</text>
+<text x="360" y="170" fill="#1f2328" font-weight="600" text-anchor="middle">亮度（已選取）</text>
+<circle cx="360" cy="256" r="42" fill="#f0f2f4" stroke="#8c959f" stroke-width="1.25"/>
+<text x="360" y="244" fill="#1f2328" font-weight="600" text-anchor="middle">2</text>
+<text x="360" y="264" fill="#1f2328" font-weight="600" font-size="13" text-anchor="middle">開關</text>
+<text x="556" y="70" fill="#1f2328" font-weight="600" font-size="13">Info</text>
+<text x="556" y="94" fill="#59636e">名稱</text>
+<rect x="626" y="78" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="94" fill="#1f2328">亮度</text>
+<text x="556" y="126" fill="#1f2328" font-weight="600" font-size="13">Control</text>
+<text x="742" y="126" fill="#59636e" text-anchor="end">由 control group 固定</text>
+<text x="556" y="150" fill="#59636e">元件</text>
+<rect x="626" y="134" width="116" height="24" rx="4" fill="#f0f2f4" stroke="#f0f2f4" stroke-width="1"/>
+<text x="634" y="150" fill="#1f2328">Slider</text>
+<text x="556" y="178" fill="#59636e">Entity ID</text>
+<rect x="626" y="162" width="116" height="24" rx="4" fill="#f0f2f4" stroke="#f0f2f4" stroke-width="1"/>
+<text x="634" y="178" fill="#1f2328">light.bedroom</text>
+<rect x="556" y="192" width="14" height="14" rx="3" fill="#f0f2f4" stroke="#8c959f" stroke-width="1.5"/>
+<path d="M559 199l3 3l5 -6" fill="none" stroke="#59636e" stroke-width="1.8"/>
+<text x="578" y="204" fill="#1f2328">Immediately-Apply</text>
+<text x="556" y="228" fill="#1f2328" font-weight="600" font-size="13">Layout</text>
+<text x="556" y="252" fill="#59636e">Type</text>
+<rect x="626" y="236" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="252" fill="#1f2328">border</text>
+<text x="556" y="280" fill="#59636e">角度</text>
+<rect x="626" y="264" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="280" fill="#1f2328">0°</text>
+<text x="556" y="308" fill="#59636e">寬度</text>
+<rect x="626" y="292" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="308" fill="#1f2328">90°</text>
+<text x="556" y="340" fill="#1f2328" font-weight="600" font-size="13">Theme</text>
+<text x="556" y="364" fill="#59636e">配色</text>
+<rect x="626" y="348" width="116" height="24" rx="4" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="634" y="364" fill="#1f2328">跟隨 page</text>
+<rect x="664" y="398" width="76" height="30" rx="15" fill="#f0f2f4" stroke="#8c959f" stroke-width="1"/>
+<text x="702" y="417" fill="#1f2328" font-weight="600" text-anchor="middle">Theme</text>
+<path d="M1 442H759" fill="none" stroke="#8c959f" stroke-width="0.7"/>
+<text x="24" y="474" fill="#59636e">有未套用的修改</text>
+<rect x="640" y="454" width="102" height="30" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="691" y="474" fill="#1f2328" font-weight="600" font-size="13" text-anchor="middle">套用設定</text>
+</svg>
