@@ -52,6 +52,7 @@ See [`knobs/`](knobs/README.md). The first planned board is the JC3636F318.
 | --- | --- |
 | [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
 | [`examples/`](examples/) | Complete device configurations |
+| [`design/device/`](design/device/README.md) | Drawings of every device screen (SVG, Traditional Chinese) |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |
 | [`doc/`](doc/hardware.md) | Hardware requirements and notes (Traditional Chinese) |
 

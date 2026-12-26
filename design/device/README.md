@@ -1,0 +1,226 @@
+# 裝置畫面設計
+
+每個畫面一張 SVG，畫在 360 × 360 的[設計畫布](../../spec/device/canvas.md)上。畫面內容和操作以 [spec/device/](../../spec/device/README.md) 為準。
+圖中的家電、名稱和數值都是範例。文字已經轉成外框，在任何電腦上看起來都一樣。
+
+風格參考 [elecrow-crowpanel-esphome-thermostat](https://github.com/Jastreb07/elecrow-crowpanel-esphome-thermostat)：黑底、大數字、外圈弧形。
+
+## Home
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="home/light.svg" width="240" alt="Home，燈光的 info card"><br>Home，燈光的 info card</td>
+<td align="center" width="33%"><img src="home/light-off.svg" width="240" alt="Home，燈光關閉"><br>Home，燈光關閉</td>
+<td align="center" width="33%"><img src="home/climate.svg" width="240" alt="Home，冷氣的 info card"><br>Home，冷氣的 info card</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="home/button.svg" width="240" alt="Home，情境的 info card"><br>Home，情境的 info card</td>
+</tr>
+</table>
+
+底部的圓點是 page 的位置。圓點使用 Home theme 的顏色，info card 使用 page 的顏色。
+
+## Panel
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="panel/lights.svg" width="240" alt="Lights panel，燈光開啟"><br>Lights panel，燈光開啟</td>
+<td align="center" width="33%"><img src="panel/lights-off.svg" width="240" alt="Lights panel，燈光關閉"><br>Lights panel，燈光關閉</td>
+<td align="center" width="33%"><img src="panel/lights-knob-ux.svg" width="240" alt="Lights panel，Knob UX，目前的 control 是亮度"><br>Lights panel，Knob UX，目前的 control 是亮度</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="panel/lights-knob-ux-center.svg" width="240" alt="Lights panel，Knob UX，目前的 control 是開關"><br>Lights panel，Knob UX，目前的 control 是開關</td>
+<td align="center" width="33%"><img src="panel/climate.svg" width="240" alt="Climate panel"><br>Climate panel</td>
+<td align="center" width="33%"><img src="panel/ceiling-light-remote.svg" width="240" alt="吸頂燈遙控器 panel，共兩個 panel"><br>吸頂燈遙控器 panel，共兩個 panel</td>
+</tr>
+</table>
+
+- 沒有開啟的區塊是同色相的暗色，開啟的區塊整塊填滿。
+- Slider 的區塊沿著外緣有一條細線，表示目前的數值。
+- Knob UX 用白色粗框標示目前的 control。
+- 有多個 panel 時，back button 裡的圓點表示目前是第幾個。
+
+## 全螢幕 UI：Slider、Plus / Minus Slider、Switch、Button
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="control/slider.svg" width="240" alt="Slider"><br>Slider</td>
+<td align="center" width="33%"><img src="control/slider-apply.svg" width="240" alt="Slider，不勾選（要按套用）"><br>Slider，不勾選（要按套用）</td>
+<td align="center" width="33%"><img src="control/slider-temperature.svg" width="240" alt="Slider，目標溫度"><br>Slider，目標溫度</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="control/slider-color-temperature.svg" width="240" alt="Slider，色溫"><br>Slider，色溫</td>
+<td align="center" width="33%"><img src="control/plus-minus.svg" width="240" alt="Plus / Minus Slider，還沒轉動"><br>Plus / Minus Slider，還沒轉動</td>
+<td align="center" width="33%"><img src="control/plus-minus-increase.svg" width="240" alt="Plus / Minus Slider，往右轉一格"><br>Plus / Minus Slider，往右轉一格</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="control/switch-on.svg" width="240" alt="Switch，開啟"><br>Switch，開啟</td>
+<td align="center" width="33%"><img src="control/switch-off.svg" width="240" alt="Switch，關閉"><br>Switch，關閉</td>
+<td align="center" width="33%"><img src="control/button-hold.svg" width="240" alt="Button，按住時"><br>Button，按住時</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="control/button-trigger.svg" width="240" alt="Button，觸發時光圈擴散"><br>Button，觸發時光圈擴散</td>
+</tr>
+</table>
+
+不勾選 Immediately-Apply 時，外圈上的小圓點是還沒改變前的數值。
+
+## 全螢幕 UI：Select、Color、Date、Time、Datetime
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="control/select.svg" width="240" alt="Select 和 Text-select"><br>Select 和 Text-select</td>
+<td align="center" width="33%"><img src="control/select-apply.svg" width="240" alt="Select 和 Text-select，不勾選（要按套用）"><br>Select 和 Text-select，不勾選（要按套用）</td>
+<td align="center" width="33%"><img src="control/color.svg" width="240" alt="Color"><br>Color</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="control/color-apply.svg" width="240" alt="Color，不勾選（要按套用）"><br>Color，不勾選（要按套用）</td>
+<td align="center" width="33%"><img src="control/date.svg" width="240" alt="Date，選到月"><br>Date，選到月</td>
+<td align="center" width="33%"><img src="control/time.svg" width="240" alt="Time，選到小時"><br>Time，選到小時</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="control/datetime.svg" width="240" alt="Datetime，選到分鐘"><br>Datetime，選到分鐘</td>
+</tr>
+</table>
+
+Text-select 和 Select 使用同一個畫面。
+
+## 全螢幕 UI：唯讀元件
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="control/sensor.svg" width="240" alt="Sensor"><br>Sensor</td>
+<td align="center" width="33%"><img src="control/binary-sensor.svg" width="240" alt="Binary Sensor"><br>Binary Sensor</td>
+<td align="center" width="33%"><img src="control/event.svg" width="240" alt="Event"><br>Event</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="control/device-tracker.svg" width="240" alt="Device tracker"><br>Device tracker</td>
+<td align="center" width="33%"><img src="control/weather.svg" width="240" alt="Weather"><br>Weather</td>
+</tr>
+</table>
+
+唯讀元件是蓋在 panel 上的一張圓形卡片。外面變暗的部分就是「外面區域」，點了會關閉。
+
+## 設定與小工具
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="settings/list.svg" width="240" alt="設定與小工具"><br>設定與小工具</td>
+<td align="center" width="33%"><img src="settings/list-knob-ux.svg" width="240" alt="設定與小工具，Knob UX，選到亮度"><br>設定與小工具，Knob UX，選到亮度</td>
+<td align="center" width="33%"><img src="settings/brightness.svg" width="240" alt="螢幕亮度"><br>螢幕亮度</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="settings/countdown-set.svg" width="240" alt="倒數計時，設定時間"><br>倒數計時，設定時間</td>
+<td align="center" width="33%"><img src="settings/countdown-running.svg" width="240" alt="倒數計時，倒數中"><br>倒數計時，倒數中</td>
+<td align="center" width="33%"><img src="settings/countdown-paused.svg" width="240" alt="倒數計時，暫停"><br>倒數計時，暫停</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="settings/countdown-alert.svg" width="240" alt="倒數計時，時間到"><br>倒數計時，時間到</td>
+</tr>
+</table>
+
+沒有喇叭的裝置不顯示「聲音」。
+
+## 斷線與啟動
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="system/offline-home.svg" width="240" alt="Home，已斷線"><br>Home，已斷線</td>
+<td align="center" width="33%"><img src="system/offline-panel.svg" width="240" alt="Panel，已斷線"><br>Panel，已斷線</td>
+<td align="center" width="33%"><img src="system/connecting.svg" width="240" alt="開機連線中"><br>開機連線中</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="system/not-configured.svg" width="240" alt="還沒有任何 page"><br>還沒有任何 page</td>
+</tr>
+</table>
+
+「連線中」和「尚未設定」規格裡還沒有寫，是這次補上的。
+
+## 淺色
+
+淺色先畫有代表性的 8 張，其餘用相同的規則換色。
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="light-theme/home-light.svg" width="240" alt="Home，燈光的 info card"><br>Home，燈光的 info card</td>
+<td align="center" width="33%"><img src="light-theme/panel-lights.svg" width="240" alt="Lights panel，燈光開啟"><br>Lights panel，燈光開啟</td>
+<td align="center" width="33%"><img src="light-theme/panel-climate.svg" width="240" alt="Climate panel"><br>Climate panel</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="light-theme/control-slider.svg" width="240" alt="Slider"><br>Slider</td>
+<td align="center" width="33%"><img src="light-theme/control-slider-apply.svg" width="240" alt="Slider，不勾選（要按套用）"><br>Slider，不勾選（要按套用）</td>
+<td align="center" width="33%"><img src="light-theme/control-plus-minus-increase.svg" width="240" alt="Plus / Minus Slider，往右轉一格"><br>Plus / Minus Slider，往右轉一格</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="light-theme/control-switch-on.svg" width="240" alt="Switch，開啟"><br>Switch，開啟</td>
+<td align="center" width="33%"><img src="light-theme/control-button-trigger.svg" width="240" alt="Button，觸發時光圈擴散"><br>Button，觸發時光圈擴散</td>
+</tr>
+</table>
+
+## 尺寸
+
+單位是設計畫布的 px，UI 大小為「中」。角度從正上方開始，順時針增加。
+
+| 項目 | 數值 |
+| --- | --- |
+| Panel 外圈 | 外半徑 178，寬 64 |
+| Panel 外圈的數值線 | 外半徑 178，寬 9 |
+| 區塊之間的間隔 | 2° |
+| Back button | 角度 180°，寬度 60° |
+| Lights、Climate 的外圈 control | 角度 0°、100°、260°，寬度各 100° |
+| 中心 control | 半徑 106 |
+| 目前的 control 的外框 | 寬 5 |
+| 全螢幕 UI 的外圈 | 外半徑 176，寬 22，從 225° 到 135°，共 270° |
+| 外圈的把手 | 半徑 15，加上 5 px 的背景色外框 |
+| OK | 100 × 52，中心 Y 292 |
+| 返回 | 112 × 52，中心 Y 292 |
+| 套用 | 148 × 60，中心 Y 202 |
+| Plus / Minus 的圓 | 半徑 56，中心 (114, 176) 和 (246, 176) |
+
+## 文字
+
+| 大小 | 用途 | 字型 |
+| --- | --- | --- |
+| 24 | 名稱、按鈕、區塊的數值 | Noto Sans TC、Barlow |
+| 40 | 狀態、選項、大數字的單位 | Noto Sans TC、Barlow |
+| 32、44、48、60 | 日期和時間的數字 | Barlow |
+| 64 | 有「套用」時的數值、唯讀數值 | Barlow |
+| 96 | 主要數值 | Barlow |
+
+中文只用 24 和 40 兩種大小，因為每多一種就要多放一份中文字型。最小的文字是 24 px，在 1.8 吋螢幕上約 3 mm 高。
+兩種字型都用 SemiBold（600），採 OFL 授權。圖示是 [Material Design Icons](https://pictogrammers.com/library/mdi/)，ESPHome 可以直接使用。
+
+## 顏色
+
+| 用途 | 深色 | 淺色 |
+| --- | --- | --- |
+| 背景 | `#000000` | `#f4f5f7` |
+| 無色的區塊、back button、卡片 | `#24282d` | `#d9dde3` |
+| OK、返回 | `#3a4047` | `#bcc3cc` |
+| 主要文字、把手 | `#ffffff` | `#101317` |
+| 次要文字 | `#b4bac2` | `#48505a` |
+
+使用者只選色相，其餘由裝置用 HSL 算出：
+
+| 用途 | 深色 | 淺色 |
+| --- | --- | --- |
+| 圖示和線條 | S 95%，L 從 55% 往上加，直到和背景的對比達到 7:1 | S 95%，L 從 55% 往下減，直到和背景的對比達到 3:1 |
+| 開啟的區塊、套用（上面的文字用黑色） | 同上 | S 95%，L 從 55% 往上加，直到和黑色的對比達到 7:1 |
+| 沒有開啟的區塊 | S 55%，L 15% | S 55%，L 84% |
+| 外圈的底色 | S 45%，L 27% | S 45%，L 72% |
+
+這樣藍色和紫色會自動變亮，不會在黑底上看不清楚。
+
+| 範例 | 色相 | 深色的圖示和線條 | 沒有開啟的區塊 | 外圈的底色 |
+| --- | --- | --- | --- | --- |
+| 燈光 | 45 | `#f9c31f` | `#3b3111` | `#645426` |
+| 冷氣 | 200 | `#1fb1f9` | `#112d3b` | `#264f64` |
+| 情境 | 280 | `#cc6cfb` | `#2d113b` | `#4f2664` |
+| 日期、時間 | 150 | `#1ff98c` | `#113b26` | `#266445` |
+| 感測器 | 175 | `#1ff9e7` | `#113b38` | `#26645f` |
+| Home、設定 | 210 | `#3698fa` | `#11263b` | `#264564` |
+| 斷線、時間到 | 0 | `#fb6262` | `#3b1111` | `#642626` |
+
+## 重新產生
+
+SVG 由 [`source/build.py`](source/build.py) 產生，要改尺寸、顏色或文字時改這個檔案，使用方式寫在檔案開頭。直接修改 SVG，下次產生時會被蓋掉。
