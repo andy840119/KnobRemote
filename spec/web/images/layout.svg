@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" font-family="-apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif" role="img" aria-label="Layout 頁示意圖">
+<rect x="1" y="1" width="758" height="458" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<text x="24" y="33" font-size="14" font-weight="600" fill="#0969da" text-anchor="start">Layout</text>
+<text x="100" y="33" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">Screen</text>
+<text x="176" y="33" font-size="14" font-weight="400" fill="#59636e" text-anchor="start">System</text>
+<path d="M24 44H72" stroke="#0969da" stroke-width="2"/><path d="M1 45H759" stroke="#8c959f" stroke-width="0.6"/>
+<text x="24" y="76" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Page 清單</text>
+<rect x="20" y="90" width="160" height="34" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.25"/>
+<text x="32" y="112" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">燈光</text>
+<text x="48" y="146" font-size="12" font-weight="400" fill="#0969da" text-anchor="start">Sub-page 1</text>
+<text x="48" y="170" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">+ 新增 sub-page</text>
+<rect x="20" y="184" width="160" height="34" rx="8" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="32" y="206" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">冷氣</text>
+<rect x="20" y="228" width="160" height="34" rx="8" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="32" y="250" font-size="13" font-weight="400" fill="#1f2328" text-anchor="start">風扇</text>
+<text x="32" y="290" font-size="13" font-weight="400" fill="#59636e" text-anchor="start">+ 新增 page</text>
+<path d="M196 45V404M540 45V404" stroke="#8c959f" stroke-width="0.6"/>
+<rect x="290" y="62" width="140" height="28" rx="8" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<rect x="360" y="62" width="70" height="28" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="1.25"/>
+<text x="325" y="81" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Card</text>
+<text x="395" y="81" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">Sub-page</text>
+<circle cx="360" cy="262" r="140" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<path d="M272.3 174.3A124 124 0 0 1 447.7 174.3" fill="none" stroke="#0969da" stroke-width="22" stroke-opacity="0.55"/>
+<path d="M464.0 194.5A124 124 0 0 1 444.6 352.7" fill="none" stroke="#8c959f" stroke-width="22" stroke-opacity="0.45"/>
+<path d="M275.4 352.7A124 124 0 0 1 256.0 194.5" fill="none" stroke="#8c959f" stroke-width="20" stroke-dasharray="5 4" stroke-opacity="0.35"/>
+<circle cx="272.3" cy="174.3" r="7" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<circle cx="447.7" cy="174.3" r="7" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<text x="236.9" y="282.1" font-size="18" font-weight="600" fill="#1f2328" text-anchor="middle">+</text>
+<text x="360" y="176" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">亮度（已選取）</text>
+<circle cx="360" cy="262" r="42" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.25"/>
+<text x="360" y="267" font-size="13" font-weight="600" fill="#1f2328" text-anchor="middle">開關</text>
+<rect x="314" y="360" width="92" height="24" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.25"/>
+<text x="360" y="377" font-size="11.5" font-weight="400" fill="#59636e" text-anchor="middle">back（鎖定）</text>
+<text x="556" y="76" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">屬性</text>
+<text x="556" y="120" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">元件</text>
+<rect x="626" y="104" width="116" height="24" rx="4" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<text x="634" y="120" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">Slider</text>
+<text x="556" y="154" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">名稱</text>
+<rect x="626" y="138" width="116" height="24" rx="4" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<text x="634" y="154" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">亮度</text>
+<text x="556" y="188" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">Entity ID</text>
+<rect x="626" y="172" width="116" height="24" rx="4" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<text x="634" y="188" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">light.bedroom</text>
+<text x="556" y="222" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">角度</text>
+<rect x="626" y="206" width="116" height="24" rx="4" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<text x="634" y="222" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">0°</text>
+<text x="556" y="256" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">寬度</text>
+<rect x="626" y="240" width="116" height="24" rx="4" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<text x="634" y="256" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">90°</text>
+<rect x="556" y="278" width="14" height="14" rx="3" fill="#0969da" stroke="#0969da" stroke-width="1.25"/>
+<path d="M559 285l3 3l5 -6" fill="none" stroke="#ffffff" stroke-width="1.8"/>
+<text x="578" y="290" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">主要 control</text>
+<rect x="556" y="308" width="14" height="14" rx="3" fill="#0969da" stroke="#0969da" stroke-width="1.25"/>
+<path d="M559 315l3 3l5 -6" fill="none" stroke="#ffffff" stroke-width="1.8"/>
+<text x="578" y="320" font-size="12" font-weight="400" fill="#1f2328" text-anchor="start">Immediately-Apply</text>
+<path d="M1 404H759" stroke="#8c959f" stroke-width="0.6"/>
+<text x="24" y="437" font-size="12" font-weight="400" fill="#59636e" text-anchor="start">有未套用的修改</text>
+<rect x="640" y="416" width="102" height="30" rx="8" fill="#0969da" stroke="#0969da" stroke-width="1.25"/>
+<text x="691" y="436" font-size="13" font-weight="600" fill="#ffffff" text-anchor="middle">套用設定</text>
+</svg>

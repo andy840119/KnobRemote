@@ -2,9 +2,15 @@
 
 建立 sub-page 時可以套用兩種範本。範本產生的每個 control 都和一般 control 一樣能設定 style。
 
+在 [Layout 頁](layout.md)套用範本的步驟：
+
+1. 新增 page 或 sub-page 時選擇範本。
+2. 家電範本輸入一次 entity ID，所有 control 共用；遙控器範本則逐一指定每個 control 的動作。
+3. 後台產生排好的 sub-page，之後可以自由修改。修改不會影響範本本身。
+
 ## 家電範本（control group）
 
-每個範本對應一種 HA 家電類型。各範本的 control 和排列方式[尚未定義](open-questions.md)。
+每個範本對應一種 HA 家電類型。各範本的 control 和排列方式[尚未定義](../open-questions.md)。
 
 | 範本 | 用途 | HA 類型 |
 | --- | --- | --- |

@@ -12,13 +12,31 @@
 
 ## 文件
 
+規格分成裝置和後台兩部分。裝置描述使用者在旋鈕上看到和操作的東西，後台描述使用者如何設定它。
+
+### 裝置
+
 | 文件 | 內容 |
 | --- | --- |
-| [ui-structure.md](ui-structure.md) | 主畫面、page、sub-page、card、版面與 style |
-| [interaction.md](interaction.md) | 觸控與旋鈕規則、全螢幕 UI、Immediately-Apply、斷線與閒置 |
-| [controls.md](controls.md) | 可操作與唯讀元件，以及對應的 HA 類型 |
-| [templates.md](templates.md) | 家電範本與遙控器範本 |
-| [settings.md](settings.md) | 網頁後台與裝置端設定 |
+| [device/ui-structure.md](device/ui-structure.md) | 主畫面、page、sub-page、card、版面與 style |
+| [device/interaction.md](device/interaction.md) | 觸控與旋鈕規則、全螢幕 UI、Immediately-Apply、斷線與閒置 |
+| [device/controls.md](device/controls.md) | 可操作與唯讀元件，以及對應的 HA 類型 |
+| [device/settings.md](device/settings.md) | 裝置下拉畫面的設定 |
+
+### 後台
+
+| 文件 | 內容 |
+| --- | --- |
+| [web/README.md](web/README.md) | 分頁、套用設定、連線與權限 |
+| [web/layout.md](web/layout.md) | Layout 頁：編輯 page、card、sub-page 和 control |
+| [web/templates.md](web/templates.md) | 家電範本與遙控器範本 |
+| [web/screen.md](web/screen.md) | Screen 頁：顏色、亮度、閒置 |
+| [web/system.md](web/system.md) | System 頁：名稱、語言、備份、韌體 |
+
+### 共用
+
+| 文件 | 內容 |
+| --- | --- |
 | [unsupported.md](unsupported.md) | 不支援的類型與理由 |
 | [open-questions.md](open-questions.md) | 還沒決定的問題 |
 

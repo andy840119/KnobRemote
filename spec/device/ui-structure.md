@@ -29,7 +29,7 @@ flowchart LR
 
 ## Sub-page
 
-一個 sub-page 可以放多個 control，並指定其中一個為主要 control。
+一個 sub-page 可以放多個 control，並指定其中一個為主要 control。編輯方式見[後台的 Layout 頁](../web/layout.md)。
 
 | 位置 | 規則 |
 | --- | --- |

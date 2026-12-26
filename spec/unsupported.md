@@ -23,7 +23,7 @@
 | --- | --- |
 | camera、image | 以操作為主，看影像不是重點 |
 | siren | 平常不需要手動操作 |
-| remote | 遙控器需求先由[遙控器範本](templates.md#遙控器範本)處理 |
+| remote | 遙控器需求先由[遙控器範本](web/templates.md#遙控器範本)處理 |
 | air_quality | 空氣品質現在多以 sensor 提供，用 Sensor 元件即可 |
 
 ## 不考慮支援

@@ -24,7 +24,7 @@
 | Text-select | 顯示 | 顯示 | 顯示 |
 | Date | 顯示 | 顯示 | 顯示 |
 
-標示「提案」的列尚未確認，見 [open-questions.md](open-questions.md)。
+標示「提案」的列尚未確認，見 [open-questions.md](../open-questions.md)。
 
 ## 唯讀元件
 
@@ -38,4 +38,4 @@
 | Device tracker | 裝置位置、是否在家 | device_tracker |
 | Weather | 天氣與預報 | weather |
 
-不支援的類型見 [unsupported.md](unsupported.md)。
+不支援的類型見 [unsupported.md](../unsupported.md)。

@@ -4,5 +4,5 @@
 
 目前在規格階段，還沒有可以安裝的韌體。
 
-- [spec/](spec/README.md)：UI 與功能規格
+- [spec/](spec/README.md)：UI 與功能規格，分成裝置（`device/`）和網頁後台（`web/`）
 - [doc/hardware.md](doc/hardware.md)：硬體需求與 JC3636F318
