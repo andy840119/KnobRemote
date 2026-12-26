@@ -29,7 +29,7 @@ Knob UX 一次只會有一個「目前的 control」，畫面會標示它。進�
 | Home、panel | 打開[設定與小工具](settings.md) | 下滑 | 下滑 |
 | Panel | 選擇要操作的 control | 看著螢幕點選 | 上下或左右按壓滑動，切換目前的 control |
 | Panel | 直接調整 | 轉旋鈕，調整主要 control | 轉旋鈕，調整目前的 control |
-| Panel | 執行，或打開全螢幕 UI | 點 control | 短碰任意位置 |
+| Panel | 打開全螢幕 UI（Button 和 Switch 會直接執行） | 點 control | 短碰任意位置 |
 | Panel | 快速操作 | 按住 control 並轉旋鈕 | 按住任意位置並轉旋鈕 |
 | Panel | 只看一下全螢幕 UI | 按住 control，不轉動就放開 | 按住任意位置，不轉動就放開 |
 | Panel | 切換 panel | 左右滑 | 左右滑 |
@@ -47,7 +47,7 @@ Knob UX 一次只會有一個「目前的 control」，畫面會標示它。進�
 Knob UX 切換 control 時，用震動讓使用者知道位置：
 
 - **每切換一個：** 震動一次。
-- **已經到底：** 在第一個繼續往前，或在最後一個繼續往後時，不會繞回另一端，並震動久一點。硬體能調整強度時，也可以震動得更用力；JC3636F318 的震動晶片是 DRV2605，效果還沒有用實機確認。
+- **已經到底：** 在第一個繼續往前，或在最後一個繼續往後時，不會繞回另一端，並震動久一點。硬體能調整強度時，也可以震動得更用力。
 
 ## Immediately-Apply
 
@@ -63,7 +63,7 @@ Knob UX 切換 control 時，用震動讓使用者知道位置：
 - **Date、Time、Datetime：** 一律和「不勾選」相同。日期選到一半就套用會很奇怪。
 - **Plus / Minus Slider：** 一律和「勾選」相同。
 
-沒有按住螢幕、直接轉旋鈕時，也會跳出全螢幕 UI。勾選時，停止旋轉 2 秒後關閉；不勾選時，畫面留著等使用者選擇 Apply 或 Back。
+沒有按住螢幕、直接轉旋鈕時，也會跳出全螢幕 UI。勾選時，停止旋轉 2 秒後關閉；不勾選時，畫面留著等使用者選擇 Apply 或 Back。Button 和 Switch 見 [controls.md](controls.md#各元件的行為)。
 
 ## 斷線與閒置
 

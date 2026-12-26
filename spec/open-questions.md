@@ -18,8 +18,8 @@
 
 ## 需要用實機確認
 
-- JC3636F318 的旋鈕方向和刻度、震動效果、電池電壓，見 [doc/hardware.md](../doc/hardware.md#還沒確認的項目)。
-- JC3636F318 的音訊晶片 ES8389 還沒有 ESPHome 元件，所以暫時不能用喇叭。
+- 各裝置還沒確認的硬體項目，例如 [JC3636F318](../knobs/JC3636F318/README.md#not-confirmed-yet)。
+- Button 閃一下的時間，以及怎樣算同一次旋轉，見 [controls.md](device/controls.md#button-的回饋)。
 - 新增 entity 時，不重新啟動、只和 HA 重新連線的做法是否可行。
 - 中文字型的容量和顯示速度。
 

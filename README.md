@@ -20,7 +20,7 @@ packages:                         # ESPHome built-in: include YAML files from ou
   remote:                         # This name is free to choose.
     url: https://github.com/andy840119/KnobRemote
     files:
-      - path: knobs/JC3636F318.yaml   # the preset for your knob
+      - path: knobs/JC3636F318/config.yaml  # the preset for your knob
         vars:                         # variables listed at the top of the preset
           enable_vibration: false     # override: turn vibration off (default: true)
 ```
@@ -50,7 +50,7 @@ See [`knobs/`](knobs/README.md). The first planned board is the JC3636F318.
 
 | Folder | Content |
 | --- | --- |
-| [`knobs/`](knobs/README.md) | Supported knobs, with one preset (ESPHome package) per board |
+| [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
 | [`examples/`](examples/) | Complete device configurations |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |
 | [`doc/`](doc/hardware.md) | Hardware requirements and notes (Traditional Chinese) |

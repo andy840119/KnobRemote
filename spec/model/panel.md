@@ -18,9 +18,9 @@ Knob UX 依清單由上到下切換目前的 control。Control group 裡的 cont
 
 ## 主要 control
 
-直接轉旋鈕時調整的 control。它不需要另外設定：順序最前面、而且能用旋鈕調整的 control 就是主要 control。Button 和唯讀元件會跳過。
+直接轉旋鈕時調整的 control。它不需要另外設定：順序最前面的可操作元件就是主要 control，唯讀元件會跳過。Button 也能用旋鈕觸發，所以不想一轉就觸發時，把它排在後面。
 
-Panel 裡沒有能用旋鈕調整的 control 時，後台會提醒，但可以套用；直接轉旋鈕時沒有作用。
+Panel 裡只有唯讀元件時，後台會提醒，但可以套用；直接轉旋鈕時沒有作用。
 
 ## Style
 

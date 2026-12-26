@@ -1,4 +1,4 @@
-# Example: a bedroom knob on a JC3636F318, using the preset knobs/JC3636F318.yaml.
+# Example: a bedroom knob on a JC3636F318, using the preset knobs/JC3636F318/config.yaml.
 #
 # DRAFT: this does not compile yet, because the knob_remote component is not implemented.
 
@@ -25,7 +25,7 @@ packages:                         # ESPHome built-in: include YAML from outside 
   remote:
     url: https://github.com/andy840119/KnobRemote
     files:
-      - path: knobs/JC3636F318.yaml
+      - path: knobs/JC3636F318/config.yaml
         vars:                     # variables listed at the top of the preset; all are optional
           enable_vibration: false # this knob sits next to the bed, so keep it quiet
           # enable_battery: true

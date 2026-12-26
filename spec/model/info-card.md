@@ -25,7 +25,7 @@
 - 預設使用第一個 panel 的[主要 control](panel.md#主要-control)。
 - 可以換成同一個 page 的其他 control。
 - 也可以直接在 info card 建立新的 control，因為這裡的操作方式可能和 panel 裡的不同。
-- Button 和唯讀元件不能指定。
+- 只能指定可操作元件，因為它們都能[用旋鈕操作](../device/controls.md#所有-control-的規則)。唯讀元件不能指定。
 
 ## 位置和文字大小的單位
 
