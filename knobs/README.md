@@ -8,7 +8,7 @@ hardware. Include it and override only what you need. See [Usage](../README.md#u
 
 | File | Board | Chip | Screen | Status |
 | --- | --- | --- | --- | --- |
-| [`JC3636F318.yaml`](JC3636F318.yaml) | JC3636F318 | ESP32-S31 | 1.8" round, touch | Draft: pins unknown, not tested |
+| [`JC3636F318.yaml`](JC3636F318.yaml) | JC3636F318 | ESP32-S31 | 1.8" round, touch | Draft: needs the `knob_remote` component, which is not implemented |
 
 A round touch screen and a knob are both required. See
 [doc/hardware.md](../doc/hardware.md) (Traditional Chinese).
@@ -20,11 +20,11 @@ at the top of the file.
 
 | Variable | Meaning |
 | --- | --- |
-| `enable_sound` | Set up the speaker. The web page can then turn sound on or off |
-| `enable_vibration` | Set up the vibration motor. The web page can then turn vibration on or off |
-| `enable_battery` | Set up the battery. The web page can then set the sleep and wake behaviour |
+| `enable_sound` | Use the speaker. The web page can then turn sound on or off |
+| `enable_vibration` | Use the vibration motor. The web page can then turn vibration on or off |
+| `enable_battery` | Use the battery. The web page can then set the sleep and wake behaviour |
 | `steps_per_turn` | How many steps the knob has in one full turn |
-| `pulses_per_step` | How many encoder pulses the knob sends per step |
+| `pulses_per_step` | How many pulses the knob sends per step |
 
 ## Adding a knob
 

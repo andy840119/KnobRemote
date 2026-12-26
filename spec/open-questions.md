@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Panel 的 style | 和 page、control 的配色同時設定時誰優先；在後台的哪裡設定 | [panel.md](model/panel.md#style) |
 | Home theme | Info card 跟隨 page 的配色，Home theme 的配色用在哪裡 | [theme.md](model/theme.md) |
+| 按壓滑動的方向 | 往上、往左是前一個 control，還是後一個 | [interaction.md](device/interaction.md#兩種模式的操作方式) |
 | Back button | 鎖定的範圍是幾度 | [panel-layout.md](model/panel-layout.md#back-button) |
 
 ## 先採用，之後可以調整
@@ -17,7 +18,8 @@
 
 ## 需要用實機確認
 
-- JC3636F318 的螢幕解析度、腳位、旋鈕刻度、震動馬達種類、有沒有喇叭，以及 ESPHome 的支援狀況。
+- JC3636F318 的旋鈕方向和刻度、震動效果、電池電壓，見 [doc/hardware.md](../doc/hardware.md#還沒確認的項目)。
+- JC3636F318 的音訊晶片 ES8389 還沒有 ESPHome 元件，所以暫時不能用喇叭。
 - 新增 entity 時，不重新啟動、只和 HA 重新連線的做法是否可行。
 - 中文字型的容量和顯示速度。
 

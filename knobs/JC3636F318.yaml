@@ -1,28 +1,127 @@
 # JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
 #
-# DRAFT: this preset does not work yet. The knob_remote component is not implemented, and the pins
-# of this board are not known. Values marked TODO must be read from the board or its documentation.
+# DRAFT: this preset does not work yet, because the knob_remote component is not implemented. The
+# pins and driver chips come from a hardware test config for this board. Values marked "not
+# measured" still have to be checked on the board.
 #
 # Variables:
-#   enable_sound       Set up the speaker             (default: true)
-#   enable_vibration   Set up the vibration motor     (default: true)
-#   enable_battery     Set up the battery             (default: false)
-#   steps_per_turn     Knob steps in one full turn    (TODO: 24 is a placeholder)
-#   pulses_per_step    Encoder pulses per knob step   (TODO: 4 is a placeholder)
+#   enable_sound       Use the speaker                (default: false, no ES8389 support in ESPHome)
+#   enable_vibration   Use the vibration motor        (default: true)
+#   enable_battery     Use the battery                (default: false)
+#   steps_per_turn     Knob steps in one full turn    (default: 24, not measured)
+#   pulses_per_step    Knob pulses per step           (default: 1, not measured)
 
 defaults:
-  enable_sound: true
+  enable_sound: false
   enable_vibration: true
   enable_battery: false
   steps_per_turn: 24
-  pulses_per_step: 4
+  pulses_per_step: 1
+
+esphome:
+  min_version: 2026.12.0
 
 esp32:
   variant: esp32s31
+  flash_size: 16MB
+  cpu_frequency: 320MHz
   framework:
     type: esp-idf
 
-# TODO: display, touchscreen and encoder blocks, once the pins and driver chips are confirmed.
+psram:
+  mode: octal
+  speed: 200MHz
+
+external_components:
+  # Knob and vibration drivers, pinned so that an upstream change cannot break the build.
+  - source: github://nilsan/media-knob@6dd50bd90ac28ddb89675c5667bdea1d71295351
+    components: [knob_pcnt, drv2605]
+
+# ---------------- Buses ----------------
+
+i2c:
+  - id: i2c_touch                 # Touch (0x15) and vibration (0x5A)
+    sda: GPIO10
+    scl: GPIO11
+    frequency: 400kHz
+  # The audio chip (ES8389, 0x10) is on SDA GPIO42 and SCL GPIO43. ESPHome has no component for it.
+
+spi:
+  - id: lcd_qspi
+    type: quad
+    clk_pin: GPIO12
+    data_pins: [GPIO14, GPIO15, GPIO16, GPIO17]
+
+# ---------------- Screen, backlight, touch ----------------
+
+display:
+  - platform: mipi_spi
+    id: lcd
+    spi_id: lcd_qspi
+    model: ESP-VOCAT              # Another board with the same ST77916 360x360 screen
+    bus_mode: quad
+    cs_pin: GPIO13
+    reset_pin: GPIO18
+    data_rate: 40MHz
+    invert_colors: true
+    color_order: rgb
+    transform:
+      mirror_x: true
+      mirror_y: true
+      swap_xy: false
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: cst816
+    id: touch
+    display: lcd
+    i2c_id: i2c_touch
+    interrupt_pin: GPIO8
+    reset_pin: GPIO9
+    skip_probe: true              # The chip starts slowly, so reading its ID can fail
+    transform:
+      mirror_x: true
+      mirror_y: true
+
+output:
+  - platform: ledc
+    id: backlight_pwm
+    pin: GPIO7
+    frequency: 20000Hz
+
+light:
+  - platform: monochromatic
+    id: backlight
+    output: backlight_pwm
+    restore_mode: ALWAYS_ON
+
+  # There is also a ring of 12 WS2812 LEDs on GPIO61, shared with the BOOT button. It is not set up
+  # here because the spec does not use it.
+
+# ---------------- Knob, vibration, battery ----------------
+
+sensor:
+  - platform: knob_pcnt           # One pulse line per direction, not a quadrature encoder
+    id: knob
+    pin_up: GPIO2                 # Turning right; direction not measured
+    pin_down: GPIO3               # Turning left; direction not measured
+
+  - platform: adc
+    id: battery_voltage
+    pin: GPIO51
+    attenuation: 0db
+    samples: 8
+    update_interval: 10s
+    filters:
+      - multiply: 2.5             # 15k / 10k divider. The ADC is not calibrated: a rough value only
+
+drv2605:
+  id: haptic
+  i2c_id: i2c_touch
+  actuator: lra
+
+# ---------------- KnobRemote ----------------
 
 knob_remote:                      # This component
   sound: ${enable_sound}

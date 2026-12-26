@@ -20,10 +20,10 @@
 | Button | button，或任一 HA action，例如執行 script、觸發 automation | Button entity，或 HA action 與參數 | 不適用 |
 | Switch | switch | Entity ID | 不適用 |
 | Slider | number，或家電的數值 | Entity ID、要調整的項目（例如燈光的亮度、色溫或飽和度）、最小值、最大值、每格的變化量 | 有 |
-| Plus / Minus Slider | 不限 | 增、減各一個 HA action | 沒有 |
+| Plus / Minus Slider | 不限 | 增、減各一個 HA action | 沒有，一律立即送出 |
 | Select | select | Entity ID | 有 |
 | Text-select | text | Entity ID、可選的文字清單 | 有 |
-| Date | date、time、datetime | Entity ID | 有 |
+| Date | date、time、datetime | Entity ID | 沒有，一律按 Apply 才送出 |
 | Color | light | Entity ID；只調整色相 | 有 |
 
 - 亮度、色溫和飽和度各用一個 Slider。不做用手指在 X／Y 平面同時調整的元件，因為使用者很少一次調兩個參數，也難以盲操。

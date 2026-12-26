@@ -13,15 +13,38 @@
 
 | 項目 | 內容 |
 | --- | --- |
-| 晶片 | ESP32-S31 |
-| 螢幕 | 1.8 吋圓形，有觸控 |
-| 旋鈕 | 有 |
+| 晶片 | ESP32-S31，16 MB flash，octal PSRAM |
+| 螢幕 | 1.8 吋圓形，360 × 360，ST77916（QSPI） |
+| 觸控 | CST816（I2C，0x15） |
+| 旋鈕 | 左轉和右轉各用一條訊號線，每格送出一個脈衝，不是一般的 AB 相編碼器 |
+| 震動 | DRV2605（I2C，0x5A），LRA 馬達 |
+| 音訊 | ES8389（I2C，0x10），ESPHome 還沒有它的元件 |
+| 電池 | ADC 讀取電壓，經過 15k／10k 分壓 |
+| 燈 | 12 顆 WS2812 燈環，目前的 spec 沒有用到 |
 
-目前查不到這個型號的公開規格。名稱相近的 [JC3636F118C](https://www.cnx-software.com/2026/10/22/rotary-encoder-with-1-8-inch-touch-display-gets-upgrade-to-esp32-s31-soc/) 同樣使用 ESP32-S31，螢幕為 360×360（ST77916），觸控晶片為 CST816。這些細節是否適用於 JC3636F318，需要用實機確認。
+資料來自這塊板子的硬體測試設定，腳位都寫在 [knobs/JC3636F318.yaml](../knobs/JC3636F318.yaml)。
 
-### ESPHome 支援狀況
+### 腳位
 
-ESPHome 正在陸續加入 ESP32-S31 支援，例如 [2026.7.0](https://esphome.io/changelog/2026.7.0/) 加入 PSRAM，[2026.11.0](https://releasebot.io/updates/esphome) 加入 I2S 音訊。這塊板子的螢幕、觸控和旋鈕還沒有實測。
+| 功能 | GPIO |
+| --- | --- |
+| 觸控和震動 I2C | SDA 10、SCL 11 |
+| 觸控 | INT 8、RST 9 |
+| 螢幕 QSPI | CLK 12、CS 13、D0–D3 14–17、RST 18 |
+| 背光 | 7 |
+| 旋鈕 | 右轉 2、左轉 3 |
+| 電池電壓 | 51 |
+| 燈環 | 61，和 BOOT 鍵共用，所以 BOOT 不能當一般按鍵 |
+| 音訊 I2C | SDA 42、SCL 43 |
+
+### 還沒確認的項目
+
+- **旋鈕：** 左右方向、一圈幾格、一格是否剛好一個脈衝。
+- **電池：** 這顆晶片的 ADC 還不能校正，電壓只能當參考。
+
+### 使用的外部元件
+
+ESPHome 沒有這種旋鈕和 DRV2605 的元件，所以引用 [nilsan/media-knob](https://github.com/nilsan/media-knob) 的 `knob_pcnt` 和 `drv2605`（MPL-2.0），並固定版本。
 
 ## 裝置差異
 

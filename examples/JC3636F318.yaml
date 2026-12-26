@@ -27,14 +27,13 @@ packages:                         # ESPHome built-in: include YAML from outside 
     files:
       - path: knobs/JC3636F318.yaml
         vars:                     # variables listed at the top of the preset; all are optional
-          enable_sound: false     # this knob sits next to the bed, so keep it silent
-          # enable_vibration: false
+          enable_vibration: false # this knob sits next to the bed, so keep it quiet
           # enable_battery: true
 
 # Optional: change something without a variable. Your values win over the preset, and everything you
 # leave out keeps the preset's value.
 # esp32:                          # ESPHome built-in, already filled in by the preset
-#   flash_size: 16MB
+#   cpu_frequency: 240MHz
 
 # Optional: ask for a password on the web page.
 # web_server:                     # ESPHome built-in

@@ -22,7 +22,7 @@ packages:                         # ESPHome built-in: include YAML files from ou
     files:
       - path: knobs/JC3636F318.yaml   # the preset for your knob
         vars:                         # variables listed at the top of the preset
-          enable_sound: false         # override: turn the speaker off (default: true)
+          enable_vibration: false     # override: turn vibration off (default: true)
 ```
 
 Pages, controls and colours are not part of the YAML. You set them up on the device's web page.
@@ -34,7 +34,7 @@ file with only the option you want to change:
 
 ```yaml
 esp32:                            # ESPHome built-in. The preset already fills in this block.
-  flash_size: 16MB                # replaces only this value and keeps the rest of the preset
+  cpu_frequency: 240MHz           # replaces only this value and keeps the rest of the preset
 ```
 
 For an entry in a list, use ESPHome's
