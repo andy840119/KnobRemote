@@ -1,8 +1,59 @@
 # KnobRemote
 
-以 ESPHome 為基礎的韌體，讓帶旋鈕的圓形觸控螢幕用最少的步驟控制一個房間的 Home Assistant（HA）家電。
+[ESPHome](https://esphome.io) firmware that turns a round touch screen with a knob into a remote
+control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
+and is set up from a web page on the device itself.
 
-目前在規格階段，還沒有可以安裝的韌體。
+> **Status: specification stage.** There is no firmware to install yet. The configuration below shows
+> how the project is meant to be used and may still change.
 
-- [spec/](spec/README.md)：UI 與功能規格，分成物件模型（`model/`）、裝置（`device/`）和網頁後台（`web/`）
-- [doc/hardware.md](doc/hardware.md)：硬體需求、裝置差異與 JC3636F318
+## Usage (planned)
+
+You load KnobRemote directly from GitHub in your ESPHome configuration. A preset in
+[`knobs/`](knobs/README.md) describes your hardware, so you only pass what you want to change.
+
+```yaml
+external_components:              # ESPHome built-in: load this component from GitHub
+  - source: github://andy840119/KnobRemote
+
+packages:                         # ESPHome built-in: include YAML files from outside this file.
+  remote:                         # This name is free to choose.
+    url: https://github.com/andy840119/KnobRemote
+    files:
+      - path: knobs/JC3636F318.yaml   # the preset for your knob
+        vars:                         # variables listed at the top of the preset
+          enable_sound: false         # override: turn the speaker off (default: true)
+```
+
+Pages, controls and colours are not part of the YAML. You set them up on the device's web page.
+
+### Override something that is not a variable
+
+ESPHome merges your configuration with the preset, and your values win. Put the same block in your own
+file with only the option you want to change:
+
+```yaml
+esp32:                            # ESPHome built-in. The preset already fills in this block.
+  flash_size: 16MB                # replaces only this value and keeps the rest of the preset
+```
+
+For an entry in a list, use ESPHome's
+[`!extend` and `!remove`](https://esphome.io/components/packages/#extend) with its `id`.
+
+Full example: [`examples/JC3636F318.yaml`](examples/JC3636F318.yaml)
+
+## Supported knobs
+
+See [`knobs/`](knobs/README.md). The first planned board is the JC3636F318.
+
+## Repository layout
+
+| Folder | Content |
+| --- | --- |
+| [`knobs/`](knobs/README.md) | Supported knobs, with one preset (ESPHome package) per board |
+| [`examples/`](examples/) | Complete device configurations |
+| [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |
+| [`doc/`](doc/hardware.md) | Hardware requirements and notes (Traditional Chinese) |
+
+The specification is written in Chinese for now, so it can be reviewed quickly. It may be translated
+to English once the implementation is done.

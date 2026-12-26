@@ -1,6 +1,6 @@
 # Panel
 
-Page 裡實際放置 control 的畫面。多數 page 只有一個 panel。
+Panel 是實際放置 control 的畫面。多數 page 只有一個 panel。
 
 | 屬性 | 說明 |
 | --- | --- |
@@ -10,7 +10,7 @@ Page 裡實際放置 control 的畫面。多數 page 只有一個 panel。
 
 - Panel 的順序就是在裝置上左右滑切換的順序。
 - 新增的 control 排在最後。
-- 每個 panel 的外圈底部固定有 back button，見 [layout.md](layout.md#back-button)。
+- 每個 panel 的外圈底部固定有 back button，見 [panel-layout.md](panel-layout.md#back-button)。
 
 ## Control 的順序
 

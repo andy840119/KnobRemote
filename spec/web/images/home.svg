@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 404" font-family="-apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif" font-size="12" role="img" aria-label="Home 頁只管理 page">
+<rect x="1" y="1" width="758" height="402" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.25"/>
+<path d="M1 44H759" fill="none" stroke="#8c959f" stroke-width="0.7"/>
+<text x="24" y="28" fill="#1f2328" font-weight="600" font-size="13">Home</text>
+<path d="M24 43H62" fill="none" stroke="#0969da" stroke-width="2"/>
+<text x="92" y="28" fill="#59636e" font-size="13">System</text>
+<text x="24" y="72" fill="#1f2328" font-weight="600" font-size="13">Page（拖曳排序）</text>
+<rect x="24" y="86" width="712" height="40" rx="8" fill="none" stroke="#8c959f" stroke-width="1"/>
+<path d="M40 101H52M40 106H52M40 111H52" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="68" y="111" fill="#1f2328" font-weight="600" font-size="13">燈光</text>
+<text x="540" y="111" fill="#59636e" text-anchor="end">重新命名</text>
+<text x="620" y="111" fill="#59636e" text-anchor="end">刪除</text>
+<text x="716" y="111" fill="#1f2328" font-weight="600" text-anchor="end">編輯 ›</text>
+<rect x="24" y="134" width="712" height="40" rx="8" fill="none" stroke="#8c959f" stroke-width="1"/>
+<path d="M40 149H52M40 154H52M40 159H52" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="68" y="159" fill="#1f2328" font-weight="600" font-size="13">冷氣</text>
+<text x="540" y="159" fill="#59636e" text-anchor="end">重新命名</text>
+<text x="620" y="159" fill="#59636e" text-anchor="end">刪除</text>
+<text x="716" y="159" fill="#1f2328" font-weight="600" text-anchor="end">編輯 ›</text>
+<rect x="24" y="182" width="712" height="40" rx="8" fill="none" stroke="#8c959f" stroke-width="1"/>
+<path d="M40 197H52M40 202H52M40 207H52" fill="none" stroke="#8c959f" stroke-width="1.25"/>
+<text x="68" y="207" fill="#1f2328" font-weight="600" font-size="13">風扇</text>
+<text x="540" y="207" fill="#59636e" text-anchor="end">重新命名</text>
+<text x="620" y="207" fill="#59636e" text-anchor="end">刪除</text>
+<text x="716" y="207" fill="#1f2328" font-weight="600" text-anchor="end">編輯 ›</text>
+<text x="40" y="250" fill="#59636e" font-size="13">+ 新增 page</text>
+<rect x="664" y="306" width="76" height="30" rx="15" fill="#f0f2f4" stroke="#8c959f" stroke-width="1"/>
+<text x="702" y="325" fill="#1f2328" font-weight="600" text-anchor="middle">Theme</text>
+<path d="M1 350H759" fill="none" stroke="#8c959f" stroke-width="0.7"/>
+<text x="24" y="382" fill="#59636e">有未套用的修改</text>
+<rect x="640" y="362" width="102" height="30" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="691" y="382" fill="#1f2328" font-weight="600" font-size="13" text-anchor="middle">套用設定</text>
+</svg>

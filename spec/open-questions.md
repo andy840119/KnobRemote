@@ -7,17 +7,17 @@
 | 項目 | 需要決定什麼 | 文件 |
 | --- | --- | --- |
 | Panel 的 style | 和 page、control 的配色同時設定時誰優先；在後台的哪裡設定 | [panel.md](model/panel.md#style) |
-| Home theme | Info panel 跟隨 page 的配色，Home theme 的配色用在哪裡 | [theme.md](model/theme.md) |
-| Back button | 鎖定的範圍是幾度 | [layout.md](model/layout.md#back-button) |
+| Home theme | Info card 跟隨 page 的配色，Home theme 的配色用在哪裡 | [theme.md](model/theme.md) |
+| Back button | 鎖定的範圍是幾度 | [panel-layout.md](model/panel-layout.md#back-button) |
 
 ## 先採用，之後可以調整
 
-- Info panel 的設計畫布用 360 × 360 px，文字大小不受「UI 大小」影響。
+- [設計畫布](device/canvas.md)用 360 × 360 px，info card 的文字大小不受「UI 大小」影響。
 - Lights 和 Climate 的 control group 內容。
 
 ## 需要用實機確認
 
-- JC3636F318 的螢幕解析度、震動馬達種類，以及 ESPHome 的支援狀況。
+- JC3636F318 的螢幕解析度、腳位、旋鈕刻度、震動馬達種類、有沒有喇叭，以及 ESPHome 的支援狀況。
 - 新增 entity 時，不重新啟動、只和 HA 重新連線的做法是否可行。
 - 中文字型的容量和顯示速度。
 
@@ -25,7 +25,7 @@
 
 - 隱藏 back button，或調整它的位置，例如靠左一點。
 - 開放調整中心 control 的大小。
-- 補上 info panel 編輯器的細節，例如對齊、圖層順序和文字縮放。
+- 補上 info card 編輯器的細節，例如對齊、圖層順序和文字縮放。
 - 定義 absolute layout，讓 control 可以放在任意位置。
 - 在後台管理「設定與小工具」的順序和是否顯示，以及 app bar。
 - 定義其餘的 control group：Fans、Humidifier、Cover 和 Vacuum。

@@ -1,6 +1,6 @@
-# Layout
+# Panel layout
 
-決定 [control](control.md) 在 [panel](panel.md) 裡的位置。每個 control 各自設定。
+決定 [control](control.md) 在 [panel](panel.md) 裡的位置，只有 panel 會用到。每個 control 各自設定。Info card 的項目用 X、Y 定位，見 [info-card.md](info-card.md#項目)。
 
 | Type | 可以設定 | 規則 |
 | --- | --- | --- |

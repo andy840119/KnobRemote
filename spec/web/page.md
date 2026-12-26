@@ -2,16 +2,16 @@
 
 從 [Home 頁](home.md)進入一個 page 後，點左上角可以回到 Home。上方有兩個 tab：
 
-- **Info panel：** 編輯在 Home 看到的資訊。
+- **Info card：** 編輯在 Home 看到的資訊。
 - **Control panels：** 編輯這個 page 的所有 panel 和 control。
 
 兩個 tab 的中間都是預覽，看到的位置就是裝置上的位置。使用者從左側或預覽點選項目，再從右側編輯。點選後也可以在預覽上拖曳，右側的數值會同步更新；沒有先點選時，拖曳沒有作用。
 
-## Info panel tab
+## Info card tab
 
-![Info panel tab 示意圖：左側資訊清單，中間 info card 預覽，右側屬性](images/info-panel.png)
+![Info card tab 示意圖：左側資訊清單，中間 info card 預覽，右側屬性](images/info-card.svg)
 
-操作方式像簡化的 UI 設計工具。屬性和規則見 [model/info-panel.md](../model/info-panel.md)。
+操作方式像簡化的 UI 設計工具。屬性和規則見 [model/info-card.md](../model/info-card.md)。
 
 - **預覽：** 使用接近裝置畫面的 info card 樣式，直接顯示圖示和數值。
 - **位置：** 拖曳項目，或在右側輸入 X、Y。
@@ -20,7 +20,7 @@
 
 ## Control panels tab
 
-![Control panels tab 示意圖：左側 panel 和 control 清單，中間圓形預覽，右側屬性](images/control-panels.png)
+![Control panels tab 示意圖：左側 panel 和 control 清單，中間圓形預覽，右側屬性](images/control-panels.svg)
 
 - **左側：** 列出所有 [panel](../model/panel.md)，一次只展開一個；展開另一個時，原本的會自動收起。展開後列出底下的 control，[control group](../model/control-group.md) 底下再列出它的 control。
 - **中間：** 固定顯示展開的 panel，而且只顯示已經建立的 control，並標出順序的號碼。
@@ -40,7 +40,7 @@
 
 ### 編輯位置
 
-Layout 的規則見 [model/layout.md](../model/layout.md)。Border 的 control 可以這樣調整：
+Layout 的規則見 [model/panel-layout.md](../model/panel-layout.md)。Border 的 control 可以這樣調整：
 
 - **角度：** 在預覽上拖曳 control，或在右側輸入，每次可以增減 5°。
 - **寬度：** 在預覽上拖曳 control 的兩端，或在右側輸入，每次可以增減 5°。

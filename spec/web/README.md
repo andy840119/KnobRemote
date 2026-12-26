@@ -9,7 +9,7 @@
 | 頁面 | 進入方式 | 用途 |
 | --- | --- | --- |
 | [Home](home.md) | 打開後台的第一頁 | 管理所有 page 和它們的順序 |
-| [Page](page.md) | 在 Home 開啟其中一個 page | 編輯這個 page 的 info panel、panel 和 control |
+| [Page](page.md) | 在 Home 開啟其中一個 page | 編輯這個 page 的 info card、panel 和 control |
 | [System](system.md) | 上方的分頁 | 操作模式、螢幕、震動與聲音、裝置名稱、語言、備份、韌體 |
 
 [Theme](theme.md) 不是獨立的頁面。它收在右下角的圓形按鈕（bubble）裡，點開就能調整深色或淺色、UI 大小和配色，並即時預覽。
@@ -33,7 +33,7 @@
 | 必要的 HA action 沒填 | 擋下，並標出元件 |
 | [Page](../model/page.md#page) 裡沒有 panel | 擋下 |
 | Panel 裡沒有能用旋鈕調整的 control | 提醒，但可以套用；直接轉旋鈕時沒有作用 |
-| Control [重疊](../model/layout.md#重疊) | 提醒，並標出 control，但可以套用 |
+| Control [重疊](../model/panel-layout.md#重疊) | 提醒，並標出 control，但可以套用 |
 | 文字包含裝置字型沒有的字 | 提醒，並標出文字 |
 
 ## 權限與密碼
@@ -45,11 +45,11 @@
 
 | 項目 | ESPControl | KnobRemote |
 | --- | --- | --- |
-| 第一層 | 主畫面同時放多張 card | Home 一次顯示一個 page 的 info panel，轉旋鈕切換 |
+| 第一層 | 主畫面同時放多張 card | Home 一次顯示一個 page 的 info card，轉旋鈕切換 |
 | 預覽 | 方形格線，每格一張 card | 圓形，分成外圈和中心 |
 | 新增 | 點空格的「+」 | 在左側清單點「+ 新增 control」，再選 layout |
 | 調整大小 | 拖曳 card 右下角 | 點選 control 後，拖曳兩端或在屬性改變寬度 |
-| 旋鈕 | 沒有 | 每個 panel 有一個主要 control，每個 info panel 也有一個 control |
+| 旋鈕 | 沒有 | 每個 panel 有一個主要 control，每個 info card 也有一個 control |
 
 ## 第一版不做
 

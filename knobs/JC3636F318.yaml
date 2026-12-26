@@ -1,0 +1,32 @@
+# JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
+#
+# DRAFT: this preset does not work yet. The knob_remote component is not implemented, and the pins
+# of this board are not known. Values marked TODO must be read from the board or its documentation.
+#
+# Variables:
+#   enable_sound       Set up the speaker             (default: true)
+#   enable_vibration   Set up the vibration motor     (default: true)
+#   enable_battery     Set up the battery             (default: false)
+#   steps_per_turn     Knob steps in one full turn    (TODO: 24 is a placeholder)
+#   pulses_per_step    Encoder pulses per knob step   (TODO: 4 is a placeholder)
+
+defaults:
+  enable_sound: true
+  enable_vibration: true
+  enable_battery: false
+  steps_per_turn: 24
+  pulses_per_step: 4
+
+esp32:
+  variant: esp32s31
+  framework:
+    type: esp-idf
+
+# TODO: display, touchscreen and encoder blocks, once the pins and driver chips are confirmed.
+
+knob_remote:                      # This component
+  sound: ${enable_sound}
+  vibration: ${enable_vibration}
+  battery: ${enable_battery}
+  steps_per_turn: ${steps_per_turn}
+  pulses_per_step: ${pulses_per_step}

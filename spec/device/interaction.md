@@ -24,8 +24,8 @@ Knob UX 一次只會有一個「目前的 control」，畫面會標示它。進�
 | 所在畫面 | 要做的事 | Normal UX | Knob UX |
 | --- | --- | --- | --- |
 | Home | 切換 page | 轉旋鈕，或左右滑 | 轉旋鈕，或左右滑 |
-| Home | 進入 page | 點 info panel | 短碰任意位置 |
-| Home | 快速操作 info panel 的 control | 按住任意位置並轉旋鈕 | 按住任意位置並轉旋鈕 |
+| Home | 進入 page | 點 info card | 短碰任意位置 |
+| Home | 快速操作 info card 的 control | 按住任意位置並轉旋鈕 | 按住任意位置並轉旋鈕 |
 | Home、panel | 打開[設定與小工具](settings.md) | 下滑 | 下滑 |
 | Panel | 選擇要操作的 control | 看著螢幕點選 | 左右按壓滑動，切換目前的 control |
 | Panel | 直接調整 | 轉旋鈕，調整主要 control | 轉旋鈕，調整目前的 control |

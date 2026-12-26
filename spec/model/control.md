@@ -1,6 +1,6 @@
 # Control
 
-可操作或唯讀的元件，放在 [panel](panel.md) 裡，也可以是 [info panel](info-panel.md) 的 control。
+可操作或唯讀的元件，放在 [panel](panel.md) 裡，也可以是 [info card](info-card.md) 的 control。
 
 ## 屬性
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Info | ID、名稱、圖示 | ID 自動產生。名稱留空時，使用 HA 的名稱 |
 | Control | 元件、entity ID，以及該元件自己的設定 | 見下方各元件的設定 |
-| Layout | Type、角度、寬度 | 見 [layout.md](layout.md) |
+| Layout | Type、角度、寬度 | 見 [panel-layout.md](panel-layout.md) |
 | Theme | 配色 | 預設跟隨 page，見 [theme.md](theme.md) |
 
 [Control group](control-group.md) 裡的 control 不能修改「Control」這一組。

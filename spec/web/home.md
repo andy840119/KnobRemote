@@ -2,7 +2,7 @@
 
 Home 頁只管理 page，不編輯 page 的內容。
 
-![Home 頁示意圖：page 清單，每列可以重新命名、刪除和編輯](images/home.png)
+![Home 頁示意圖：page 清單，每列可以重新命名、刪除和編輯](images/home.svg)
 
 ## 管理 page
 
