@@ -1,6 +1,6 @@
 import type { Battery } from "../api";
-import { $, tableRow } from "../dom";
-import { arc, bigText, BLUE, C, text, track, WHITE } from "../drawing";
+import { $, tableRow } from "../../common/dom";
+import { arc, bigText, BLUE, C, text, track, WHITE } from "../../common/drawing";
 import type { Test } from "./test";
 
 const SUPPLIES: Record<Battery["state"], string> = { unknown: "量測中", battery: "電池", usb: "USB", implausible: "讀數異常" };

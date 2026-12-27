@@ -1,5 +1,5 @@
-import { svg } from "../dom";
-import { BLUE } from "../drawing";
+import { svg } from "../../common/dom";
+import { BLUE } from "../../common/drawing";
 import type { Test } from "./test";
 
 export const touch: Test = {

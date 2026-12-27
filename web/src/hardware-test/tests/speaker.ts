@@ -1,5 +1,5 @@
-import { $ } from "../dom";
-import { middleText } from "../drawing";
+import { $ } from "../../common/dom";
+import { middleText } from "../../common/drawing";
 import { send } from "../page";
 import type { Test } from "./test";
 

@@ -1,5 +1,5 @@
 import type { DeviceEvent, State } from "../api";
-import type { Shapes } from "../drawing";
+import type { Shapes } from "../../common/drawing";
 
 /** One test of the list. Its texts and buttons are in index.html, in the part with the same `data-tab`. */
 export interface Test {

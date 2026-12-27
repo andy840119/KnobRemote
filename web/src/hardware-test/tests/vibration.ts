@@ -1,5 +1,5 @@
 import type { Motor, MotorType } from "../api";
-import { $, h } from "../dom";
+import { $, h } from "../../common/dom";
 import { send } from "../page";
 import type { Test } from "./test";
 

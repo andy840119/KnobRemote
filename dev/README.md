@@ -32,9 +32,16 @@ esphome run dev/simulator.yaml
 
 ## Web page
 
-The sources are in [`web/`](../web), written in TypeScript with one file per test in `web/src/tests/`. Vite builds
+The sources are in [`web/`](../web), written in TypeScript with one file per test in `web/src/hardware-test/tests/`. Vite builds
 them into the single file `components/knob_remote/web/index.html`. That file is committed, so compiling the firmware
 does not need Node. Do not edit it by hand.
+
+| Folder in `web/src/` | Content |
+| --- | --- |
+| `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
+| `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
+
+A new part of the page gets its own folder with its own `api.ts`. `main.ts` only starts the parts.
 
 It needs Node 22.18 or newer. Run these in `web/`:
 

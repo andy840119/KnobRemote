@@ -1,4 +1,4 @@
-import "./style.css";
-import { startTests } from "./test-page";
+import "./common/style.css";
+import { startTests } from "./hardware-test";
 
 startTests();

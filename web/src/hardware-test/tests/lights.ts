@@ -1,6 +1,6 @@
 import type { LightMode } from "../api";
-import { choices, svg } from "../dom";
-import { bigText, middleText, polar, TRACK } from "../drawing";
+import { choices, svg } from "../../common/dom";
+import { bigText, middleText, polar, TRACK } from "../../common/drawing";
 import { send } from "../page";
 import type { Test } from "./test";
 

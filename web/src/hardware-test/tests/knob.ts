@@ -1,6 +1,6 @@
 import type { DeviceEvent } from "../api";
-import { $, choices, tableRow } from "../dom";
-import { bigText, leftAndRight, pointer, track } from "../drawing";
+import { $, choices, tableRow } from "../../common/dom";
+import { bigText, leftAndRight, pointer, track } from "../../common/drawing";
 import { remark } from "../log";
 import { page, send } from "../page";
 import type { Test } from "./test";

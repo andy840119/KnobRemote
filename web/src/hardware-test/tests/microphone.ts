@@ -1,6 +1,6 @@
 import type { Microphone } from "../api";
-import { $, tableRow } from "../dom";
-import { arc, bigText, BLUE, leftAndRight, middleText, TRACK } from "../drawing";
+import { $, tableRow } from "../../common/dom";
+import { arc, bigText, BLUE, leftAndRight, middleText, TRACK } from "../../common/drawing";
 import type { Test } from "./test";
 
 type Level = Record<"now" | "min" | "max", number>;

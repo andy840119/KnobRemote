@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import { type Browser, chromium, type Page } from "playwright";
-import type { State, Tab } from "../src/api";
+import type { State, Tab } from "../src/hardware-test/api";
 
 const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
 const newState = (): State => ({

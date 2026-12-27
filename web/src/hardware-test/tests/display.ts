@@ -1,6 +1,6 @@
 import { hasSending, type Display, type Pattern, type Speed } from "../api";
-import { $, choices, svg, tableRow } from "../dom";
-import { bigText, C, middleText, pointer, track } from "../drawing";
+import { $, choices, svg, tableRow } from "../../common/dom";
+import { bigText, C, middleText, pointer, track } from "../../common/drawing";
 import { page, send } from "../page";
 import type { Test } from "./test";
 

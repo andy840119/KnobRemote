@@ -1,9 +1,10 @@
 // One section for each test, chosen in the list. The device decides which one is shown, so every open page and the device agree.
 import { readState, type State, type Tab } from "./api";
-import { $, choices, saveFile, svg } from "./dom";
-import { C, GREY, text } from "./drawing";
+import { $, choices, saveFile, svg } from "../common/dom";
+import { C, GREY, text } from "../common/drawing";
 import { addEvent, logText, remark, trimLog } from "./log";
 import { page, send } from "./page";
+import "./style.css";
 import { TESTS } from "./tests";
 import { contactReport } from "./tests/knob";
 
