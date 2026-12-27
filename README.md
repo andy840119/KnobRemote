@@ -4,8 +4,11 @@
 control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
 and is set up from a web page on the device itself.
 
-> **Status: specification stage.** There is no firmware to install yet. The configuration below shows
-> how the project is meant to be used and may still change.
+> **Status: hardware test.** The firmware drives the screen, touch, knob and vibration motor of the first
+> board, and shows a test screen on the device and on its web page. Pages, controls and the connection to
+> Home Assistant are not included yet, so the pictures and the configuration below show the plan.
+
+To try it without a knob, see [`dev/`](dev/README.md).
 
 ## What it looks like
 
@@ -38,6 +41,9 @@ You load KnobRemote directly from GitHub in your ESPHome configuration. A preset
 [`knobs/`](knobs/README.md) describes your hardware, so you only pass what you want to change.
 
 ```yaml
+esp32:                            # ESPHome built-in: the chip of your knob
+  variant: esp32s31
+
 external_components:              # ESPHome built-in: load this component from GitHub
   - source: github://andy840119/KnobRemote
 
@@ -69,16 +75,18 @@ Full example: [`examples/JC3636F318.yaml`](examples/JC3636F318.yaml)
 
 ## Supported knobs
 
-See [`knobs/`](knobs/README.md). The first planned board is the JC3636F318.
+See [`knobs/`](knobs/README.md). The first board is the JC3636F318.
 
 ## Repository layout
 
 | Folder | Content |
 | --- | --- |
 | [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
+| [`components/`](components/) | The `knob_remote` ESPHome component: hardware drivers and the test |
 | [`examples/`](examples/) | Complete device configurations |
 | [`design/device/`](design/device/README.md) | Drawings of every device screen and the shared UI components (SVG, Traditional Chinese) |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |
+| [`dev/`](dev/README.md) | Simulator, tests and development tools |
 | [`doc/`](doc/hardware.md) | Hardware requirements and notes (Traditional Chinese) |
 
 The specification is written in Chinese for now, so it can be reviewed quickly. It may be translated

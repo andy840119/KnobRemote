@@ -1,22 +1,24 @@
 # JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
 #
-# DRAFT: this preset does not work yet, because the knob_remote component is not implemented. The
-# pins and driver chips come from a hardware test config for this board. Values marked "not
-# measured" still have to be checked on the board.
+# HARDWARE TEST: shows what the knob, touch screen and vibration motor do. Pages and controls come later.
+# The pins and driver chips come from a hardware test config for this board.
 #
 # Variables:
 #   enable_sound       Use the speaker                (default: false, no ES8389 support in ESPHome)
 #   enable_vibration   Use the vibration motor        (default: true)
-#   enable_battery     Use the battery                (default: false)
-#   steps_per_turn     Knob steps in one full turn    (default: 24, not measured)
-#   pulses_per_step    Knob pulses per step           (default: 1, not measured)
+#   enable_battery     Use the battery                (default: false, not used yet)
+#   steps_per_turn     Knob steps in one full turn    (default: 30)
+#   pulses_per_step    Knob pulses per step           (default: 1)
 
 defaults:
   enable_sound: false
   enable_vibration: true
   enable_battery: false
-  steps_per_turn: 24
+  steps_per_turn: 30
   pulses_per_step: 1
+
+packages:
+  ui: !include ../common/ui.yaml  # LVGL and fonts
 
 esphome:
   min_version: 2026.12.0
@@ -31,11 +33,6 @@ esp32:
 psram:
   mode: octal
   speed: 200MHz
-
-external_components:
-  # Knob and vibration drivers, pinned so that an upstream change cannot break the build.
-  - source: github://nilsan/media-knob@6dd50bd90ac28ddb89675c5667bdea1d71295351
-    components: [knob_pcnt, drv2605]
 
 # ---------------- Buses ----------------
 
@@ -62,7 +59,9 @@ display:
     bus_mode: quad
     cs_pin: GPIO13
     reset_pin: GPIO18
-    data_rate: 40MHz
+    data_rate: 80MHz
+    init_sequence:                # Added to the one of the model
+      - [0x35, 0x00]              # Send the refresh signal (TE)
     invert_colors: true
     color_order: rgb
     transform:
@@ -102,10 +101,10 @@ light:
 # ---------------- Knob, vibration, battery ----------------
 
 sensor:
-  - platform: knob_pcnt           # One pulse line per direction, not a quadrature encoder
+  - platform: knob_remote         # One switch per direction, not a quadrature encoder
     id: knob
-    pin_up: GPIO2                 # Turning right; direction not measured
-    pin_down: GPIO3               # Turning left; direction not measured
+    pin_up: GPIO2                 # Turning right
+    pin_down: GPIO3               # Turning left
 
   - platform: adc
     id: battery_voltage
@@ -116,16 +115,19 @@ sensor:
     filters:
       - multiply: 2.5             # 15k / 10k divider. The ADC is not calibrated: a rough value only
 
-drv2605:
-  id: haptic
-  i2c_id: i2c_touch
-  actuator: lra
-
 # ---------------- KnobRemote ----------------
 
 knob_remote:                      # This component
-  sound: ${enable_sound}
+  knob: knob
+  touchscreen_id: touch
+  sound: ${enable_sound}          # Not used yet
   vibration: ${enable_vibration}
-  battery: ${enable_battery}
-  steps_per_turn: ${steps_per_turn}
+  battery: ${enable_battery}      # Not used yet
+  complete_pictures:
+    te_pin: GPIO19                # From the JC3636F118, not confirmed on this board. The log tells if it works
+    from_bottom: true             # Because of mirror_y
+  steps_per_turn: ${steps_per_turn}  # So that the pointer turns as far as the knob
   pulses_per_step: ${pulses_per_step}
+  test_pins: [GPIO2, GPIO3]       # The two lines of the knob, for the test page
+  motor:                          # DRV2605. Kind, calibration and effects: on the web page
+    i2c_id: i2c_touch

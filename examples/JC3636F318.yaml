@@ -1,9 +1,12 @@
 # Example: a bedroom knob on a JC3636F318, using the preset knobs/JC3636F318/config.yaml.
 #
-# DRAFT: this does not compile yet, because the knob_remote component is not implemented.
+# HARDWARE TEST: for now the device only shows its test screen, and does not control anything.
 
 esphome:
   name: bedroom-knob
+
+esp32:                            # ESPHome built-in. The preset sets the chip too; naming it here lets
+  variant: esp32s31               # ESPHome Device Builder know it without reading the preset.
 
 logger:
 
@@ -32,7 +35,7 @@ packages:                         # ESPHome built-in: include YAML from outside 
 
 # Optional: change something without a variable. Your values win over the preset, and everything you
 # leave out keeps the preset's value.
-# esp32:                          # ESPHome built-in, already filled in by the preset
+# For example, add this line to the esp32 block above:
 #   cpu_frequency: 240MHz
 
 # Optional: ask for a password on the web page.

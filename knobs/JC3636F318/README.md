@@ -7,7 +7,20 @@ The first supported board: a 1.8" round touch screen with a knob.
 | [`config.yaml`](config.yaml) | The preset (ESPHome package) for this board |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
-**Status:** draft. The preset needs the `knob_remote` component, which is not implemented.
+**Status:** hardware test, being checked on the board. The device shows a test screen, and its web page shows the same test.
+
+## Installing over USB
+
+Name the chip in your own YAML, so ESPHome Device Builder knows it without reading the preset:
+
+```yaml
+esp32:
+  variant: esp32s31
+```
+
+If you picked a board when you created the device, Device Builder compares the connected chip with that
+board, not with the YAML. If it reports a chip mismatch, choose **Change board** and pick
+**Espressif ESP32-S31-Function-CoreBoard-1**. The pins and the flash size still come from the preset.
 
 ## Hardware
 
@@ -16,8 +29,8 @@ The first supported board: a 1.8" round touch screen with a knob.
 | Chip | ESP32-S31, 16 MB flash, octal PSRAM |
 | Screen | 1.8" round, 360 × 360, ST77916 (QSPI) |
 | Touch | CST816 (I2C, 0x15) |
-| Knob | One signal line per direction, with one pulse per step. Not a quadrature encoder |
-| Vibration | DRV2605 (I2C, 0x5A) with an LRA motor |
+| Knob | One switch per direction, closed while the knob moves from one step to the next. Not a quadrature encoder |
+| Vibration | DRV2605 (I2C, 0x5A), probably with a linear motor (LRA) |
 | Audio | ES8389 (I2C, 0x10). ESPHome has no component for it, so sound is off by default |
 | Battery | Voltage read by the ADC through a 15k / 10k divider |
 | LEDs | Ring of 12 WS2812. KnobRemote does not use it |
@@ -31,6 +44,7 @@ This information comes from a hardware test configuration for this board.
 | Touch and vibration I2C | SDA 10, SCL 11 |
 | Touch | INT 8, RST 9 |
 | Screen QSPI | CLK 12, CS 13, D0–D3 14–17, RST 18 |
+| Screen refresh signal (TE) | 19, not confirmed: from the similar JC3636F118 |
 | Backlight | 7 |
 | Knob | Right 2, left 3 |
 | Battery voltage | 51 |
@@ -39,13 +53,24 @@ This information comes from a hardware test configuration for this board.
 
 ## Not confirmed yet
 
-- **Knob:** which direction is which, the number of steps in one turn, and whether one step is exactly
-  one pulse.
-- **Vibration:** how the effects feel on the board.
+The web page shows every change of the two knob lines, the steps made from them, and the touch gestures.
+Open the address at the bottom of the test screen.
+
+- **Knob:** 30 steps in one turn.
+- **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
+- **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
 - **Battery:** the ADC of this chip cannot be calibrated yet, so the voltage is only a rough value.
 
-## External components
+## Knob signal
 
-ESPHome has no component for this kind of knob or for the DRV2605. The preset loads `knob_pcnt` and
-`drv2605` from [nilsan/media-knob](https://github.com/nilsan/media-knob) (MPL-2.0), pinned to one
-commit.
+Measured on the board: turning right pulls GPIO 2 low, turning left GPIO 3. When the step is complete, the
+switch bounces and the other line goes low for about 0.1 to 0.3 ms. A pulse counter takes that for a step
+back, so the `knob_remote` sensor only counts a line that stays low. See
+[`knob_switch.h`](../../components/knob_remote/knob_switch.h).
+
+## Tearing
+
+LVGL draws in a buffer of a quarter of the screen. The component collects the parts in PSRAM and sends one
+complete picture, timed with the refresh signal of the screen. See [`frame.h`](../../components/knob_remote/frame.h).
+The screen is mirrored vertically, so it should read the picture from the bottom. If tearing gets worse with the
+signal, try `from_bottom: false`.

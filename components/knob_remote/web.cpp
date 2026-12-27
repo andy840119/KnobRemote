@@ -1,0 +1,181 @@
+#include "web.h"
+
+#include "esphome/core/log.h"
+
+#ifndef USE_ESP32
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <cstdlib>
+#include <cstring>
+#endif
+
+namespace esphome::knob_remote {
+
+static const char *const TAG = "knob_remote.web";
+
+void Web::set_test(const std::string &json) {
+  LockGuard guard(this->lock_);
+  this->test_ = json;
+}
+
+std::string Web::get_test_() {
+  this->on_test_read_();
+  LockGuard guard(this->lock_);
+  return this->test_;
+}
+
+#ifdef USE_ESP32
+
+void Web::setup() {
+  web_server_base::global_web_server_base->init();
+  web_server_base::global_web_server_base->add_handler(this);
+}
+
+bool Web::canHandle(AsyncWebServerRequest *request) const {
+  char buffer[AsyncWebServerRequest::URL_BUF_SIZE];
+  const StringRef url = request->url_to(buffer);
+  if (request->method() == HTTP_GET)
+    return url == "/" || url == "/api/test";
+  return request->method() == HTTP_POST && url == "/api/test";
+}
+
+void Web::handleBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+  // One request at a time, because the ESP32 server has a single task
+  if (index == 0) {
+    this->body_.clear();
+    if (total <= MAX_BODY)
+      this->body_.reserve(total);
+  }
+  if (total <= MAX_BODY)
+    this->body_.append(reinterpret_cast<const char *>(data), len);
+}
+
+void Web::handleRequest(AsyncWebServerRequest *request) {
+  char buffer[AsyncWebServerRequest::URL_BUF_SIZE];
+  const StringRef url = request->url_to(buffer);
+  if (url == "/") {
+    AsyncWebServerResponse *response = request->beginResponse(200, "text/html", this->page_, this->page_size_);
+    response->addHeader("Content-Encoding", "gzip");
+    response->addHeader("Cache-Control", "no-cache");
+    request->send(response);
+    return;
+  }
+  if (request->method() == HTTP_GET) {
+    request->send(request->beginResponse(200, "application/json", this->get_test_()));
+    return;
+  }
+
+  // The main loop does the work; wait for it here
+  if (this->body_.empty() || this->job_.load() == Job::ABANDONED) {
+    request->send(this->body_.empty() ? 400 : 503);
+    return;
+  }
+  this->job_ = Job::WAITING;
+  for (int i = 0; i < 500 && this->job_.load() == Job::WAITING; i++)
+    delay(10);
+  Job waiting = Job::WAITING;
+  if (this->job_.compare_exchange_strong(waiting, Job::ABANDONED)) {
+    request->send(503);
+    return;
+  }
+  request->send(200);
+  this->body_.clear();
+  this->job_ = Job::NONE;
+}
+
+void Web::loop() {
+  const Job job = this->job_.load();
+  if (job == Job::ABANDONED) {
+    this->body_.clear();
+    this->job_ = Job::NONE;
+  } else if (job == Job::WAITING) {
+    this->on_test_(this->body_);
+    Job expected = Job::WAITING;
+    if (!this->job_.compare_exchange_strong(expected, Job::DONE))
+      this->job_ = Job::NONE;  // nobody waits for the answer any more
+  }
+}
+
+#else  // Host: only for the simulator
+
+void Web::setup() {
+  const char *port_text = getenv("KNOB_REMOTE_PORT");
+  const int port = port_text == nullptr ? 8080 : atoi(port_text);
+  this->socket_ = ::socket(AF_INET, SOCK_STREAM, 0);
+  const int yes = 1;
+  setsockopt(this->socket_, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+  sockaddr_in address{};
+  address.sin_family = AF_INET;
+  address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  address.sin_port = htons(port);
+  if (::bind(this->socket_, reinterpret_cast<sockaddr *>(&address), sizeof(address)) != 0 ||
+      ::listen(this->socket_, 8) != 0) {
+    ESP_LOGE(TAG, "Port %d is in use. Choose another with KNOB_REMOTE_PORT", port);
+    ::close(this->socket_);
+    this->socket_ = -1;
+    return;
+  }
+  ESP_LOGI(TAG, "Web page: http://localhost:%d/", port);
+}
+
+void Web::loop() {
+  if (this->socket_ < 0)
+    return;
+  pollfd waiting{this->socket_, POLLIN, 0};
+  if (::poll(&waiting, 1, 0) <= 0)
+    return;
+  const int client = ::accept(this->socket_, nullptr, nullptr);
+  if (client < 0)
+    return;
+  const timeval timeout{1, 0};
+  setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+  this->answer_(client);
+  ::close(client);
+}
+
+void Web::answer_(int client) {
+  static constexpr size_t MAX_REQUEST = 16 * 1024;  // with the headers
+  std::string request;
+  size_t header_end = std::string::npos, length = 0;
+  char chunk[4096];
+  while (header_end == std::string::npos || request.size() < header_end + 4 + length) {
+    const ssize_t got = ::recv(client, chunk, sizeof(chunk), 0);
+    if (got <= 0 || request.size() > MAX_REQUEST)
+      return;
+    request.append(chunk, got);
+    if (header_end == std::string::npos && (header_end = request.find("\r\n\r\n")) != std::string::npos) {
+      const char *field = strcasestr(request.c_str(), "\r\ncontent-length:");
+      if (field != nullptr && field < request.c_str() + header_end)
+        length = strtoul(field + 17, nullptr, 10);
+    }
+  }
+
+  std::string status = "200 OK", type = "application/json", extra, body;
+  const std::string line = request.substr(0, request.find("\r\n"));
+  if (line.rfind("GET / ", 0) == 0 || line.rfind("GET /?", 0) == 0) {
+    type = "text/html";
+    extra = "Content-Encoding: gzip\r\n";
+    body.assign(reinterpret_cast<const char *>(this->page_), this->page_size_);
+  } else if (line.rfind("GET /api/test ", 0) == 0) {
+    body = this->get_test_();
+  } else if (line.rfind("POST /api/test ", 0) == 0) {
+    this->on_test_(request.substr(header_end + 4, length));
+  } else {
+    status = "404 Not Found";
+  }
+  const std::string answer = "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\n" + extra +
+                             "Connection: close\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
+  for (size_t sent = 0; sent < answer.size();) {
+    const ssize_t n = ::send(client, answer.data() + sent, answer.size() - sent, MSG_NOSIGNAL);
+    if (n <= 0)
+      return;
+    sent += n;
+  }
+}
+
+#endif
+
+}  // namespace esphome::knob_remote

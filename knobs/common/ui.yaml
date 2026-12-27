@@ -1,0 +1,31 @@
+# LVGL and the fonts of the test screen. Every preset includes this file.
+# Sizes are for a 360 x 360 screen, see design/device/README.md. The fonts are downloaded while compiling.
+
+lvgl:
+  pages:
+    - id: knob_page               # KnobRemote draws on this page
+  buffer_size: 25%
+
+font:
+  - file: "gfonts://Barlow@600"
+    id: knob_latin_24
+    size: 24
+    bpp: 4
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+  # Only the characters of the test screen
+  - file: "gfonts://Noto Sans TC@600"
+    id: knob_chinese_24
+    size: 24
+    bpp: 2
+    glyphs: "裝置測試左右"
+  - file: "gfonts://Barlow@600"
+    id: knob_number_xl
+    size: 96
+    bpp: 4
+    glyphs: "0123456789-"
+
+knob_remote:
+  id: knob_ui
+  fonts:
+    text_s: [knob_latin_24, knob_chinese_24]  # the first font that has the character is used
+    number_xl: knob_number_xl

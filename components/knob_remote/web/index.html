@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnobRemote</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7; --card: #fff; --line: #d5d9df; --text: #15181c; --muted: #5b636e;
+  --accent: #0b69c7; --accent-soft: #dfeffd; --danger: #c0322b; --warn: #8a5a00; --warn-soft: #fff3d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121417; --card: #1b1e23; --line: #353b43; --text: #eef0f3; --muted: #a3abb6;
+    --accent: #6db5ff; --accent-soft: #16324c; --danger: #ff8078; --warn: #ffd27a; --warn-soft: #3a2f15;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 1px solid var(--line); padding: 6px 12px; border-radius: 8px; }
+button:hover { background: var(--accent-soft); }
+button:disabled { opacity: .45; cursor: default; background: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.bad { color: var(--danger); font-weight: 700; }
+h1 { font-size: 15px; margin: 0; padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+h2 { font-size: 15px; margin: 0 0 8px; }
+h3 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); }
+
+main { padding: 20px; max-width: 1240px; margin: auto; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+label.field { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
+select { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.screen { display: block; width: 100%; max-width: 400px; margin: auto; }
+.screen text { font-weight: 600; font-family: Barlow, system-ui, "Noto Sans TC", sans-serif; text-anchor: middle; dominant-baseline: central; }
+#motor { margin-top: 20px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
+td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+td + td { text-align: right; }
+#log { height: 330px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.end { justify-content: flex-end; margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>KnobRemote 裝置測試</h1>
+<main>
+  <section class="card">
+    <div id="dial"></div>
+    <p id="test-message" class="bad small" role="status"></p>
+    <div id="motor" hidden></div>
+  </section>
+  <section class="card">
+    <h2>旋鈕</h2>
+    <p class="muted small">按「重新計數」，往同一個方向慢慢轉 10 格。正常時該方向是 10，另一個方向是 0。</p>
+    <table><tbody id="counts"></tbody></table>
+    <div class="actions">
+      <button id="reset">重新計數</button>
+      <span id="vibrate" class="actions" hidden><button id="vibrate-short">短震動</button><button id="vibrate-long">長震動</button></span>
+    </div>
+    <h3>紀錄</h3>
+    <p class="muted small">最前面是和上一筆相隔的時間。訊號是旋鈕接點的原始變化，會彈跳是正常的。</p>
+    <pre id="log" tabindex="0"></pre>
+    <div class="actions end"><button id="download">下載紀錄</button></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Shows what the knob and the touch screen report, and sets up the vibration motor.
+// Plain JavaScript in one file, because the device serves it from its own flash.
+
+const $ = (id) => document.getElementById(id);
+function h(spec, props, ...children) {
+  const [tag, ...classes] = spec.split(".");
+  const el = document.createElement(tag);
+  if (classes.length) el.className = classes.join(" ");
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value === undefined || value === false) continue;
+    if (key in el && !key.startsWith("aria") && key !== "list") el[key] = value;
+    else el.setAttribute(key, value === true ? "" : value);
+  }
+  el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+function svg(tag, props, ...children) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(props)) if (value !== undefined) el.setAttribute(key, value);
+  el.append(...children.filter(Boolean));
+  return el;
+}
+
+// ---------------------------------------------------------------- Drawing
+
+const C = 180;
+const polar = (angle, r) => [C + r * Math.sin((angle * Math.PI) / 180), C - r * Math.cos((angle * Math.PI) / 180)];
+function arc(start, end, outer, width, stroke, extra = {}) {
+  const r = outer - width / 2, [x0, y0] = polar(start, r), [x1, y1] = polar(end, r);
+  return svg("path", { d: `M${x0} ${y0}A${r} ${r} 0 ${+(end - start > 180)} 1 ${x1} ${y1}`, fill: "none", stroke, "stroke-width": width, ...extra });
+}
+const text = (x, y, size, fill, value) => svg("text", { x, y, "font-size": size, fill }, document.createTextNode(value));
+
+// ---------------------------------------------------------------- Test
+
+const DIRECTIONS = { left: "左", right: "右", up: "上", down: "下" };
+const test = { state: null, seen: 0, last: undefined, log: [], message: "" };
+
+/** One line of the log. The device only sends keys and numbers. */
+function describe([, , kind, detail, value]) {
+  const pin = test.state.lines[value]?.pin;
+  return {
+    reset: () => "── 重新計數 ──",
+    line: () => `訊號  GPIO${pin} ${detail === "low" ? "↓ 低" : "↑ 高"}`,
+    step: () => `旋鈕  往${value > 0 ? "右" : "左"} ${Math.abs(value)} 格`,
+    touch: () => (detail === "down" ? "觸控  碰到螢幕" : "觸控  離開螢幕"),
+    tap: () => "手勢  短碰",
+    hold: () => "手勢  按住",
+    hold_release: () => "手勢  按住後放開",
+    swipe: () => `手勢  往${DIRECTIONS[detail]}滑`,
+    press_swipe: () => `手勢  按住往${DIRECTIONS[detail]}滑`,
+    vibrate: () => `震動  ${detail === "long" ? "長" : "短"}`,
+    lost: () => "訊號太多，有一部分沒有記錄到",
+  }[kind]?.() ?? kind;
+}
+const MOTOR_TYPES = { linear: "線性馬達", rotating: "轉子馬達" };
+/** Some effects of the DRV2605, by number */
+const EFFECTS = { 7: "柔和碰撞", 1: "強力點擊", 4: "清脆點擊", 17: "強力點擊 2", 21: "中等點擊", 24: "短促滴答", 26: "輕微滴答", 10: "點兩下", 14: "強力嗡嗡", 47: "嗡嗡", 52: "連續脈動" };
+function motorResult({ checking, ready, result, hz, type }) {
+  const used = type === result ? "已經套用。" : "目前手動選了另一種。";
+  if (checking) return "檢查中，馬達會震動約 4 秒…";
+  if (result === "linear") return `量到 ${hz.join(" Hz 和 ")} Hz，兩次相近，所以是線性馬達。${used}`;
+  if (result === "rotating") return `沒有固定的共振頻率，應該是轉子馬達。${used}`;
+  if (result === "unknown") return "無法判斷，設定沒有改變。請確認裝置有震動，再檢查一次。";
+  if (result === "no_answer" || !ready) return "震動晶片沒有回應";
+  return "還沒檢查。檢查會量馬達的共振頻率，並校正震動晶片。";
+}
+function motorView(motor) {
+  const effect = (key, name) => h("label.field", {}, name, h("select", { disabled: motor.checking, onchange: (e) => sendTest(`motor_${key} ${e.target.value}`) },
+    Object.entries({ [motor[key]]: `效果 ${motor[key]}`, ...EFFECTS }).map(([id, text]) => h("option", { value: id, selected: Number(id) === motor[key] }, text))));
+  return [h("h2", {}, "馬達"), h("p.small", { role: "status" }, motorResult(motor)),
+    h("div", {}, h("button", { onclick: () => sendTest("motor_check"), disabled: motor.checking }, "檢查馬達")),
+    h("label.field", {}, "種類", h("select", { disabled: motor.checking, onchange: (e) => sendTest(`motor_type ${e.target.value}`) },
+      Object.entries(MOTOR_TYPES).map(([id, text]) => h("option", { value: id, selected: id === motor.type }, text)))),
+    h("p.muted.small", {}, motor.calibrated ? "已校正" : "未校正"),
+    effect("short", "短震動"), effect("long", "長震動"),
+    h("p.muted.small", {}, "選了就會震動一次，並馬上儲存。")];
+}
+async function testCommand(command) {
+  const answer = await fetch("api/test", { method: "POST", headers: { "Content-Type": "text/plain" }, body: command });
+  if (!answer.ok) throw new Error(answer.status);
+}
+/** Buttons use this, so that a lost connection is shown and not ignored */
+const sendTest = (command) => testCommand(command).catch(() => { test.message = "連不上裝置"; drawTest(); });
+async function pollTest() {
+  try {
+    const state = await (await fetch("api/test")).json();
+    test.state = state;
+    test.message = "";
+    if (state.events.at(-1)[0] < test.seen) {
+      // The device counts from 1 again
+      test.log.push("── 裝置重新啟動 ──");
+      test.seen = 0;
+      test.last = undefined;
+    }
+    const news = state.events.filter(([id]) => id > test.seen);
+    if (test.seen && news.length && news[0][0] > test.seen + 1) test.log.push("… 有一部分沒有收到 …");
+    for (const event of news) {
+      // The time since the event before it, because bounces are only a few ms or less apart
+      const gap = test.last === undefined ? 0 : ((event[1] - test.last) >>> 0) / 1000;
+      test.log.push(`${("+" + gap.toFixed(gap < 100 ? 2 : 0)).padStart(9)} ms  ${describe(event)}`);
+      test.last = event[1];
+      test.seen = event[0];
+    }
+    test.log.splice(0, test.log.length - 2000);
+  } catch {
+    test.message = "連不上裝置，正在重試";
+  }
+  drawTest();
+  setTimeout(pollTest, 250);
+}
+function drawTestScreen(state) {
+  const steps = state?.steps_per_turn ?? 24, position = state?.position ?? 0, turn = ((position % steps + steps) % steps) * (360 / steps);
+  return svg("svg", { viewBox: "-6 -6 372 372", class: "screen", role: "img", "aria-label": "裝置收到的旋鈕和觸控位置" },
+    svg("circle", { cx: C, cy: C, r: 184, fill: "#000", stroke: "#6b737d", "stroke-width": 2 }),
+    svg("circle", { cx: C, cy: C, r: 162, fill: "none", stroke: "#264564", "stroke-width": 32 }),
+    arc(turn - 4, turn + 4, 178, 46, "#fff"), text(C, C - 6, 96, "#fff", String(position)), text(C, C + 62, 24, "#b4bac2", "目前位置"),
+    state?.touch && svg("circle", { cx: state.touch[0], cy: state.touch[1], r: 20, fill: "#3698fa" }));
+}
+function drawTest() {
+  const s = test.state;
+  $("dial").replaceChildren(drawTestScreen(s));
+  $("test-message").textContent = test.message;
+  $("vibrate").hidden = !s?.vibration;
+  const row = (name, value) => h("tr", {}, h("td", {}, name), h("td", {}, String(value ?? 0)));
+  $("counts").replaceChildren(row("往右的格數", s?.right), row("往左的格數", s?.left),
+    row("目前位置", s?.position));
+  // Only when something changed, or an open list would close
+  const motor = JSON.stringify(s?.motor);
+  if (motor && $("motor").dataset.shown !== motor) {
+    $("motor").dataset.shown = motor;
+    $("motor").hidden = false;
+    $("motor").replaceChildren(...motorView(s.motor));
+  }
+  const log = $("log"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.textContent = test.log.join("\n") || "轉旋鈕或碰螢幕，這裡會出現紀錄。";
+  if (atEnd) log.scrollTop = log.scrollHeight;
+}
+function testReport() {
+  const s = test.state;
+  const counts = s ? `右 ${s.right}，左 ${s.left}` : "";
+  return [counts, ...test.log].join("\n") + "\n";
+}
+
+function saveFile(name, content, type) {
+  const a = h("a", { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+$("reset").onclick = () => sendTest("reset");
+$("vibrate-short").onclick = () => sendTest("vibrate_short");
+$("vibrate-long").onclick = () => sendTest("vibrate_long");
+$("download").onclick = () => saveFile("knobremote-test.txt", testReport(), "text/plain");
+pollTest();
+</script>
+</body>
+</html>
