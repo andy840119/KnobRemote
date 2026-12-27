@@ -4,6 +4,8 @@
 
 <img src="../../../panel/lights.svg" width="160" alt="Lights panel"> <img src="../../../panel/ceiling-light-remote.svg" width="160" alt="吸頂燈遙控器 panel">
 
+只有一個 panel 時，下方只有[按鈕](../../ring-bottom/button/README.md)。有兩個以上時，再把 [ring-page](../../ring/page/README.md) 疊在按鈕的下緣，標示目前是第幾個。
+
 ## 尺寸和參數
 
 | 項目 | 數值 |

@@ -404,8 +404,8 @@ def ring_page(pages, at, place="bottom", size=PAGE_MEDIUM, radius=ARC_R, first=N
     return out
 
 
-@pattern("ring-direction")
-def ring_direction(hue, turned=0):
+@pattern("ring-spin-direction")
+def ring_spin_direction(hue, turned=0):
     """turned: -1 for one step to the left, 1 for one step to the right."""
     left = ring_arc(211, 359, ARC_W, active(hue) if turned < 0 else track(hue))
     return left + ring_arc(361, 509, ARC_W, active(hue) if turned > 0 else track(hue)), ""
@@ -488,10 +488,13 @@ def play_button(running, hue):
     return icon_button("pause") if running else icon_button("play", hue)
 
 
-def home_button(panels=1, shown=0):
-    if panels == 1:
-        return button_block(icon(C, C + 146, "home-variant", 36, T["text"]), T["surface"])
-    return button_block(icon(C, C + 135, "home-variant", 32, T["text"]) + ring_page(panels, shown, size=PAGE_BUTTON), T["surface"])
+def home_button(y=146, size=36):
+    return button_block(icon(C, C + y, "home-variant", size, T["text"]), T["surface"])
+
+
+def panel_bottom(panels, shown):
+    """The button of a panel, with ring-page over its lower edge if the page has several panels."""
+    return home_button() if panels == 1 else home_button(135, 32) + ring_page(panels, shown, size=PAGE_BUTTON)
 
 
 def bottom(applied):
@@ -729,7 +732,7 @@ def remote_panel(shown=0):
         + segment(0, 60, LIGHT, "lightbulb-night")
         + segment(60, 60, LIGHT, "sync")
         + segment(120, 60, LIGHT, "thermometer", steps=True)
-        + home_button(2, shown)
+        + panel_bottom(2, shown)
         + center_label(LIGHT, False, "brightness-6", "亮度")
         + icon(*STEPS_SIGN, "plus-minus-variant", 28, T["muted"])
     )
@@ -843,7 +846,7 @@ def plus_minus(name, icon_name, hue, turned=0):
     content = middle_icon(icon_name, name, active(hue), T["text"], 140, 214, 80)
     for side, sign in ((-1, "minus"), (1, "plus")):
         content += icon(C + side * 106, C, sign, 56, active(hue) if side == turned else T["muted"])
-    return overlay(ring_direction(hue, turned), center_color(hue), content, bottom(True))
+    return overlay(ring_spin_direction(hue, turned), center_color(hue), content, bottom(True))
 
 
 ARROWS, NO_ARROWS, UP_ARROW, DOWN_ARROW = (1, 1), (0, 0), (2, 0), (0, 2)
@@ -1267,7 +1270,7 @@ def pattern_demos():
                                   show("還沒套用", ring_level(0.7, hue, 0.4), bottom(False)), show("到底", ring_level(1, hue, limit=True))]),
         "ring-spectrum": ("外圈：光譜", [show("查看", ring_spectrum(shades, 0.35)), show("轉動", ring_spectrum(shades, 0.7)), show("到底", ring_spectrum(shades, 1, True))]),
         "ring-ticks": ("外圈：刻度", [show("查看", ring_ticks(24, 7, 6, hue)), show("轉動", ring_ticks(24, 9, 6, hue)), show("到底", ring_ticks(24, 23, 6, hue, True))]),
-        "ring-direction": ("外圈：方向", [show("等待", ring_direction(hue)), show("往右一格", ring_direction(hue, 1)), show("往左一格", ring_direction(hue, -1))]),
+        "ring-spin-direction": ("外圈：旋轉方向", [show("等待", ring_spin_direction(hue)), show("往右一格", ring_spin_direction(hue, 1)), show("往左一格", ring_spin_direction(hue, -1))]),
         "ring-trigger": ("外圈：觸發", [show("等待", ring_trigger(hue)), show("擴散中", ring_trigger(hue, 0.75)), show("到邊緣", ring_trigger(hue, 1))]),
         "ring-progress": ("外圈：進度", [show("剩很多", ring_progress(0.8, hue), play_button(True, hue)), show("剩一點", ring_progress(0.2, hue), play_button(True, hue))]),
         "ring-waiting": ("外圈：等待，四個瞬間", [(f"{round(WAIT_MS * i / 8)} ms", connecting(i / 8)) for i in range(4)]),
@@ -1277,10 +1280,10 @@ def pattern_demos():
             below("每個 page 的色調", ring_page(parts, 1)), below("大的，用在 Select", ring_page(parts, 1, "right", PAGE_LARGE)),
             below("到底", ring_page(parts, 4, "right", PAGE_LARGE, limit=True)),
             below("超過 10 個", ring_page([OPTION_HUES[i % 8] for i in range(16)], 9, "right", PAGE_LARGE)),
-            ("在卡片裡", days(1)), below("在按鈕裡", home_button(3, 1))]),
+            ("在卡片裡", days(1)), below("疊在按鈕上", panel_bottom(3, 1))]),
         "ring-bottom-button": ("外圈下方：按鈕", [
             below("OK", bottom(True)), below("返回", bottom(False)), below("開始", play_button(False, hue)), below("暫停", play_button(True, hue)),
-            below("收起", icon_button("chevron-up")), below("回 Home", home_button()), below("回 Home，有三個 panel", home_button(3, 0))]),
+            below("收起", icon_button("chevron-up")), below("回 Home", home_button())]),
         "middle-value": ("中間：數值", [
             middle("有單位", lambda: brightness("亮度", 80)), middle("亮度低", lambda: brightness("亮度", 10)), middle("時間", lambda: countdown("05:00", 0.1, "set"))]),
         "middle-options": ("中間：選項", [
@@ -1370,7 +1373,7 @@ OWNERS = (
     ("system/not-configured/", "尚未設定"),
 )
 PATTERN_NAMES = {
-    "ring-level": "量", "ring-spectrum": "光譜", "ring-ticks": "刻度", "ring-page": "Page", "ring-direction": "方向",
+    "ring-level": "量", "ring-spectrum": "光譜", "ring-ticks": "刻度", "ring-page": "Page", "ring-spin-direction": "旋轉方向",
     "ring-trigger": "觸發", "ring-progress": "進度", "ring-waiting": "等待", "ring-alert": "提醒",
     "ring-bottom-button": "按鈕",
     "middle-value": "數值", "middle-options": "選項", "middle-fields": "欄位", "middle-icon": "大圖示", "middle-color": "色塊",

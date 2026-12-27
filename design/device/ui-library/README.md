@@ -32,12 +32,12 @@
 | 畫面 | 容器 | 外圈 | 中間 | 按鈕 |
 | --- | --- | --- | --- | --- |
 | [Home](../home/README.md) | `container-info-card` 加 `carousel-slide` | `ring-page` | 使用者排版的項目 | 沒有 |
-| [Panel](../panel/README.md) | `panel-layout` | `panel-segment` | `panel-center` | 回 Home |
+| [Panel](../panel/README.md) | `panel-layout` | `panel-segment` | `panel-center` | 回 Home，多個 panel 時疊上 `ring-page` |
 | [Slider](../control/slider/README.md) | `container-overlay` | `ring-level`，色溫用 `ring-spectrum` | `middle-value` | OK、返回 |
 | [Select、Text-select](../control/select/README.md) | `container-overlay` | `ring-page` | `middle-options` | OK、返回 |
 | [Color](../control/color/README.md) | `container-overlay` | `ring-spectrum` | `middle-color` | OK、返回 |
 | [Date、Time、Datetime](../control/date-time/README.md) | `container-overlay` | `ring-ticks` | `middle-fields` | 返回 |
-| [Plus / Minus Slider](../control/plus-minus/README.md) | `container-overlay` | `ring-direction` | `middle-icon`，加上 − 和 ＋ | OK |
+| [Plus / Minus Slider](../control/plus-minus/README.md) | `container-overlay` | `ring-spin-direction` | `middle-icon`，加上 − 和 ＋ | OK |
 | [Button](../control/button/README.md) | `container-overlay` | `ring-trigger` | `middle-icon` | 沒有 |
 | [Switch](../control/switch/README.md) | `container-overlay` | 關閉時 `ring-trigger`，開啟時整個填滿 | `middle-icon` | 沒有 |
 | 唯讀元件 | `container-card` | 沒有 | `middle-reading` | 沒有 |

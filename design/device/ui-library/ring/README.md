@@ -8,7 +8,7 @@
 | [光譜](spectrum/README.md) | `ring-spectrum` | 調整的是顏色 |
 | [刻度](ticks/README.md) | `ring-ticks` | 從一串固定的數值裡選一個 |
 | [Page](page/README.md) | `ring-page` | 總共幾個、現在第幾個：page、天數、選項 |
-| [方向](direction/README.md) | `ring-direction` | 只知道往哪邊轉，不知道數值 |
+| [旋轉方向](spin-direction/README.md) | `ring-spin-direction` | 只知道往哪邊轉，不知道數值 |
 | [觸發](trigger/README.md) | `ring-trigger` | 執行一個動作，或切換開關 |
 | [進度](progress/README.md) | `ring-progress` | 自己在走，旋鈕不能改變 |
 | [等待](waiting/README.md) | `ring-waiting` | 處理中，不知道還要多久 |

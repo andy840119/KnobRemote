@@ -1,8 +1,8 @@
-# 外圈：方向
+# 外圈：旋轉方向
 
-程式裡的名稱：`ring-direction`。表示往哪邊轉了一格，不表示數值。用在不知道目前數值的時候。
+程式裡的名稱：`ring-spin-direction`。旋鈕每轉一格就觸發，表示往哪一邊轉，不表示數值。用在不知道目前數值的時候。
 
-<img src="states.svg" width="494" alt="方向的各種狀態">
+<img src="states.svg" width="494" alt="旋轉方向的各種狀態">
 
 ## 狀態
 
@@ -24,7 +24,7 @@
 
 這張表由 `build.py` 產生。改了這個元件，表裡的畫面都會一起改變。
 
-<!-- used-by ring-direction -->
+<!-- used-by ring-spin-direction -->
 
 | 使用者 | 畫面 |
 | --- | --- |
