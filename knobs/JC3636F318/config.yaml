@@ -176,7 +176,7 @@ knob_remote:                      # This component
   microphone: codec_microphones
   backlight: backlight
   light_ring: light_ring
-  light_ring_clockwise: false     # Tried on the board
+  light_ring_top: 6               # The first LED is at the bottom
   vibration: ${enable_vibration}
   battery: ${enable_battery}      # Not used yet
   complete_pictures:

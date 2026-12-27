@@ -67,9 +67,9 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
 #endif
 #ifdef USE_LIGHT
   void set_backlight(light::LightState *light) { this->backlight_ = light; }
-  void set_light_ring(light::LightState *light, bool clockwise) {
+  void set_light_ring(light::LightState *light, size_t top) {
     this->lights_.set_light(light);
-    this->lights_.set_clockwise(clockwise);
+    this->lights_.set_top(top);
     this->has_lights_ = true;
   }
 #endif

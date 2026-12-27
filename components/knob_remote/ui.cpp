@@ -340,7 +340,7 @@ void Ui::refresh_microphones(const Microphones &microphones) {
   }
 }
 
-/// Shows the first LED at the top and the others clockwise, to compare with the real ring
+/// Shows each LED where it is on the real ring
 void Ui::refresh_lights(const Lights &lights) {
   if (this->tab_ != Tab::LIGHTS)
     return;

@@ -36,7 +36,7 @@ board, not with the YAML. If it reports a chip mismatch, choose **Change board**
 | Microphones | Two, on the ES8389. They and the speaker take turns, because they share the clock lines |
 | SD card | Slot for a TF card. Not set up |
 | Battery | Voltage read by the ADC through a 15k / 10k divider |
-| LEDs | Ring of 12 WS2812, numbered counterclockwise. Only used by its test |
+| LEDs | Ring of 12 WS2812, clockwise, the first one at the bottom. Only used by its test |
 
 This information comes from a hardware test configuration for this board.
 
@@ -65,8 +65,6 @@ Open the address at the bottom of the test screen.
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
 - **Microphones:** the web page shows how loud each one is. Not tried on a board yet.
-- **Flickering lines** at the pointer while the knob turns. The test of the screen (**螢幕**) has moving and still
-  patterns, options for how pictures are sent, and counts the pictures that may tear.
 - **Battery:** the ADC of this chip cannot be calibrated yet, so the voltage is only a rough value.
 
 ## Knob signal
@@ -86,6 +84,7 @@ the chip. See [`knob_switch.h`](../../components/knob_remote/knob_switch.h).
 
 LVGL draws in a buffer of a quarter of the screen. The component collects the parts in PSRAM and sends one
 complete picture, timed with the refresh signal of the screen. All parts in the same rows are sent together, in the
-direction in which the screen reads. See [`frame.h`](../../components/knob_remote/frame.h).
+direction in which the screen reads; one part after the other made lines flicker. The test of the screen (**螢幕**)
+has patterns and options to check this. See [`frame.h`](../../components/knob_remote/frame.h).
 The screen is mirrored vertically, so it should read the picture from the bottom. If tearing gets worse with the
 signal, try `from_bottom: false`.

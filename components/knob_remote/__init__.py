@@ -29,7 +29,7 @@ CONF_FONTS = "fonts"
 CONF_FROM_BOTTOM = "from_bottom"
 CONF_KNOB = "knob"
 CONF_LIGHT_RING = "light_ring"
-CONF_LIGHT_RING_CLOCKWISE = "light_ring_clockwise"
+CONF_LIGHT_RING_TOP = "light_ring_top"
 CONF_LVGL_ID = "lvgl_id"
 CONF_MOTOR = "motor"
 CONF_NUMBER_XL = "number_xl"
@@ -113,8 +113,8 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_BACKLIGHT): cv.All(cv.only_on_esp32, cv.use_id(light.LightState)),
             # Addressable LEDs. They are only used while their test is shown.
             cv.Optional(CONF_LIGHT_RING): cv.All(cv.only_on_esp32, cv.use_id(light.AddressableLightState)),
-            # The direction in which the LEDs are numbered, looking at the front
-            cv.Optional(CONF_LIGHT_RING_CLOCKWISE, default=True): cv.boolean,
+            # The LED at the top of the ring, counted from 0. The others follow clockwise.
+            cv.Optional(CONF_LIGHT_RING_TOP, default=0): cv.int_range(min=0),
             # Accepted, but not used yet
             cv.Optional(CONF_BATTERY, default=False): cv.boolean,
         }
@@ -161,7 +161,7 @@ async def to_code(config):
         cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT])))
     if CONF_LIGHT_RING in config:
         ring = await cg.get_variable(config[CONF_LIGHT_RING])
-        cg.add(var.set_light_ring(ring, config[CONF_LIGHT_RING_CLOCKWISE]))
+        cg.add(var.set_light_ring(ring, config[CONF_LIGHT_RING_TOP]))
     if (pictures := config.get(CONF_COMPLETE_PICTURES)) is not None:
         te_pin = cg.nullptr
         if CONF_TE_PIN in pictures:
