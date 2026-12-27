@@ -50,6 +50,11 @@ INNER_R = 140  # blocks inside the full-screen ring end here
 # The full-screen ring fills everything the button at the bottom (151 to 209) leaves free.
 ARC_START, ARC_SWEEP = 211, 298
 
+# The middle of a full-screen UI is a dark shade of the control's colour. These are the shares of the
+# vivid colour in it: the darkest one, the one at 100 % brightness, and the current item of a wheel.
+# Not checked on the real screen yet.
+CENTER_LOW, CENTER_HIGH, CENTER_ITEM = 0.08, 0.40, 0.30
+
 
 def luminance(rgb):
     f = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
@@ -109,6 +114,16 @@ def track(hue):
         return T["raised"]
     light = T is THEMES["light"]
     return hexa(colorsys.hls_to_rgb(hue / 360, 0.72 if light else 0.27, 0.45))
+
+
+def tint(color, share):
+    """The background with a share of a vivid colour in it."""
+    pairs = [(int(T["bg"][i : i + 2], 16), int(color[i : i + 2], 16)) for i in (1, 3, 5)]
+    return hexa([(a + (b - a) * share) / 255 for a, b in pairs])
+
+
+def center_color(hue, share=CENTER_LOW):
+    return tint(T["muted"] if hue is NONE else fill(hue), share)
 
 
 ON_ACTIVE = "#000000"  # text and icons on an active colour
@@ -206,20 +221,31 @@ def text(x, y, s, size, color, anchor="middle"):
     return f'<path d="{path}" fill="{color}"/>'
 
 
-def number(x, y, value, unit, size, color, unit_color=None):
-    """A large value with its unit on the same baseline, centred together."""
+def number_width(value, unit, size):
+    return text_width(value, size) + size * 0.06 + text_width(unit, M if size >= XL else S)
+
+
+def number(x, y, value, unit, size, color, unit_color=None, anchor="middle"):
+    """A large value with its unit on the same baseline, placed together."""
     if not unit:
-        return text(x, y, value, size, color)
+        return text(x, y, value, size, color, anchor)
     small = M if size >= XL else S
-    gap = size * 0.06
-    a, b = text_width(value, size), text_width(unit, small)
-    left = x - (a + gap + b) / 2
+    left = x - (number_width(value, unit, size) / 2 if anchor == "middle" else 0)
     dy = 0.355 * (size - small)
     if unit.startswith("°"):
         dy = -dy  # degrees sit at the top
     return text(left, y, value, size, color, "start") + text(
-        left + a + gap, y + dy, unit, small, unit_color or T["muted"], "start"
+        left + text_width(value, size) + size * 0.06, y + dy, unit, small, unit_color or T["muted"], "start"
     )
+
+
+def fit(s, size, width):
+    """Cuts a name that is too long."""
+    if text_width(s, size) <= width:
+        return s
+    while text_width(s + "…", size) > width:
+        s = s[:-1]
+    return s + "…"
 
 
 ICONS = Path()
@@ -244,19 +270,24 @@ def faded(content, opacity):
 
 def bottom_block(color):
     """OK, Back and other full-screen buttons: the shape and place of the panel's back button."""
-    return arc(151, 209, RING_R, RING_W, color)
+    return arc(149, 211, RING_R, RING_W + 4, T["bg"]) + arc(151, 209, RING_R, RING_W, color)
 
 
 def bottom_button(label):
     return bottom_block(T["raised"]) + text(C, C + 146, label, S, T["text"])
 
 
-def ok():
-    return bottom_button("OK")
+def disc(color):
+    """The middle of a full-screen UI."""
+    return circle(C, C, INNER_R, color)
 
 
-def apply_back(hue):
-    return band(172, 232, INNER_R, fill(hue)) + text(C, 202, "套用", M, ON_ACTIVE) + bottom_button("返回")
+def buttons(applied, color=None):
+    """OK, or the check mark for Apply plus Back. The check mark only says what a tap in the middle
+    does, so it has no block of its own. It is in the same place on every screen."""
+    if applied:
+        return bottom_button("OK")
+    return icon(250, 240, "check-bold", 60, color or T["text"]) + bottom_button("返回")
 
 
 def dial(level, hue, before=None):
@@ -267,13 +298,13 @@ def dial(level, hue, before=None):
     if before is not None:  # the value the device still has, while a change is not applied
         at = ARC_START + ARC_SWEEP * before
         out += arc(at - 1.2, at + 1.2, ARC_R, ARC_W, T["bg"])
-    return out + pointer(end)
+    return out
 
 
-def pointer(angle):
-    """A straight bar across the ring."""
-    angle = min(max(angle, ARC_START + 2), ARC_START + ARC_SWEEP - 2)
-    return arc(angle - 3.6, angle + 3.6, ARC_R, ARC_W, T["bg"]) + arc(angle - 2, angle + 2, ARC_R, ARC_W + 4, T["text"])
+def pointer(level):
+    """A wide straight block across the ring that reaches into the middle. Drawn after the middle."""
+    angle = min(max(ARC_START + ARC_SWEEP * level, ARC_START + 4), ARC_START + ARC_SWEEP - 4)
+    return arc(angle - 5.6, angle + 5.6, ARC_R, 50, T["bg"]) + arc(angle - 4, angle + 4, ARC_R, 46, T["text"])
 
 
 def page_dots(count, current):
@@ -288,24 +319,37 @@ def page_dots(count, current):
 # ---------------------------------------------------------------- Home
 
 
-def card_content(name, icon_name, hue, value, unit, sub, on=True):
-    out = icon(C, 70, icon_name, 56, active(hue) if on else T["text"]) + text(C, 118, name, S, T["muted"])
-    if unit is None:
-        out += text(C, 190, value, M, T["text"])
-    else:
-        out += number(C, 190, value, unit, XL, T["text"])
+def card_content(name, icon_name, hue, value, unit, sub, on=True, left=False):
+    """The content is centred as one group, however many lines it has. The icon is above it or at its left."""
+    size = XL if unit else M
+    # Per line: visible height, space above it, and what it draws around its middle
+    rows = [] if left else [(56, 0, lambda y: icon(C, y, icon_name, 56, active(hue) if on else T["text"]))]
+    x, anchor = C, "middle"
+    if left:
+        wide = max(number_width(value, unit, size) if unit else text_width(value, size), text_width(name, S), text_width(sub or "", S))
+        x, anchor = C - (72 + 18 + wide) / 2 + 90, "start"
+    rows.append((22, 14, lambda y: text(x, y, name, S, T["muted"], anchor)))
+    rows.append((size * 0.72, 20 if unit else 18, lambda y: number(x, y, value, unit, size, T["text"], anchor=anchor)))
     if sub:
-        out += text(C, 262, sub, S, T["muted"])
+        rows.append((20, 24, lambda y: text(x, y, sub, S, T["muted"], anchor)))
+    y = C - (sum(h + gap for h, gap, _ in rows) - rows[0][1]) / 2 - rows[0][1]
+    out = icon(x - 54, C, icon_name, 72, active(hue) if on else T["text"]) if left else ""
+    for h, gap, draw in rows:
+        out += draw(y + gap + h / 2)
+        y += gap + h
     return out
 
 
-def info_card(name, icon_name, hue, value, unit, sub, page, on=True):
+def info_card(name, icon_name, hue, value, unit, sub, page, on=True, left=False):
     """The background is the dark shade of the page's colour, on or off."""
-    return circle(C, C, 180, inactive(hue)) + card_content(name, icon_name, hue, value, unit, sub, on) + page_dots(6, page)
+    content = card_content(name, icon_name, hue, value, unit, sub, on, left)
+    return circle(C, C, 180, inactive(hue)) + content + page_dots(6, page)
 
 
 CARD_A = ("臥室燈", "lightbulb-on", LIGHT, "80", "%", "4000 K")
 CARD_B = ("冷氣", "snowflake", CLIMATE, "26", "°C", "目前 27.5°")
+CARD_OFF = ("臥室燈", "lightbulb-off", LIGHT, "關閉", None, None)
+CARD_SCENE = ("情境", "movie-open", SCENE, "電影模式", None, None)
 
 # Switching info cards. The line between the two backgrounds leans by SLANT px on each side of its
 # middle and arrives before the content does.
@@ -321,10 +365,11 @@ def moved(content, x):
     return f'<g transform="translate({x:.1f})">{content}</g>'
 
 
-def switch_frame(ms):
-    def ease_out(t):
-        return 1 - (1 - min(t, 1)) ** 3
+def ease_out(t):
+    return 1 - (1 - min(t, 1)) ** 3
 
+
+def switch_frame(ms):
     line = 360 + SLANT - (360 + 2 * SLANT) * ease_out(ms / SWITCH_BACKGROUND_MS)
     x = -360 * ease_out(ms / SWITCH_MS)
     out = circle(C, C, 180, inactive(CARD_B[2])) + moved(slanted_background(CARD_A[2]), line)
@@ -455,27 +500,35 @@ def remote_panel(shown=0):
 # ---------------------------------------------------------------- full-screen UI
 
 
-def slider(name, value, unit, level, hue, applied=True, before=None, ring=None):
-    out = ring or dial(level, hue, before)
-    if applied:
-        return out + text(C, 84, name, S, T["muted"]) + number(C, 170, value, unit, XL, T["text"]) + ok()
-    return out + text(C, 66, name, S, T["muted"]) + number(C, 120, value, unit, L, T["text"]) + apply_back(hue)
+def slider(name, value, unit, level, hue, applied=True, before=None, ring=None, center=None):
+    """center: the colour of the middle, if it follows the value."""
+    out = (ring or dial(level, hue, before)) + disc(center or center_color(hue)) + pointer(level)
+    return out + text(C, 84, name, S, T["text"]) + number(C, 170, value, unit, XL, T["text"], T["text"]) + buttons(applied)
 
 
-def warm_cool_ring(level):
+def brightness(name, percent, applied=True, before=None):
+    share = CENTER_LOW + (CENTER_HIGH - CENTER_LOW) * percent / 100
+    return slider(name, str(percent), "%", percent / 100, LIGHT, applied, before, center=center_color(LIGHT, share))
+
+
+def warm_cool(level):
     stops = [(255, 160, 64), (255, 240, 225), (120, 180, 255)]
-    out, n = "", 60
+    t = min(level * 2, 1.999)
+    a, b = stops[int(t)], stops[int(t) + 1]
+    return hexa([(p + (q - p) * (t - int(t))) / 255 for p, q in zip(a, b)])
+
+
+def color_temperature(name, value, level):
+    n = 60
+    ring = ""
     for i in range(n):
-        t = i / (n - 1) * 2
-        a, b = stops[int(min(t, 1.999))], stops[int(min(t, 1.999)) + 1]
-        f = t - int(min(t, 1.999))
-        color = hexa([(p + (q - p) * f) / 255 for p, q in zip(a, b)])
         start = ARC_START + ARC_SWEEP * i / n
-        out += arc(start, start + ARC_SWEEP / n + (0.4 if i < n - 1 else 0), ARC_R, ARC_W, color)
-    return out + pointer(ARC_START + ARC_SWEEP * level)
+        ring += arc(start, start + ARC_SWEEP / n + (0.4 if i < n - 1 else 0), ARC_R, ARC_W, warm_cool(i / (n - 1)))
+    return slider(name, value, "K", level, LIGHT, ring=ring, center=tint(warm_cool(level), CENTER_HIGH))
 
 
 def color_screen(name, hue, applied=True):
+    """The middle is the chosen colour itself. Text on it is black or white, whichever is easier to read."""
     # All hues from 0 to 360, squeezed into the ring.
     shades = [hexa(colorsys.hls_to_rgb(h / 360, 0.55, 1)) for h in range(0, 361, 5)]
     size, stop = ARC_SWEEP / len(shades), ARC_START + ARC_SWEEP
@@ -483,43 +536,81 @@ def color_screen(name, hue, applied=True):
         arc(ARC_START + i * size, min(ARC_START + (i + 1) * size + 0.4, stop), ARC_R, ARC_W, shade)
         for i, shade in enumerate(shades)
     )
-    here = hexa(colorsys.hls_to_rgb(hue / 360, 0.55, 1))
-    out += pointer(ARC_START + ARC_SWEEP * hue / 360) + text(C, 66, name, S, T["muted"])
-    if applied:
-        return out + band(96, 232, INNER_R, here) + ok()
-    # Apply has no colour here, so that it does not blend into the colour above it.
-    return out + band(92, 168, INNER_R, here) + apply_back(NONE)
+    here = colorsys.hls_to_rgb(hue / 360, 0.55, 1)
+    ink = "#000000" if luminance(here) > 0.18 else "#ffffff"
+    return out + disc(hexa(here)) + pointer(hue / 360) + text(C, 84, name, S, ink) + buttons(applied, ink)
 
 
-def select(name, options, at, hue, applied=True):
-    n = len(options)
+# Select and the settings list share one screen, the wheel: the ring has one part per item, and the
+# middle shows the current item with its neighbours above and below it. Every item has its own colour.
+# Slanted lines part the colours. They rest at 15 % and 85 % of the middle.
+WHEEL_TOP, WHEEL_BOTTOM = C - INNER_R * 0.7, C + INNER_R * 0.7
+WHEEL_SLANT = 38  # each line is this much lower at the left edge of the canvas, and higher at the right edge
+WHEEL_MS, WHEEL_BACKGROUND_MS = 300, 200
+
+
+def wheel(items, at, bottom, item, checked=False, move=None):
+    """items: (name, hue). item(i, y) draws the current item. move: (next index, ms) during a change."""
+    n = len(items)
+    to, ms = move or (at, 0)
+    now = to if ms else at
     size = ARC_SWEEP / n
-    out = "".join(
-        arc(ARC_START + i * size + (i > 0), ARC_START + (i + 1) * size - (i < n - 1), ARC_R, ARC_W, active(hue) if i == at else track(hue))
-        for i in range(n)
-    )
-    prev = options[at - 1] if at else ""
-    after = options[at + 1] if at + 1 < n else ""
-    if applied:
-        out += text(C, 66, name, S, T["muted"])
-        return out + text(C, 118, prev, S, T["muted"]) + text(C, 170, options[at], M, T["text"]) + text(
-            C, 222, after, S, T["muted"]
-        ) + ok()
-    # Apply is in the middle, so the neighbours move to the sides of the current option.
-    out += text(C, 66, name, S, T["muted"]) + text(C, 122, options[at], M, T["text"])
-    half = text_width(options[at], M) / 2 + 20
-    out += text(C - half, 122, prev, S, T["muted"], "end") + text(C + half, 122, after, S, T["muted"], "start")
-    return out + apply_back(hue)
+    out = ""
+    for i, (_, hue) in enumerate(items):
+        color = active(hue) if i == now else track(hue)
+        out += arc(ARC_START + i * size + (i > 0), ARC_START + (i + 1) * size - (i < n - 1), ARC_R, ARC_W, color)
+
+    def rest(i, current):  # where the line above item i rests
+        if i == current:
+            return WHEEL_TOP
+        return WHEEL_BOTTOM if i == current + 1 else -100 if i < current else 460
+
+    back = at + (to - at) * ease_out(ms / WHEEL_BACKGROUND_MS)
+    front = at + (to - at) * ease_out(ms / WHEEL_MS)
+    middle = disc(T["bg"])  # shown above the first item and below the last one
+    for i in range(n + 1):
+        y = rest(i, at) + (rest(i, to) - rest(i, at)) * ease_out(ms / WHEEL_BACKGROUND_MS)
+        if y > 400:
+            continue
+        near = max(0, 1 - abs(i - back))
+        color = center_color(items[i][1], CENTER_LOW + (CENTER_ITEM - CENTER_LOW) * near) if i < n else T["bg"]
+        middle += f'<path d="M0 {y + WHEEL_SLANT:.1f}L360 {y - WHEEL_SLANT:.1f}V400H0Z" fill="{color}"/>'
+    for i, (name, _) in enumerate(items):
+        y = C + (i - front) * 74
+        if abs(i - front) < 0.5:
+            middle += item(i, y)
+        elif abs(i - front) < 1.5:
+            # The check mark is at the right of the next name.
+            middle += text(C, y, fit(name, S, 88 if checked and i > front else 170), S, T["muted"])
+    out += f'<clipPath id="middle"><circle cx="{C}" cy="{C}" r="{INNER_R}"/></clipPath><g clip-path="url(#middle)">{middle}</g>'
+    return out + bottom
+
+
+# Home Assistant only sends the names of the options, so the device picks the colours by order.
+# Options that mean "off" have no colour.
+OPTION_HUES = (200, 165, 95, 15, 280, 45, 330, 240)
+MODES = (("關閉", NONE),) + tuple(zip(("冷氣", "除濕", "送風", "暖氣"), OPTION_HUES))
+
+
+def select(options, at, applied=True, move=None):
+    def item(i, y):
+        return text(C, y, fit(options[i][0], M, 250), M, T["text"])
+
+    return wheel(options, at, buttons(applied), item, not applied, move)
+
+
+def select_frame(ms):
+    return select(MODES, 1, move=(2, ms))
 
 
 def plus_minus(name, icon_name, hue, turned=0):
     """The signs have no background, because a tap anywhere means OK."""
-    out = icon(C, 140, icon_name, 80, active(hue)) + text(C, 214, name, M, T["text"])
+    out = disc(center_color(hue)) + icon(C, 140, icon_name, 80, active(hue)) + text(C, 214, name, M, T["text"])
     for side, sign, start, end in ((-1, "minus", 211, 359), (1, "plus", 361, 509)):
         lit = side == turned
         out += arc(start, end, ARC_R, ARC_W, active(hue) if lit else track(hue))
         out += icon(C + side * 106, C, sign, 56, active(hue) if lit else T["muted"])
-    return out + ok()
+    return out + buttons(True)
 
 
 def fields(y, parts, size, selected, hue):
@@ -539,27 +630,29 @@ def fields(y, parts, size, selected, hue):
 
 
 def picker(name, rows, level, hue):
-    out = dial(level, hue) + text(C, 66, name, S, T["muted"]) if len(rows) == 1 else dial(level, hue)
+    out = dial(level, hue) + disc(center_color(hue)) + pointer(level) + text(C, 84 if len(rows) == 1 else 76, name, S, T["text"])
     for y, parts, size, selected in rows:
         out += fields(y, parts, size, selected, hue)
-    return out + (text(C, 56, name, S, T["muted"]) if len(rows) > 1 else "") + apply_back(hue)
+    return out + buttons(False)
 
 
 def button_hold(name, icon_name, hue):
-    out = arc(0, 360, ARC_R, 16, track(hue))
+    out = circle(C, C, 180, center_color(hue)) + arc(0, 360, ARC_R, 16, track(hue))
     out += icon(C, 128, icon_name, 96, active(hue)) + text(C, 208, name, M, T["text"])
     return out + text(C, 264, "轉動旋鈕觸發", S, T["muted"])
 
 
 def button_flash(name, icon_name, hue):
     """One solid ring that runs outwards. This is the moment it reaches the edge."""
-    out = arc(0, 360, ARC_R, ARC_W, active(hue))
+    out = circle(C, C, 180, center_color(hue)) + arc(0, 360, ARC_R, ARC_W, active(hue))
     return out + icon(C, 128, icon_name, 96, active(hue)) + text(C, 208, name, M, T["text"])
 
 
 def switch(name, on, hue, icon_on, icon_off):
     fg = ON_ACTIVE if on else T["text"]
-    out = circle(C, C, 180, fill(hue)) if on else arc(0, 360, ARC_R, 16, track(hue))
+    out = circle(C, C, 180, fill(hue) if on else center_color(hue))
+    if not on:
+        out += arc(0, 360, ARC_R, 16, track(hue))
     out += text(C, 66, name, S, fg if on else T["muted"])
     out += icon(C, 160, icon_on if on else icon_off, 120, fg if on else track(hue))
     return out + text(C, 264, "開啟" if on else "關閉", M, fg)
@@ -590,31 +683,33 @@ def weather():
 # ---------------------------------------------------------------- settings and tools
 
 
-def settings(selected=None):
-    """Three blocks that together fill the screen."""
-    out = ""
-    rows = (
-        (0, 118, 72, 46, "brightness-6", "亮度", "70%"),
-        (122, 238, 180, 26, "volume-high", "聲音", "開"),
-        (242, 360, 284, 46, "timer-outline", "倒數", "05:00"),
-    )
-    for i, (top, bottom, y, left, name, label, value) in enumerate(rows):
-        on = i == selected
-        fg = ON_ACTIVE if on else T["text"]
-        out += band(top, bottom, 180, fill(HOME) if on else T["surface"])
-        out += icon(left + 24, y, name, 44, fg if on else active(HOME)) + text(left + 56, y, label, M, fg, "start")
-        out += text(360 - left, y, value, M, fg if on else T["muted"], "end")
-    return out + icon(C, 334, "chevron-up", 40, T["muted"])
+SETTINGS = (
+    ("亮度", LIGHT, "brightness-6", "70%"),
+    ("聲音", SENSOR, "volume-high", "開"),
+    ("倒數", HOME, "timer-outline", "05:00"),
+)
+
+
+def settings(at):
+    """The same wheel as Select. The current item also shows its icon and value."""
+
+    def item(i, y):
+        name, hue, icon_name, value = SETTINGS[i]
+        left = C - (56 + 12 + max(text_width(name, S), text_width(value, M))) / 2
+        out = icon(left + 28, y, icon_name, 56, active(hue)) + text(left + 68, y - 20, name, S, T["text"], "start")
+        return out + text(left + 68, y + 16, value, M, T["text"], "start")
+
+    close = bottom_block(T["raised"]) + icon(C, C + 146, "chevron-up", 48, T["text"])
+    return wheel([row[:2] for row in SETTINGS], at, close, item)
 
 
 def countdown(value, level, state):
     hue = LIGHT if state == "paused" else HOME
     label = {"set": "倒數計時", "running": "倒數中", "paused": "已暫停"}[state]
-    end = ARC_START + ARC_SWEEP * level
-    out = arc(ARC_START, ARC_START + ARC_SWEEP, ARC_R, ARC_W, track(hue)) + arc(ARC_START, end, ARC_R, ARC_W, active(hue))
+    out = dial(level, hue) + disc(center_color(hue))
     if state == "set":
-        out += pointer(end)
-    out += text(C, 92, label, S, T["muted"]) + text(C, 176, value, XL, T["text"])
+        out += pointer(level)
+    out += text(C, 84, label, S, T["text"]) + text(C, 170, value, XL, T["text"])
     running = state == "running"
     out += bottom_block(T["raised"] if running else fill(hue))
     return out + icon(C, C + 146, "pause" if running else "play", 48, T["text"] if running else ON_ACTIVE)
@@ -657,10 +752,14 @@ def empty():
 # ---------------------------------------------------------------- files
 
 SCREENS = {
-    "home/light": ("Home，燈光的 info card", lambda: info_card(*CARD_A, 0)),
-    "home/light-off": ("Home，燈光關閉", lambda: info_card("臥室燈", "lightbulb-off", LIGHT, "關閉", None, None, 0, on=False)),
-    "home/climate": ("Home，冷氣的 info card", lambda: info_card(*CARD_B, 1)),
-    "home/button": ("Home，情境的 info card", lambda: info_card("情境", "movie-open", SCENE, "電影模式", None, None, 3)),
+    "home/light": ("燈光", lambda: info_card(*CARD_A, 0)),
+    "home/light-off": ("燈光關閉", lambda: info_card(*CARD_OFF, 0, on=False)),
+    "home/climate": ("冷氣", lambda: info_card(*CARD_B, 1)),
+    "home/button": ("情境", lambda: info_card(*CARD_SCENE, 3)),
+    "home/light-icon-left": ("燈光，圖示在左", lambda: info_card(*CARD_A, 0, left=True)),
+    "home/light-off-icon-left": ("燈光關閉，圖示在左", lambda: info_card(*CARD_OFF, 0, on=False, left=True)),
+    "home/climate-icon-left": ("冷氣，圖示在左", lambda: info_card(*CARD_B, 1, left=True)),
+    "home/button-icon-left": ("情境，圖示在左", lambda: info_card(*CARD_SCENE, 3, left=True)),
     "home/switch": ("切換 info card，實際速度", switch_animated),
     "panel/lights": ("Lights panel，燈光開啟", lambda: lights_panel()),
     "panel/lights-off": ("Lights panel，燈光關閉", lambda: lights_panel(False)),
@@ -668,31 +767,35 @@ SCREENS = {
     "panel/lights-knob-ux-center": ("Lights panel，Knob UX，目前的 control 是開關", lambda: lights_panel(current=1)),
     "panel/climate": ("Climate panel", climate_panel),
     "panel/ceiling-light-remote": ("吸頂燈遙控器 panel，共兩個 panel", remote_panel),
-    "control/slider": ("Slider，勾選 Immediately-Apply", lambda: slider("亮度", "80", "%", 0.8, LIGHT)),
-    "control/slider-apply": ("Slider，不勾選 Immediately-Apply", lambda: slider("亮度", "80", "%", 0.8, LIGHT, False, 0.45)),
+    "control/slider": ("Slider，勾選 Immediately-Apply", lambda: brightness("亮度", 80)),
+    "control/slider-low": ("Slider，亮度低的時候", lambda: brightness("亮度", 10)),
+    "control/slider-apply": ("Slider，不勾選 Immediately-Apply", lambda: brightness("亮度", 80, False, 0.45)),
     "control/slider-temperature": ("Slider，目標溫度", lambda: slider("目標溫度", "26", "°C", 0.6, CLIMATE)),
-    "control/slider-color-temperature": ("Slider，色溫", lambda: slider("色溫", "4000", "K", 0.35, LIGHT, ring=warm_cool_ring(0.35))),
+    "control/slider-color-temperature": ("Slider，色溫", lambda: color_temperature("色溫", "4000", 0.35)),
     "control/plus-minus": ("Plus / Minus Slider，還沒轉動", lambda: plus_minus("亮度", "brightness-6", LIGHT)),
     "control/plus-minus-increase": ("Plus / Minus Slider，往右轉一格", lambda: plus_minus("亮度", "brightness-6", LIGHT, 1)),
     "control/switch-on": ("Switch，開啟", lambda: switch("臥室燈", True, LIGHT, "lightbulb-on", "lightbulb-off")),
     "control/switch-off": ("Switch，關閉", lambda: switch("臥室燈", False, LIGHT, "lightbulb-on", "lightbulb-off")),
     "control/button-hold": ("Button，按住時", lambda: button_hold("電影模式", "movie-open", SCENE)),
     "control/button-trigger": ("Button，觸發時", lambda: button_flash("電影模式", "movie-open", SCENE)),
-    "control/select": ("Select 和 Text-select，勾選 Immediately-Apply", lambda: select("模式", ["關閉", "冷氣", "除濕", "送風", "暖氣"], 1, CLIMATE)),
-    "control/select-apply": ("Select 和 Text-select，不勾選 Immediately-Apply", lambda: select("模式", ["關閉", "冷氣", "除濕", "送風", "暖氣"], 1, CLIMATE, False)),
+    "control/select": ("Select 和 Text-select，勾選 Immediately-Apply", lambda: select(MODES, 2)),
+    "control/select-first": ("Select，第一個選項", lambda: select(MODES, 0)),
+    "control/select-last": ("Select，最後一個選項", lambda: select(MODES, 4)),
+    "control/select-apply": ("Select 和 Text-select，不勾選 Immediately-Apply", lambda: select(MODES, 2, False)),
     "control/color": ("Color，勾選 Immediately-Apply", lambda: color_screen("顏色", 24)),
     "control/color-apply": ("Color，不勾選 Immediately-Apply", lambda: color_screen("顏色", 24, False)),
-    "control/date": ("Date，選到月", lambda: picker("日期", [(124, ["2026", "/", "12", "/", "31"], 44, 2)], 1, FAN)),
-    "control/time": ("Time，選到小時", lambda: picker("時間", [(124, ["07", ":", "30"], 60, 0)], 7 / 23, FAN)),
-    "control/datetime": ("Datetime，選到分鐘", lambda: picker("日期時間", [(90, ["2026", "/", "12", "/", "31"], 32, None), (138, ["07", ":", "45"], 48, 2)], 45 / 59, FAN)),
+    "control/date": ("Date，選到月", lambda: picker("日期", [(170, ["2026", "/", "12", "/", "31"], 44, 2)], 1, FAN)),
+    "control/time": ("Time，選到小時", lambda: picker("時間", [(170, ["07", ":", "30"], 72, 0)], 7 / 23, FAN)),
+    "control/datetime": ("Datetime，選到分鐘", lambda: picker("日期時間", [(122, ["2026", "/", "12", "/", "31"], 32, None), (178, ["07", ":", "45"], 48, 2)], 45 / 59, FAN)),
     "control/sensor": ("Sensor", lambda: reading("濕度", "water-percent", SENSOR, "58", "%")),
     "control/binary-sensor": ("Binary Sensor", lambda: reading("窗戶", "window-closed-variant", SENSOR, "關閉")),
     "control/event": ("Event", lambda: reading("床頭按鍵", "gesture-tap-button", SENSOR, "按一下", sub="3 分鐘前")),
     "control/device-tracker": ("Device tracker", lambda: reading("手機", "home-account", SENSOR, "在家")),
     "control/weather": ("Weather", weather),
-    "settings/list": ("設定與小工具", settings),
-    "settings/list-knob-ux": ("設定與小工具，Knob UX，選到亮度", lambda: settings(0)),
-    "settings/brightness": ("螢幕亮度", lambda: slider("螢幕亮度", "70", "%", 0.7, HOME)),
+    "settings/list": ("設定與小工具，亮度", lambda: settings(0)),
+    "settings/list-sound": ("設定與小工具，聲音", lambda: settings(1)),
+    "settings/list-countdown": ("設定與小工具，倒數", lambda: settings(2)),
+    "settings/brightness": ("螢幕亮度", lambda: brightness("螢幕亮度", 70)),
     "settings/countdown-set": ("倒數計時，設定時間", lambda: countdown("05:00", 5 / 60, "set")),
     "settings/countdown-running": ("倒數計時，倒數中", lambda: countdown("03:20", 200 / 300, "running")),
     "settings/countdown-paused": ("倒數計時，暫停", lambda: countdown("03:20", 200 / 300, "paused")),
@@ -706,11 +809,13 @@ SCREENS = {
 # Moments of an animation, side by side in one file.
 FRAMES = {
     "home/switch-frames": ("切換 info card 的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], switch_frame),
+    "control/select-frames": ("切換選項的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], select_frame),
 }
 
 LIGHT_THEME = [
     "home/light", "panel/lights", "panel/climate", "control/slider", "control/slider-apply",
-    "control/plus-minus-increase", "control/switch-on", "control/button-trigger", "settings/list-knob-ux",
+    "control/plus-minus-increase", "control/switch-on", "control/button-trigger", "control/select",
+    "settings/list",
 ]
 
 

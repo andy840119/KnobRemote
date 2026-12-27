@@ -18,19 +18,24 @@
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="home/light.svg" width="240" alt="Home，燈光的 info card"><br>Home，燈光的 info card</td>
-<td align="center" width="33%"><img src="home/light-off.svg" width="240" alt="Home，燈光關閉"><br>Home，燈光關閉</td>
-<td align="center" width="33%"><img src="home/climate.svg" width="240" alt="Home，冷氣的 info card"><br>Home，冷氣的 info card</td>
+<td align="center" width="25%"><img src="home/light.svg" width="180" alt="燈光"><br>燈光</td>
+<td align="center" width="25%"><img src="home/light-off.svg" width="180" alt="燈光關閉"><br>燈光關閉</td>
+<td align="center" width="25%"><img src="home/climate.svg" width="180" alt="冷氣"><br>冷氣</td>
+<td align="center" width="25%"><img src="home/button.svg" width="180" alt="情境"><br>情境</td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="home/button.svg" width="240" alt="Home，情境的 info card"><br>Home，情境的 info card</td>
-<td align="center" width="33%"><img src="home/switch.svg" width="240" alt="切換 info card，實際速度"><br>切換 info card，實際速度</td>
+<td align="center" width="25%"><img src="home/light-icon-left.svg" width="180" alt="燈光，圖示在左"><br>燈光，圖示在左</td>
+<td align="center" width="25%"><img src="home/light-off-icon-left.svg" width="180" alt="燈光關閉，圖示在左"><br>燈光關閉，圖示在左</td>
+<td align="center" width="25%"><img src="home/climate-icon-left.svg" width="180" alt="冷氣，圖示在左"><br>冷氣，圖示在左</td>
+<td align="center" width="25%"><img src="home/button-icon-left.svg" width="180" alt="情境，圖示在左"><br>情境，圖示在左</td>
 </tr>
 </table>
 
+Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法](../../spec/model/info-card.md#排法)：上排圖示在上，下排圖示在左。內容整組放在正中央。
+
 背景是 page 顏色的暗色，不管家電有沒有開啟都一樣，用來分辨現在是哪個 page。
 
-切換時，兩個背景的交界是一條斜線，比中間的內容更早到達：
+切換時，兩個背景的交界是一條斜線，比中間的內容更早到達（[實際速度](home/switch.svg)）：
 
 <img src="home/switch-frames.svg" width="100%" alt="切換 info card 的五個瞬間：0、30、60、120、300 ms">
 
@@ -82,13 +87,20 @@
 
 外圈和底部的 OK 或返回連成一整圈。OK 和返回的位置、形狀和 panel 的 back button 相同。
 
-不勾選 Immediately-Apply 時，外圈上的細縫是還沒改變前的數值。
+中間的底色跟著亮度改變，所以不用看數字也知道大概多亮。色溫的底色是目前的冷暖色，其他 control 用固定的暗色。
+
+不勾選 Immediately-Apply 時，數值改變後右下角會出現打勾，點中間任何地方都會套用。內容的大小和位置不變，外圈上的細縫是還沒改變前的數值。
 
 ## 全螢幕 UI：Select、Color、Date、Time、Datetime
 
 <table>
 <tr>
+<td align="center" width="33%"><img src="control/slider-low.svg" width="240" alt="Slider，亮度低的時候"><br>Slider，亮度低的時候</td>
 <td align="center" width="33%"><img src="control/select.svg" width="240" alt="Select 和 Text-select"><br>Select 和 Text-select</td>
+<td align="center" width="33%"><img src="control/select-first.svg" width="240" alt="Select，第一個選項"><br>Select，第一個選項</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="control/select-last.svg" width="240" alt="Select，最後一個選項"><br>Select，最後一個選項</td>
 <td align="center" width="33%"><img src="control/select-apply.svg" width="240" alt="Select 和 Text-select，不勾選（要按套用）"><br>Select 和 Text-select，不勾選（要按套用）</td>
 <td align="center" width="33%"><img src="control/color.svg" width="240" alt="Color"><br>Color</td>
 </tr>
@@ -102,7 +114,11 @@
 </tr>
 </table>
 
-Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。不勾選 Immediately-Apply 時，「套用」不用顏色，才不會和上面的色塊混在一起。
+Text-select 和 Select 使用同一個畫面。每個選項有自己的顏色，中間的上下兩側是前後選項的顏色。第一個的上面和最後一個的下面是背景色，表示已經到底。切換時斜線上下移動：
+
+<img src="control/select-frames.svg" width="100%" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
+
+Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。中間整塊是選到的顏色，上面的文字自動用黑色或白色。
 
 ## 全螢幕 UI：唯讀元件
 
@@ -124,21 +140,22 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="settings/list.svg" width="240" alt="設定與小工具"><br>設定與小工具</td>
-<td align="center" width="33%"><img src="settings/list-knob-ux.svg" width="240" alt="設定與小工具，Knob UX，選到亮度"><br>設定與小工具，Knob UX，選到亮度</td>
-<td align="center" width="33%"><img src="settings/brightness.svg" width="240" alt="螢幕亮度"><br>螢幕亮度</td>
+<td align="center" width="33%"><img src="settings/list.svg" width="240" alt="設定與小工具，亮度"><br>設定與小工具，亮度</td>
+<td align="center" width="33%"><img src="settings/list-sound.svg" width="240" alt="設定與小工具，聲音"><br>設定與小工具，聲音</td>
+<td align="center" width="33%"><img src="settings/list-countdown.svg" width="240" alt="設定與小工具，倒數"><br>設定與小工具，倒數</td>
 </tr>
 <tr>
+<td align="center" width="33%"><img src="settings/brightness.svg" width="240" alt="螢幕亮度"><br>螢幕亮度</td>
 <td align="center" width="33%"><img src="settings/countdown-set.svg" width="240" alt="倒數計時，設定時間"><br>倒數計時，設定時間</td>
 <td align="center" width="33%"><img src="settings/countdown-running.svg" width="240" alt="倒數計時，倒數中"><br>倒數計時，倒數中</td>
-<td align="center" width="33%"><img src="settings/countdown-paused.svg" width="240" alt="倒數計時，暫停"><br>倒數計時，暫停</td>
 </tr>
 <tr>
+<td align="center" width="33%"><img src="settings/countdown-paused.svg" width="240" alt="倒數計時，暫停"><br>倒數計時，暫停</td>
 <td align="center" width="33%"><img src="settings/countdown-alert.svg" width="240" alt="倒數計時，時間到"><br>倒數計時，時間到</td>
 </tr>
 </table>
 
-沒有喇叭的裝置不顯示「聲音」。
+設定與小工具和 Select 使用同一套畫面和動畫，中間多了圖示和目前的數值。點下方的「︿」會關閉。沒有喇叭的裝置不顯示「聲音」。
 
 ## 斷線與啟動
 
@@ -157,11 +174,11 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 
 ## 淺色
 
-淺色先畫有代表性的 9 張，其餘用相同的規則換色。
+淺色先畫有代表性的 10 張，其餘用相同的規則換色。
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="light-theme/home-light.svg" width="240" alt="Home，燈光的 info card"><br>Home，燈光的 info card</td>
+<td align="center" width="33%"><img src="light-theme/home-light.svg" width="240" alt="燈光"><br>燈光</td>
 <td align="center" width="33%"><img src="light-theme/panel-lights.svg" width="240" alt="Lights panel，燈光開啟"><br>Lights panel，燈光開啟</td>
 <td align="center" width="33%"><img src="light-theme/panel-climate.svg" width="240" alt="Climate panel"><br>Climate panel</td>
 </tr>
@@ -173,7 +190,10 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 <tr>
 <td align="center" width="33%"><img src="light-theme/control-switch-on.svg" width="240" alt="Switch，開啟"><br>Switch，開啟</td>
 <td align="center" width="33%"><img src="light-theme/control-button-trigger.svg" width="240" alt="Button，觸發時"><br>Button，觸發時</td>
-<td align="center" width="33%"><img src="light-theme/settings-list-knob-ux.svg" width="240" alt="設定與小工具，Knob UX，選到亮度"><br>設定與小工具，Knob UX，選到亮度</td>
+<td align="center" width="33%"><img src="light-theme/control-select.svg" width="240" alt="Select 和 Text-select"><br>Select 和 Text-select</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="light-theme/settings-list.svg" width="240" alt="設定與小工具，亮度"><br>設定與小工具，亮度</td>
 </tr>
 </table>
 
@@ -191,20 +211,22 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 | 中心 control | 半徑 106 |
 | 目前的 control 的外框 | 寬 5 |
 | 全螢幕 UI 的外圈 | 外半徑 178，寬 32，從 211° 到 149°，共 298° |
-| 外圈的指針 | 外半徑 178，寬 36，4°，兩側各留 1.6° 的背景色 |
+| 外圈的指針 | 外半徑 178，寬 46，8°，比外圈多往內伸出 14，四周留一圈背景色 |
 | OK、返回 | 貼齊螢幕底部，位置和形狀與 back button 相同：外半徑 178，寬 64，角度 180°，寬度 60° |
-| 套用 | 橫向色塊，Y 從 172 到 232，左右切到半徑 140 的圓 |
+| 全螢幕 UI 的中間 | 半徑 140 |
+| 套用的打勾 | 大小 60，中心 (250, 240)，所有畫面都相同 |
+| Select 的斜線 | 在 X = 180 處的 Y 是 82 和 278（中間高度的 15% 和 85%），和水平線差 12° |
+| Select 的名稱 | 目前的在 Y 180，前後的在 Y 106 和 254 |
 | Plus / Minus 的符號 | 56，中心 (74, 180) 和 (286, 180) |
-| 設定清單的三塊 | Y 從 0 到 118、122 到 238、242 到 360，左右切到螢幕邊緣 |
 
 ## 文字
 
 | 大小 | 用途 | 字型 |
 | --- | --- | --- |
 | 24 | 名稱、OK 和返回、區塊的數值 | Noto Sans TC、Barlow |
-| 40 | 狀態、選項、套用、設定清單、大數字的單位 | Noto Sans TC、Barlow |
-| 32、44、48、60 | 日期和時間的數字 | Barlow |
-| 64 | 有「套用」時的數值、唯讀數值 | Barlow |
+| 40 | 狀態、選項、設定的數值、大數字的單位 | Noto Sans TC、Barlow |
+| 32、44、48、72 | 日期和時間的數字 | Barlow |
+| 64 | Panel 中心的數值、唯讀數值 | Barlow |
 | 96 | 主要數值 | Barlow |
 
 中文只用 24 和 40 兩種大小，因為每多一種就要多放一份中文字型。最小的文字是 24 px，在 1.8 吋螢幕上約 3 mm 高。
@@ -225,12 +247,26 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 | 用途 | 深色 | 淺色 |
 | --- | --- | --- |
 | 圖示和線條 | S 95%，L 從 55% 往上加，直到和背景的對比達到 7:1 | S 95%，L 從 55% 往下減，直到和背景的對比達到 3:1 |
-| 開啟的區塊、套用（上面的文字用黑色） | 同上 | S 95%，L 從 55% 往上加，直到和黑色的對比達到 7:1 |
+| 開啟的區塊（上面的文字用黑色） | 同上 | S 95%，L 從 55% 往上加，直到和黑色的對比達到 7:1 |
 | Panel 的 Slider 填滿的部分 | S 80%，L 從 40% 往下減，直到和白字的對比達到 5:1 | S 80%，L 從 60% 往上加，直到和黑字的對比達到 5:1 |
 | 沒有開啟的區塊、info card 的背景 | S 55%，L 15% | S 55%，L 84% |
 | 外圈的底色 | S 45%，L 27% | S 45%，L 72% |
 
 這樣藍色和紫色會自動變亮，不會在黑底上看不清楚。
+
+全螢幕 UI 中間的底色，是把「開啟的區塊」的顏色混進背景色：
+
+| 畫面 | 混入的比例 |
+| --- | --- |
+| 亮度 | 從 8%（最暗）到 40%（最亮） |
+| 色溫 | 目前冷暖色的 40% |
+| Select 和設定，目前的項目 | 30% |
+| Select 和設定，前後的項目 | 8% |
+| 其他 | 8% |
+
+40% 時白字和黃色底的對比約 8:1。這些比例要在實機上看過才能定案。
+
+Select 的選項依順序使用這些色相，超過時從頭開始：200、165、95、15、280、45、330、240。「關閉」不算在內，用灰色。
 
 | 範例 | 色相 | 深色的圖示和線條 | 沒有開啟的區塊 | 外圈的底色 |
 | --- | --- | --- | --- | --- |
