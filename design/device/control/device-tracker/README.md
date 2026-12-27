@@ -6,7 +6,7 @@
 
 ## 放在 panel 的樣式
 
-<img src="panel.svg" width="100%" alt="Device tracker 在 panel 的五種位置">
+<img src="panel.svg" width="827" alt="Device tracker 在 panel 的五種位置">
 
 - 唯讀元件用灰底，和可以操作的 control 分開。
 - 預設顯示狀態。
@@ -23,12 +23,23 @@
 
 ## 全螢幕 UI
 
-<img src="states.svg" width="100%" alt="Device tracker：在家、不在家">
+<img src="states.svg" width="327" alt="Device tracker：在家、不在家">
 
 上排是圖示和名稱，下面是位置。在家時是房子的圖示，不在家時是位置的圖示。HA 傳來的 `home` 和 `not_home` 由裝置翻譯，其他區域顯示它的名稱。
 
 ## Immediately-Apply
 
 只能看，沒有這個選項。
+
+## 使用的共用元件
+
+<!-- patterns-of control/device-tracker/ -->
+
+| 位置 | 共用元件 |
+| --- | --- |
+| 容器 | [卡片](../../ui-library/container-card/README.md) `container-card` |
+| 中間 | [讀數](../../ui-library/middle-reading/README.md) `middle-reading` |
+
+<!-- end -->
 
 [回到裝置畫面設計](../../README.md)

@@ -6,7 +6,7 @@
 
 ## 放在 panel 的樣式
 
-<img src="panel.svg" width="100%" alt="Plus / Minus Slider 在 panel 的五種位置">
+<img src="panel.svg" width="827" alt="Plus / Minus Slider 在 panel 的五種位置">
 
 - 看起來和 [Button](../button/README.md) 一樣，多一個小的 ± 符號，表示要用轉的。
 - 不知道目前的數值，所以不顯示數值，也不填滿。
@@ -21,7 +21,7 @@
 
 ## 全螢幕 UI
 
-<img src="steps.svg" width="100%" alt="Plus / Minus Slider：打開、往右轉一格、往左轉一格、關閉後">
+<img src="steps.svg" width="660" alt="Plus / Minus Slider：打開、往右轉一格、往左轉一格、關閉後">
 
 - **轉動時：** 對應的符號和半圈外圈亮一下。每一格都立即送出。
 - **關閉：** 點任意位置都等於點 OK。「−」和「＋」只是提示，不是按鈕。
@@ -30,14 +30,16 @@
 
 沒有這個選項，一律和「勾選」相同。
 
-## 使用的共用樣式
+## 使用的共用元件
 
 <!-- patterns-of control/plus-minus/ -->
 
-| 位置 | 共用樣式 |
+| 位置 | 共用元件 |
 | --- | --- |
-| 外圈 | [方向](../../overlay/ring-direction.md) `ring-direction` |
-| 下方 | [OK](../../overlay/bottom.md#bottom-ok) `bottom-ok` |
+| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
+| 外圈 | [方向](../../ui-library/ring-direction/README.md) `ring-direction` |
+| 中間 | [大圖示](../../ui-library/middle-icon/README.md) `middle-icon` |
+| 下方 | [OK](../../ui-library/bottom-ok/README.md) `bottom-ok` |
 
 <!-- end -->
 

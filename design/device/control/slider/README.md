@@ -6,11 +6,11 @@
 
 ## 放在 panel 的樣式
 
-<img src="panel.svg" width="100%" alt="Slider 在 panel 的五種位置">
+<img src="panel.svg" width="827" alt="Slider 在 panel 的五種位置">
 
 - 依數值填滿整個區塊。外圈從逆時針那一端開始填，中心從下往上填。
 - 填滿的顏色比「開啟」的顏色暗，才不會和開啟的 Switch 混在一起。
-- 交界有一小段亮線，標示目前的位置。
+- 兩個顏色的交界是直線，也就是目前的位置，沒有另外加標記。
 - 沒有數值時，例如燈關著，顯示「—」，不填滿。
 
 ## 操作
@@ -25,14 +25,14 @@
 
 ## 全螢幕 UI：勾選 Immediately-Apply
 
-<img src="steps.svg" width="100%" alt="Slider，勾選 Immediately-Apply：操作前、打開、轉動時立即送出、關閉後">
+<img src="steps.svg" width="660" alt="Slider，勾選 Immediately-Apply：操作前、打開、轉動時立即送出、關閉後">
 
 - **轉動時：** 立即送出，家電跟著改變。
 - **關閉：** 點任意位置都等於點 OK。快速操作放開後關閉，直接轉旋鈕則在停止 2 秒後關閉。
 
 ## 全螢幕 UI：不勾選 Immediately-Apply
 
-<img src="steps-apply.svg" width="100%" alt="Slider，不勾選 Immediately-Apply：打開、轉動後出現打勾、點中間送出、點返回不送出">
+<img src="steps-apply.svg" width="660" alt="Slider，不勾選 Immediately-Apply：打開、轉動後出現打勾、點中間送出、點返回不送出">
 
 - **剛打開：** 底部是「返回」。數值還沒改變，所以沒有打勾。
 - **轉動後：** 右下角出現打勾，家電還沒改變。
@@ -53,19 +53,21 @@
 ## 不同的數值
 
 <table><tr>
-<td align="center" width="33%"><img src="low.svg" width="240" alt="亮度低"><br>亮度低，底色也暗</td>
-<td align="center" width="33%"><img src="temperature.svg" width="240" alt="目標溫度"><br>目標溫度，底色固定</td>
-<td align="center" width="33%"><img src="color-temperature.svg" width="240" alt="色溫"><br>色溫，外圈和底色是冷暖色</td>
+<td align="center"><img src="low.svg" width="160" alt="亮度低"><br>亮度低，底色也暗</td>
+<td align="center"><img src="temperature.svg" width="160" alt="目標溫度"><br>目標溫度，底色固定</td>
+<td align="center"><img src="color-temperature.svg" width="160" alt="色溫"><br>色溫，外圈和底色是冷暖色</td>
 </tr></table>
 
-## 使用的共用樣式
+## 使用的共用元件
 
 <!-- patterns-of control/slider/ -->
 
-| 位置 | 共用樣式 |
+| 位置 | 共用元件 |
 | --- | --- |
-| 外圈 | [量](../../overlay/ring-level.md) `ring-level`、[光譜](../../overlay/ring-spectrum.md) `ring-spectrum` |
-| 下方 | [OK](../../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../../overlay/bottom.md#bottom-apply) `bottom-apply` |
+| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
+| 外圈 | [量](../../ui-library/ring-level/README.md) `ring-level`、[光譜](../../ui-library/ring-spectrum/README.md) `ring-spectrum` |
+| 中間 | [數值](../../ui-library/middle-value/README.md) `middle-value` |
+| 下方 | [OK](../../ui-library/bottom-ok/README.md) `bottom-ok`、[返回和打勾](../../ui-library/bottom-apply/README.md) `bottom-apply` |
 
 <!-- end -->
 

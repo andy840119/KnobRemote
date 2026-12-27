@@ -7,6 +7,31 @@ and is set up from a web page on the device itself.
 > **Status: specification stage.** There is no firmware to install yet. The configuration below shows
 > how the project is meant to be used and may still change.
 
+## What it looks like
+
+These are design drawings, not photos of a device. The screens are shown in Traditional Chinese.
+
+<table>
+<tr>
+<td align="center"><img src="design/device/home/light.svg" width="160" alt="Home: one card per device"><br>Home: one card per device</td>
+<td align="center"><img src="design/device/panel/lights.svg" width="160" alt="Panel: all controls of a device"><br>Panel: all controls of a device</td>
+<td align="center"><img src="design/device/control/slider/full-screen.svg" width="160" alt="Turn the knob to dim a light"><br>Turn the knob to dim a light</td>
+<td align="center"><img src="design/device/control/select/full-screen.svg" width="160" alt="Pick the mode of the air conditioner"><br>Pick the mode of the air conditioner</td>
+</tr>
+<tr>
+<td align="center"><img src="design/device/control/color/full-screen.svg" width="160" alt="Choose a colour"><br>Choose a colour</td>
+<td align="center"><img src="design/device/panel/climate.svg" width="160" alt="Climate panel"><br>Climate panel</td>
+<td align="center"><img src="design/device/control/weather/full-screen.svg" width="160" alt="Weather, one day at a time"><br>Weather, one day at a time</td>
+<td align="center"><img src="design/device/apps/countdown/running.svg" width="160" alt="Countdown timer"><br>Countdown timer</td>
+</tr>
+</table>
+
+Every screen is explained in [`design/device/`](design/device/README.md).
+
+Pages, controls and colours are set up in the browser. This is a sketch of the page editor:
+
+<img src="spec/web/images/control-panels.svg" width="700" alt="Page editor: the list of panels and controls, a round preview, and the properties of the selected control">
+
 ## Usage (planned)
 
 You load KnobRemote directly from GitHub in your ESPHome configuration. A preset in
@@ -52,7 +77,7 @@ See [`knobs/`](knobs/README.md). The first planned board is the JC3636F318.
 | --- | --- |
 | [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
 | [`examples/`](examples/) | Complete device configurations |
-| [`design/device/`](design/device/README.md) | Drawings of every device screen (SVG, Traditional Chinese) |
+| [`design/device/`](design/device/README.md) | Drawings of every device screen and the shared UI components (SVG, Traditional Chinese) |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |
 | [`doc/`](doc/hardware.md) | Hardware requirements and notes (Traditional Chinese) |
 

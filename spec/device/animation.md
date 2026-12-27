@@ -16,7 +16,7 @@
 
 在 Home 轉旋鈕或左右滑，換到另一個 page 時播放。
 
-![切換 info card 的五個瞬間：0、30、60、120、300 ms](../../design/device/home/switch-frames.svg)
+<img src="../../design/device/home/switch-frames.svg" width="827" alt="切換 info card 的五個瞬間：0、30、60、120、300 ms">
 
 | 部分 | 移動方式 | 時間 |
 | --- | --- | --- |
@@ -37,7 +37,7 @@
 
 所有全螢幕 UI 都相同，不管外圈是哪一種樣式。
 
-![外圈進場的四個瞬間：0、50、100、150 ms](../../design/device/overlay/enter-frames.svg)
+<img src="../../design/device/ui-library/container-overlay/enter-frames.svg" width="660" alt="外圈進場的四個瞬間：0、50、100、150 ms">
 
 | 部分 | 進場 | 退場 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 ## 外圈的回饋
 
-外圈的樣式見 [design/device/overlay/](../../design/device/overlay/README.md)。轉旋鈕時，指針直接到新的位置，沒有動畫。
+外圈的元件見 [design/device/ui-library/](../../design/device/ui-library/README.md)。轉旋鈕時，指針直接到新的位置，沒有動畫。
 
 | 回饋 | 播放方式 | 時間 |
 | --- | --- | --- |
@@ -61,7 +61,7 @@
 
 Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋鈕會改變它。
 
-![箭頭亮、箭頭暗、往右轉一格、往左轉一格](../../design/device/control/date-time/date-arrows.svg)
+<img src="../../design/device/control/date-time/date-arrows.svg" width="660" alt="箭頭亮、箭頭暗、往右轉一格、往左轉一格">
 
 - **沒有轉動時：** 兩個箭頭一起閃爍，亮 0.5 秒、暗 0.5 秒。
 - **轉動時：** 往右轉，上面的箭頭變白；往左轉，下面的變白。另一個先隱藏。停止旋轉 0.5 秒後恢復閃爍。
@@ -70,7 +70,7 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 
 「連線中」時播放，直到連上。
 
-![等待，實際速度](../../design/device/overlay/ring-waiting-animated.svg)
+<img src="../../design/device/ui-library/ring-waiting/animated.svg" width="160" alt="等待，實際速度">
 
 外圈有 36 條長條。最高的帶頭，後面 8 條逐漸變矮，順時針繞圈，2.4 秒一圈，速度固定。
 
@@ -78,7 +78,7 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 
 倒數計時的時間到時播放，直到使用者停止。
 
-![提醒，實際速度](../../design/device/overlay/ring-alert-animated.svg)
+<img src="../../design/device/ui-library/ring-alert/animated.svg" width="160" alt="提醒，實際速度">
 
 外圈的 60 條刻度一起閃爍，亮 0.5 秒、暗 0.5 秒。中間的內容不閃。
 
@@ -86,7 +86,7 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 
 在 Select、Text-select 或[設定與小工具](settings.md)轉旋鈕換到另一個選項時播放。
 
-![切換選項的五個瞬間：0、30、60、120、300 ms](../../design/device/control/select/frames.svg)
+<img src="../../design/device/control/select/frames.svg" width="827" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
 
 | 部分 | 移動方式 | 時間 |
 | --- | --- | --- |

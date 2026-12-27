@@ -6,7 +6,7 @@
 
 ## 放在 panel 的樣式
 
-<img src="panel.svg" width="100%" alt="Button 在 panel 的五種位置">
+<img src="panel.svg" width="827" alt="Button 在 panel 的五種位置">
 
 - 放在外圈時只有圖示，放在中心時加上名稱。
 - 沒有開和關的狀態，一律用暗色。
@@ -23,13 +23,13 @@
 
 ## 全螢幕 UI：點一下
 
-<img src="steps.svg" width="100%" alt="點一下 Button：立即送出、光圈擴散、到螢幕邊緣、自動關閉後">
+<img src="steps.svg" width="827" alt="點一下 Button：立即送出、光圈擴散、到螢幕邊緣、自動關閉後">
 
 動作先送出，光圈再從中心擴散到螢幕邊緣，約 0.6 秒後關閉。擴散時光圈用暗色，名稱才看得清楚；到邊緣時變亮。播放時仍然可以操作下面的畫面。
 
 ## 全螢幕 UI：按住並轉旋鈕
 
-<img src="steps-hold.svg" width="100%" alt="按住 Button 並轉旋鈕：按住時顯示提示、轉一格觸發、放開後">
+<img src="steps-hold.svg" width="494" alt="按住 Button 並轉旋鈕：按住時顯示提示、轉一格觸發、放開後">
 
 沒有轉動就放開時，不會觸發。
 
@@ -37,14 +37,15 @@
 
 Button 沒有這個選項，也沒有 OK、返回和打勾。避免重複觸發的規則見 [Button 的回饋](../../../../spec/device/controls.md#button-的回饋)。
 
-## 使用的共用樣式
+## 使用的共用元件
 
 <!-- patterns-of control/button/ -->
 
-| 位置 | 共用樣式 |
+| 位置 | 共用元件 |
 | --- | --- |
-| 外圈 | [觸發](../../overlay/ring-trigger.md) `ring-trigger` |
-| 下方 | 沒有 |
+| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
+| 外圈 | [觸發](../../ui-library/ring-trigger/README.md) `ring-trigger` |
+| 中間 | [大圖示](../../ui-library/middle-icon/README.md) `middle-icon` |
 
 <!-- end -->
 

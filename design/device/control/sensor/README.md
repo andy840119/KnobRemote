@@ -6,7 +6,7 @@
 
 ## 放在 panel 的樣式
 
-<img src="panel.svg" width="100%" alt="Sensor 在 panel 的五種位置">
+<img src="panel.svg" width="827" alt="Sensor 在 panel 的五種位置">
 
 - 唯讀元件用灰底，和可以操作的 control 分開。
 - 預設顯示狀態。
@@ -23,12 +23,23 @@
 
 ## 全螢幕 UI
 
-<img src="states.svg" width="100%" alt="Sensor：數值、文字">
+<img src="states.svg" width="327" alt="Sensor：數值、文字">
 
 上排是圖示和名稱，下面用大字顯示數值或文字。HA 傳來的文字照原文顯示，太長時用「…」截斷。
 
 ## Immediately-Apply
 
 只能看，沒有這個選項。
+
+## 使用的共用元件
+
+<!-- patterns-of control/sensor/ -->
+
+| 位置 | 共用元件 |
+| --- | --- |
+| 容器 | [卡片](../../ui-library/container-card/README.md) `container-card` |
+| 中間 | [讀數](../../ui-library/middle-reading/README.md) `middle-reading` |
+
+<!-- end -->
 
 [回到裝置畫面設計](../../README.md)

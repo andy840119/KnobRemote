@@ -69,7 +69,7 @@ flowchart TD
 
 ### 外圈和下方
 
-外圈和下方使用共用的樣式，每種元件用哪一種見 [design/device/overlay/](../../design/device/overlay/README.md)。
+外圈、中間和下方使用共用的 UI 元件，每個畫面用哪些見 [design/device/ui-library/](../../design/device/ui-library/README.md)。
 
 - 外圈有白色指針時，轉旋鈕會移動它。
 - 數值已經到底時繼續轉，不會繞回另一端，外圈變紅一下。
@@ -82,7 +82,7 @@ flowchart TD
 - **色溫：** 底色是目前色溫的冷暖色。
 - **Color：** 底色是選到的顏色的暗色，中間另外放一個圓形色塊。
 
-其他元件的底色固定。數值見 [design/device/](../../design/device/README.md#顏色)。
+其他元件的底色固定。數值見 [colors.md](../../design/device/constants/colors.md)。
 
 直接轉旋鈕操作 Switch 時，沒有「放開」可以判斷，所以轉動就立即套用，停止旋轉 2 秒後關閉。
 

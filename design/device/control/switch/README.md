@@ -6,9 +6,9 @@
 
 ## 放在 panel 的樣式
 
-<img src="panel.svg" width="100%" alt="Switch 在 panel 的五種位置，開啟">
+<img src="panel.svg" width="827" alt="Switch 在 panel 的五種位置，開啟">
 
-<img src="panel-off.svg" width="100%" alt="Switch 在 panel 的五種位置，關閉">
+<img src="panel-off.svg" width="827" alt="Switch 在 panel 的五種位置，關閉">
 
 - 開啟時整塊填滿，關閉時用同色相的暗色。
 - 預設顯示名稱，因為顏色和圖示已經看得出開或關。
@@ -24,13 +24,13 @@
 
 ## 全螢幕 UI：點一下
 
-<img src="steps.svg" width="100%" alt="點一下 Switch：操作前、立即送出並顯示新的狀態、自動關閉後">
+<img src="steps.svg" width="494" alt="點一下 Switch：操作前、立即送出並顯示新的狀態、自動關閉後">
 
 全螢幕 UI 顯示新的狀態，閃一下就關閉。
 
 ## 全螢幕 UI：按住並轉旋鈕
 
-<img src="steps-hold.svg" width="100%" alt="按住 Switch 並轉旋鈕：按住、往右轉、放開後送出">
+<img src="steps-hold.svg" width="494" alt="按住 Switch 並轉旋鈕：按住、往右轉、放開後送出">
 
 轉動時只改畫面，放開後才送出最後的狀態。沒有轉動就放開時，不改變狀態。
 
@@ -38,14 +38,15 @@
 
 Switch 沒有這個選項，也沒有 OK、返回和打勾。
 
-## 使用的共用樣式
+## 使用的共用元件
 
 <!-- patterns-of control/switch/ -->
 
-| 位置 | 共用樣式 |
+| 位置 | 共用元件 |
 | --- | --- |
-| 外圈 | [觸發](../../overlay/ring-trigger.md) `ring-trigger` |
-| 下方 | 沒有 |
+| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
+| 外圈 | [觸發](../../ui-library/ring-trigger/README.md) `ring-trigger` |
+| 中間 | [大圖示](../../ui-library/middle-icon/README.md) `middle-icon` |
 
 <!-- end -->
 

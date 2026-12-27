@@ -1,31 +1,23 @@
-# 斷線與啟動
+# 裝置狀態
 
-裝置沒辦法正常操作時的畫面。規則見 [interaction.md](../../../spec/device/interaction.md#斷線與閒置)。
+裝置本身發生的事，例如斷線。每種事件一個資料夾，之後增加通知時也放在這裡。
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="offline-home.svg" width="240" alt="Home，已斷線"><br>Home，已斷線</td>
-<td align="center" width="33%"><img src="offline-panel.svg" width="240" alt="Panel，已斷線"><br>Panel，已斷線</td>
-<td align="center" width="33%"><img src="connecting.svg" width="240" alt="開機連線中"><br>開機連線中</td>
-</tr>
-<tr>
-<td align="center" width="33%"><img src="not-configured.svg" width="240" alt="還沒有任何 page"><br>還沒有任何 page</td>
+<td align="center"><a href="offline/README.md"><img src="offline/home.svg" width="160" alt="已斷線"></a><br><a href="offline/README.md">已斷線</a></td>
+<td align="center"><a href="connecting/README.md"><img src="connecting/full-screen.svg" width="160" alt="連線中"></a><br><a href="connecting/README.md">連線中</a></td>
+<td align="center"><a href="not-configured/README.md"><img src="not-configured/full-screen.svg" width="160" alt="尚未設定"></a><br><a href="not-configured/README.md">尚未設定</a></td>
 </tr>
 </table>
 
-四種狀態使用同一個設計：中間的圓形色塊放圖示和一句話，紅色需要注意，藍色正在進行或等待設定。「時間到」也是，放在[設定與小工具](../settings/README.md)。
+所有狀態使用同一個設計：中間的[圓形色塊](../ui-library/middle-status/README.md)放圖示和一句話。紅色表示需要注意，藍色表示正在進行或等待設定。
 
-斷線時不顯示數值，因為可能已經過期。連線中的外圈會轉動，見[實際速度](../overlay/ring-waiting-animated.svg)。
+| 狀態 | 顏色 | 外圈 |
+| --- | --- | --- |
+| [已斷線](offline/README.md) | 紅 | 沒有，保留變暗的 Home 或 panel |
+| [連線中](connecting/README.md) | 藍 | [等待](../ui-library/ring-waiting/README.md) |
+| [尚未設定](not-configured/README.md) | 藍 | 沒有 |
 
-## 使用的共用樣式
-
-<!-- patterns-of system/ -->
-
-| 位置 | 共用樣式 |
-| --- | --- |
-| 外圈 | [等待](../overlay/ring-waiting.md) `ring-waiting` |
-| 下方 | [回 Home](../overlay/bottom.md#bottom-home) `bottom-home`、[第幾個 page](../overlay/bottom.md#bottom-pages) `bottom-pages` |
-
-<!-- end -->
+倒數計時的[時間到](../apps/countdown/README.md)也用這個設計。
 
 [回到裝置畫面設計](../README.md)

@@ -273,7 +273,7 @@ def faded(content, opacity):
 #
 # Every full-screen UI has an outer ring, a middle and a bottom. The ring and the bottom come from
 # the patterns below, so a change here changes every screen that uses the pattern. The documents in
-# overlay/ describe them. The names in quotes are also the names to use in the firmware.
+# ui-library/ describe them. The names in quotes are also the names to use in the firmware.
 
 CURRENT = None  # the screen being drawn
 USES = {}  # screen: the patterns it uses, in the order of drawing
@@ -309,6 +309,7 @@ def disc(color):
 ONLY = None  # draws one part of a full-screen UI: "ring", "middle" or "bottom"
 
 
+@pattern("container-overlay")
 def overlay(ring, color, content, bottom):
     """Puts a full-screen UI together. ring: what is behind the middle, and what is in front of it."""
     behind, front = ring
@@ -525,6 +526,23 @@ def bottom(applied, changed=True, outline=None):
     return bottom_ok() if applied else bottom_apply(changed, outline)
 
 
+@pattern("middle-value")
+def middle_value(title, value, unit=None):
+    return text(C, 84, title, S, T["text"]) + number(C, 170, value, unit, XL, T["text"], T["text"])
+
+
+@pattern("middle-icon")
+def middle_icon(icon_name, label, color, label_color, y=128, label_y=208, size=96):
+    return icon(C, y, icon_name, size, color) + text(C, label_y, label, M, label_color)
+
+
+@pattern("middle-color")
+def middle_color(title, color):
+    """The chosen colour is a disc with the size of the centre of a panel."""
+    return text(C, 56, title, S, T["text"]) + circle(C, C, CENTER_R + 6, T["bg"]) + circle(C, C, CENTER_R, color)
+
+
+@pattern("middle-status")
 def status(hue, icon_name, label):
     """The middle of a screen that tells what the device is doing. Red needs attention, blue is under
     way. It has the size of the centre of a panel, and one line of text."""
@@ -532,13 +550,16 @@ def status(hue, icon_name, label):
     return out + icon(C, 146, icon_name, 72, ON_ACTIVE) + text(C, 216, label, M, ON_ACTIVE)
 
 
-def backdrop(hue):
-    return circle(C, C, 180, center_color(hue))
+@pattern("container-overlay")
+def backdrop(hue, color=None):
+    """A full-screen UI whose middle reaches the edge of the screen."""
+    return circle(C, C, 180, color or center_color(hue))
 
 
 # ---------------------------------------------------------------- Home
 
 
+@pattern("container-info-card")
 def card_content(name, icon_name, hue, value, unit, sub, on=True, left=False):
     """The content is centred as one group, however many lines it has. The icon is above it or at its left."""
     size = XL if unit else M
@@ -626,6 +647,7 @@ def switch_animated():
 # ---------------------------------------------------------------- Panel
 
 
+@pattern("panel-segment")
 def segment(angle, width, hue, icon_name, value=None, level=None, on=False, swatch=None, current=False, steps=False, accent=None, lines=None):
     a, b = angle - width / 2 + 1, angle + width / 2 - 1
     fg = ON_ACTIVE if on else T["text"]
@@ -633,7 +655,7 @@ def segment(angle, width, hue, icon_name, value=None, level=None, on=False, swat
     r = RING_R - RING_W / 2
     if level is not None:
         at = a + (b - a) * level
-        out += arc(a, at, RING_R, RING_W, level_fill(hue)) + arc(max(a, at - 2), at, RING_R, 16, active(hue))
+        out += arc(a, at, RING_R, RING_W, level_fill(hue))
     x, y = polar(angle, r)
     if value and abs(math.cos(math.radians(angle))) <= 0.7 and text_width(value, S) > RING_W + 2:
         value = None  # too long for the side of the ring, so only the icon is left
@@ -661,6 +683,7 @@ CENTER_R = 106
 STEPS_SIGN = (C + 62, 120)  # at the upper right of the icon
 
 
+@pattern("panel-center")
 def center(hue, on, content, current=False):
     out = circle(C, C, CENTER_R, fill(hue) if on else inactive(hue))
     if current:
@@ -680,6 +703,7 @@ def center_number(icon_name, value, unit, accent=None):
     return icon(C, 138, icon_name, 64, accent or T["text"]) + number(C, 206, value, unit, L, T["text"], T["text"])
 
 
+@pattern("container-panel")
 def lights_panel(on=True, current=None):
     lv = (0.8, 0.35) if on else (None, None)
     return (
@@ -703,6 +727,7 @@ def labelled_panel(names):
     )
 
 
+@pattern("container-panel")
 def climate_panel():
     return (
         segment(0, 100, CLIMATE, "thermometer", "26°", 0.6)
@@ -713,6 +738,7 @@ def climate_panel():
     )
 
 
+@pattern("container-panel")
 def remote_panel(shown=0):
     # One button: the small plus-minus sign only says that the knob changes it step by step.
     return (
@@ -732,8 +758,7 @@ def remote_panel(shown=0):
 
 def slider(name, value, unit, level, hue, applied=True, before=None, ring=None, center=None, changed=True, limit=False):
     """center: the colour of the middle, if it follows the value."""
-    content = text(C, 84, name, S, T["text"]) + number(C, 170, value, unit, XL, T["text"], T["text"])
-    return overlay(ring or ring_level(level, hue, before, limit), center or center_color(hue), content, bottom(applied, changed))
+    return overlay(ring or ring_level(level, hue, before, limit), center or center_color(hue), middle_value(name, value, unit), bottom(applied, changed))
 
 
 def brightness(name, percent, applied=True, before=None, changed=True):
@@ -757,13 +782,12 @@ def color_temperature(name, value, level):
 
 
 def color_screen(name, hue, applied=True, changed=True):
-    """The chosen colour is a disc with the size of the centre of a panel, on its own dark shade."""
+    """The chosen colour, on its own dark shade."""
     # All hues from 0 to 360, squeezed into the ring.
     ring = ring_spectrum([hexa(colorsys.hls_to_rgb(h / 360, 0.55, 1)) for h in range(0, 361, 5)], hue / 360)
     here = hexa(colorsys.hls_to_rgb(hue / 360, 0.55, 1))
-    content = text(C, 56, name, S, T["text"]) + circle(C, C, CENTER_R + 6, T["bg"]) + circle(C, C, CENTER_R, here)
     # The check mark is partly on the disc, so it has an edge.
-    return overlay(ring, tint(here, CENTER_LOW), content, bottom(applied, changed, T["bg"]))
+    return overlay(ring, tint(here, CENTER_LOW), middle_color(name, here), bottom(applied, changed, T["bg"]))
 
 
 # Select and the settings list share one screen, the wheel: the ring has one tick per item, and the
@@ -774,6 +798,7 @@ WHEEL_SLANT = 38  # each line is this much lower at the left edge of the canvas,
 WHEEL_MS, WHEEL_BACKGROUND_MS = 300, 200
 
 
+@pattern("middle-options")
 def wheel(items, at, below, item, checked=False, move=None):
     """items: (name, hue). item(i, y) draws the current item. move: (next index, ms) during a change."""
     n = len(items)
@@ -833,7 +858,7 @@ def many_frame(ms):
 
 def plus_minus(name, icon_name, hue, turned=0):
     """The signs have no background, because a tap anywhere means OK."""
-    content = icon(C, 140, icon_name, 80, active(hue)) + text(C, 214, name, M, T["text"])
+    content = middle_icon(icon_name, name, active(hue), T["text"], 140, 214, 80)
     for side, sign in ((-1, "minus"), (1, "plus")):
         content += icon(C + side * 106, C, sign, 56, active(hue) if side == turned else T["muted"])
     return overlay(ring_direction(hue, turned), center_color(hue), content, bottom_ok())
@@ -847,6 +872,7 @@ def arrow(x, y, up, color):
     return f'<path d="M{x - 15:.1f} {y - side * 7:.1f}H{x + 15:.1f}L{x:.1f} {y + side * 8:.1f}Z" fill="{color}"/>'
 
 
+@pattern("middle-fields")
 def fields(y, parts, size, selected, hue, arrows):
     """Numbers that are picked one at a time. The selected one has a filled background, and arrows that
     say that the knob changes it. arrows: for up and down, 0 is hidden, 1 is lit, 2 has just been turned."""
@@ -884,28 +910,28 @@ def date(month="12", day="31", selected=2, changed=True, arrows=ARROWS):
 
 def button_hold(name, icon_name, hue):
     out = backdrop(hue) + ring_trigger(hue)
-    out += icon(C, 128, icon_name, 96, active(hue)) + text(C, 208, name, M, T["text"])
+    out += middle_icon(icon_name, name, active(hue), T["text"])
     return out + text(C, 264, "轉動旋鈕觸發", S, T["muted"])
 
 
 def button_flash(name, icon_name, hue, reach=1):
     out = backdrop(hue) + ring_trigger(hue, reach)
-    return out + icon(C, 128, icon_name, 96, active(hue)) + text(C, 208, name, M, T["text"])
+    return out + middle_icon(icon_name, name, active(hue), T["text"])
 
 
 def switch(name, on, hue, icon_on, icon_off):
     fg = ON_ACTIVE if on else T["text"]
-    out = circle(C, C, 180, fill(hue) if on else center_color(hue))
+    out = backdrop(hue, fill(hue) if on else None)
     if not on:
         out += ring_trigger(hue)
     out += text(C, 66, name, S, fg if on else T["muted"])
-    out += icon(C, 160, icon_on if on else icon_off, 120, fg if on else track(hue))
-    return out + text(C, 264, "開啟" if on else "關閉", M, fg)
+    return out + middle_icon(icon_on if on else icon_off, "開啟" if on else "關閉", fg if on else track(hue), fg, 160, 264, 120)
 
 
 CARD_R = 138
 
 
+@pattern("container-card")
 def read_only(content):
     """A card over the dimmed panel. The dimmed ring is the area outside, which closes the card."""
     global CURRENT
@@ -922,6 +948,7 @@ def heading(y, icon_name, title, hue, size=40):
     return icon(left + size / 2, y, icon_name, size, active(hue)) + text(left + size + 10, y, title, S, T["text"], "start")
 
 
+@pattern("middle-reading")
 def reading(name, icon_name, hue, value, unit=None):
     if unit:
         size = XL if number_width(value, unit, XL) <= 240 else L
@@ -957,6 +984,7 @@ FORECAST = (
 )
 
 
+@pattern("middle-reading")
 def day_content(day, condition, degrees, rest=None):
     name, icon_name, hue = WEATHER[condition]
     out = heading(96, icon_name, day, hue, 48) + number(C, 168, degrees, "°", XL, T["text"])
@@ -1011,8 +1039,7 @@ def countdown(value, level, state):
     hue = LIGHT if state == "paused" else HOME
     label = {"set": "倒數計時", "running": "倒數中", "paused": "已暫停"}[state]
     ring = ring_level(level, hue) if state == "set" else ring_progress(level, hue)
-    content = text(C, 84, label, S, T["text"]) + text(C, 170, value, XL, T["text"])
-    return overlay(ring, center_color(hue), content, bottom_play(state == "running", hue))
+    return overlay(ring, center_color(hue), middle_value(label, value), bottom_play(state == "running", hue))
 
 
 def time_is_up(lit=True):
@@ -1068,12 +1095,9 @@ def middle_number(color, icon_name, value, unit, accent=None):
 
 def slider_control(percent):
     def middle():
-        # Filled from the bottom up, with a short bright edge at both sides
+        # Filled from the bottom up
         y = C + CENTER_R - 2 * CENTER_R * percent / 100
         out = circle(C, C, CENTER_R, inactive(LIGHT)) + band(y, C + CENTER_R, CENTER_R, level_fill(LIGHT))
-        half = math.sqrt(max(CENTER_R**2 - (y - C) ** 2, 0))
-        for side in (-1, 1):
-            out += rect(C + side * (half - 10), y + 2.5, 20, 5, active(LIGHT))
         return out + middle_number("none", "brightness-6", str(percent), "%")
 
     return dict(hue=LIGHT, icon_name="brightness-6", value=f"{percent}%", level=percent / 100), middle
@@ -1226,7 +1250,7 @@ def steps():
 # ---------------------------------------------------------------- files
 
 def pattern_demos():
-    """The pictures in overlay/: every shared pattern in its different states."""
+    """The states of every shared part: the picture in its folder in ui-library/."""
     hue = HOME
 
     def show(caption, ring, below=None, color=hue):
@@ -1240,10 +1264,21 @@ def pattern_demos():
 
     shades = [warm_cool(i / (WARM_COOL_SHADES - 1)) for i in range(WARM_COOL_SHADES)]
     parts = OPTION_HUES[:5]
-    plain = ("", "")
 
     def below(caption, content):
         return caption, backdrop(hue) + content
+
+    def middle(caption, draw):
+        return caption, part("middle", draw)
+
+    def days(at):
+        return on_card(circle(C, C, 180, inactive(hue)) + bottom_days(5, at))
+
+    # A part of a panel in all its states. The first screen of a placed control is the centre.
+    controls = (
+        ("關閉", switch_control(False)), ("開啟", switch_control(True)), ("依數值填滿", slider_control(60)), ("用轉的", plus_minus_control()),
+    )
+    lamp = ("臥室燈", LIGHT, "lightbulb-on", "lightbulb-off")
 
     return {
         "ring-level": ("外圈：量", [show("查看", ring_level(0.4, hue)), show("轉動", ring_level(0.7, hue)),
@@ -1257,13 +1292,40 @@ def pattern_demos():
         "ring-progress": ("外圈：進度", [show("剩很多", ring_progress(0.8, hue), bottom_play(True, hue)), show("剩一點", ring_progress(0.2, hue), bottom_play(True, hue))]),
         "ring-waiting": ("外圈：等待，四個瞬間", [(f"{round(WAIT_MS * i / 8)} ms", connecting(i / 8)) for i in range(4)]),
         "ring-alert": ("外圈：提醒", [("亮", time_is_up()), ("暗", time_is_up(False))]),
-        "bottom": ("下方的七種樣式", [below("OK", bottom_ok()), below("返回和打勾", bottom_apply()), below("開始、暫停", bottom_play(False, hue)),
-                                below("收起", bottom_close()), below("回 Home", bottom_home(3, 0)), below("第幾個 page", bottom_pages(6, 2)),
-                                ("第幾天", on_card(circle(C, C, 180, inactive(hue)) + bottom_days(5, 1)))]),
+        "bottom-ok": ("下方：OK", [below("OK", bottom_ok())]),
+        "bottom-apply": ("下方：返回和打勾", [
+            below("還沒改變", bottom_apply(False)), below("改變後", bottom_apply()), ("壓在色塊上，打勾加外框", color_screen("顏色", 24, False))]),
+        "bottom-play": ("下方：開始、暫停", [below("開始", bottom_play(False, hue)), below("暫停", bottom_play(True, hue))]),
+        "bottom-close": ("下方：收起", [below("收起", bottom_close())]),
+        "bottom-home": ("下方：回 Home", [below("一個 panel", bottom_home()), below("三個 panel，第一個", bottom_home(3, 0)), below("三個 panel，第二個", bottom_home(3, 1))]),
+        "bottom-pages": ("下方：第幾個 page", [below("第 1 個", bottom_pages(6, 0)), below("第 3 個", bottom_pages(6, 2)), below("超過 12 個", bottom_pages(16, 9))]),
+        "bottom-days": ("下方：第幾天", [("今天", days(0)), ("第 2 天", days(1))]),
+        "middle-value": ("中間：數值", [
+            middle("有單位", lambda: brightness("亮度", 80)), middle("亮度低", lambda: brightness("亮度", 10)), middle("時間", lambda: countdown("05:00", 0.1, "set"))]),
+        "middle-options": ("中間：選項", [
+            middle("第一個", lambda: select(MODES, 0)), middle("中間", lambda: select(MODES, 2)), middle("最後一個", lambda: select(MODES, 4)),
+            middle("有圖示和數值", lambda: settings(1))]),
+        "middle-fields": ("中間：欄位", [
+            middle("日期", date), middle("時間", SCREENS["control/date-time/time"][1]), middle("日期和時間", SCREENS["control/date-time/datetime"][1])]),
+        "middle-icon": ("中間：大圖示", [
+            ("Button", backdrop(SCENE) + middle_icon("movie-open", "電影模式", active(SCENE), T["text"])),
+            ("Switch，關閉", part("middle", lambda: switch(lamp[0], False, *lamp[1:]))), ("Switch，開啟", switch(lamp[0], True, *lamp[1:])),
+            middle("加上 − 和 ＋", lambda: plus_minus("亮度", "brightness-6", LIGHT))]),
+        "middle-color": ("中間：色塊", [middle("橘色", lambda: color_screen("顏色", 24)), middle("藍色", lambda: color_screen("顏色", 220))]),
+        "middle-status": ("中間：狀態", [
+            ("需要注意", backdrop(DANGER) + status(DANGER, "wifi-off", "已斷線")), ("正在進行", backdrop(HOME) + status(HOME, "wifi-sync", "連線中"))]),
+        "middle-reading": ("中間：讀數", [
+            ("數值", reading("濕度", "water-percent", SENSOR, "58", "%")), ("文字", reading("窗戶", "window-closed-variant", SENSOR, "關閉")), ("天氣", weather())]),
+        "panel-segment": ("Panel：區塊", [(caption, on_top(control)) for caption, control in controls] + [
+            ("目前的 control", placed(TOP, ({**switch_control(False)[0], "current": True}, None)))]),
+        "panel-center": ("Panel：中心", [(caption, placed(AREAS[0], control)) for caption, control in controls] + [
+            ("目前的 control", placed(AREAS[0], (None, lambda: center_label(LIGHT, False, "lightbulb-off", "臥室燈", True))))]),
+        "container-card": ("容器：卡片", [("唯讀元件", reading("濕度", "water-percent", SENSOR, "58", "%")), ("天氣", weather(2))]),
     }
 
 
 def part(name, draw):
+    """One part of a full-screen UI, without the others."""
     global ONLY
     ONLY = name
     out = draw()
@@ -1271,17 +1333,20 @@ def part(name, draw):
     return out
 
 
-def component_demos():
-    """The pictures in components.md: the parts of a full-screen UI, and every kind of middle."""
+def overviews(demos):
+    """The pictures in the README of ui-library/: how the parts fit together, and one state of every part."""
     dim = lambda: brightness("亮度", 80, False, 0.45)
-    large_icon = icon(C, 140, "movie-open", 80, active(SCENE)) + text(C, 214, "電影模式", M, T["text"])
+    chosen = {"ring-level": 1, "ring-trigger": 1, "bottom-apply": 1, "bottom-home": 1, "bottom-pages": 1, "bottom-days": 1, "middle-options": 1}
+
+    def every(kind):
+        return [(PATTERN_NAMES[name], screens[chosen.get(name, 0)][1]) for name, (_, screens) in demos.items() if name.startswith(kind)]
+
     return {
         "parts": ("全螢幕 UI 的三個部分", [
             ("外圈", part("ring", dim)), ("中間", part("middle", dim)), ("下方", part("bottom", dim)), ("組合後", dim())]),
-        "middle": ("中間的七種樣式", [
-            ("數值", part("middle", dim)), ("選項", part("middle", lambda: select(MODES, 2))), ("欄位", part("middle", date)),
-            ("大圖示", disc(center_color(SCENE)) + large_icon), ("色塊", part("middle", lambda: color_screen("顏色", 24))),
-            ("狀態", status(DANGER, "wifi-off", "已斷線")), ("讀數", reading("濕度", "water-percent", SENSOR, "58", "%"))]),
+        "rings": ("外圈的元件", every("ring-")),
+        "middles": ("中間的元件", every("middle-")),
+        "bottoms": ("下方的元件", every("bottom-")),
     }
 
 
@@ -1309,17 +1374,28 @@ OWNERS = (
     ("control/button/", "Button"),
     ("control/plus-minus/", "Plus / Minus Slider"),
     ("control/date-time/", "Date、Time、Datetime"),
+    ("control/sensor/", "Sensor"),
+    ("control/binary-sensor/", "Binary Sensor"),
+    ("control/event/", "Event"),
+    ("control/device-tracker/", "Device tracker"),
     ("control/weather/", "Weather"),
     ("home/", "Home"),
     ("panel/", "Panel"),
     ("settings/", "設定與小工具"),
-    ("system/", "斷線與啟動"),
+    ("apps/countdown/", "倒數計時"),
+    ("system/offline/", "已斷線"),
+    ("system/connecting/", "連線中"),
+    ("system/not-configured/", "尚未設定"),
 )
 PATTERN_NAMES = {
     "ring-level": "量", "ring-spectrum": "光譜", "ring-ticks": "刻度", "ring-options": "選項", "ring-direction": "方向",
     "ring-trigger": "觸發", "ring-progress": "進度", "ring-waiting": "等待", "ring-alert": "提醒",
     "bottom-ok": "OK", "bottom-apply": "返回和打勾", "bottom-play": "開始、暫停", "bottom-close": "收起",
     "bottom-home": "回 Home", "bottom-pages": "第幾個 page", "bottom-days": "第幾天",
+    "middle-value": "數值", "middle-options": "選項", "middle-fields": "欄位", "middle-icon": "大圖示", "middle-color": "色塊",
+    "middle-status": "狀態", "middle-reading": "讀數",
+    "panel-segment": "區塊", "panel-center": "中心",
+    "container-overlay": "全螢幕 UI", "container-card": "卡片", "container-panel": "Panel", "container-info-card": "Info card",
 }
 
 
@@ -1338,18 +1414,30 @@ def patterns_of(folder, link):
     """The patterns that the screens of one folder use."""
     names = {name for path, patterns in USES.items() if path.startswith(folder) for name in patterns}
     rows = []
-    for title, kind in (("外圈", "ring-"), ("下方", "bottom-")):
-        links = [
-            f"[{label}]({link(f'overlay/{name}.md' if kind == 'ring-' else f'overlay/bottom.md#{name}')}) `{name}`"
-            for name, label in PATTERN_NAMES.items() if name in names and name.startswith(kind)
-        ]
-        rows.append(f"| {title} | {'、'.join(links) or '沒有'} |")
-    return "| 位置 | 共用樣式 |\n| --- | --- |\n" + "\n".join(rows)
+    for title, kind in (("容器", "container-"), ("外圈", "ring-"), ("中間", "middle-"), ("下方", "bottom-"), ("Panel 裡", "panel-")):
+        links = [f"[{label}]({link(f'ui-library/{name}/README.md')}) `{name}`" for name, label in PATTERN_NAMES.items() if name in names and name.startswith(kind)]
+        if links:
+            rows.append(f"| {title} | {'、'.join(links)} |")
+    return "| 位置 | 共用元件 |\n| --- | --- |\n" + "\n".join(rows)
+
+
+SCREEN_WIDTH = 160  # how wide one screen is shown in the documents
+
+
+def same_size(file, tag):
+    """Gives a drawing the width at which its screens are as large as in every other document."""
+    source = file.parent / re.search(r'src="([^"]+)"', tag)[1]
+    if OUT not in source.resolve().parents:
+        return tag
+    width = float(re.search(r'viewBox="\S+ \S+ (\S+)', source.read_text(encoding="utf-8"))[1])
+    return re.sub(r' width="[^"]*"', "", tag).replace(" alt=", f' width="{round(width / 376 * SCREEN_WIDTH)}" alt=')
 
 
 def fill_documents():
-    """Writes the lists between <!-- used-by NAME --> or <!-- patterns-of FOLDER --> and <!-- end -->."""
-    for file in OUT.glob("**/*.md"):
+    """Writes the lists between <!-- used-by NAME --> or <!-- patterns-of FOLDER --> and <!-- end -->,
+    and the size of every drawing."""
+    repository = OUT.parent.parent
+    for file in (*OUT.glob("**/*.md"), *repository.glob("spec/**/*.md"), repository / "README.md"):
         old = file.read_text(encoding="utf-8")
 
         def link(target):
@@ -1360,6 +1448,7 @@ def fill_documents():
             lambda m: m[1] + "\n" + (used_by if m[2] == "used-by" else patterns_of)(m[3], link) + "\n\n" + m[4],
             old, flags=re.S,
         )
+        new = re.sub(r"<img [^>]+>", lambda m: same_size(file, m[0]), new)
         if new != old:
             file.write_text(new, encoding="utf-8")
 
@@ -1410,20 +1499,20 @@ SCREENS = {
     "settings/list-sound": ("設定與小工具，聲音", lambda: settings(1)),
     "settings/list-countdown": ("設定與小工具，倒數", lambda: settings(2)),
     "settings/brightness": ("螢幕亮度", lambda: brightness("螢幕亮度", 70)),
-    "settings/countdown-set": ("倒數計時，設定時間", lambda: countdown("05:00", 5 / 60, "set")),
-    "settings/countdown-running": ("倒數計時，倒數中", lambda: countdown("03:20", 200 / 300, "running")),
-    "settings/countdown-paused": ("倒數計時，暫停", lambda: countdown("03:20", 200 / 300, "paused")),
-    "settings/countdown-alert": ("倒數計時，時間到", time_is_up),
-    "system/offline-home": ("Home，已斷線", offline_home),
-    "system/offline-panel": ("Panel，已斷線", offline_panel),
-    "system/connecting": ("開機連線中", connecting),
-    "system/not-configured": ("還沒有任何 page", not_configured),
+    "apps/countdown/set": ("倒數計時，設定時間", lambda: countdown("05:00", 5 / 60, "set")),
+    "apps/countdown/running": ("倒數計時，倒數中", lambda: countdown("03:20", 200 / 300, "running")),
+    "apps/countdown/paused": ("倒數計時，暫停", lambda: countdown("03:20", 200 / 300, "paused")),
+    "apps/countdown/alert": ("倒數計時，時間到", time_is_up),
+    "system/offline/home": ("Home，已斷線", offline_home),
+    "system/offline/panel": ("Panel，已斷線", offline_panel),
+    "system/connecting/full-screen": ("開機連線中", connecting),
+    "system/not-configured/full-screen": ("還沒有任何 page", not_configured),
 }
 
 # Moments of an animation, side by side in one file.
 FRAMES = {
     "home/switch-frames": ("切換 info card 的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], switch_frame),
-    "overlay/enter-frames": ("外圈的進場：0、50、100、150 ms", [0, 50, 100, 150], enter_frame),
+    "ui-library/container-overlay/enter-frames": ("外圈的進場：0、50、100、150 ms", [0, 50, 100, 150], enter_frame),
     "control/select/frames": ("切換選項的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], select_frame),
     "control/select/many-frames": ("選項超過 10 個時，刻度跟著移動的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], many_frame),
     "control/weather/frames": ("換到下一天的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], weather_frame),
@@ -1432,28 +1521,33 @@ FRAMES = {
 LIGHT_THEME = [
     "home/light", "panel/lights", "panel/climate", "control/slider/full-screen", "control/slider/apply",
     "control/plus-minus/increase", "control/switch/on", "control/button/trigger", "control/select/full-screen",
-    "settings/list", "control/date-time/date", "control/color/apply", "control/weather/full-screen", "system/connecting",
+    "settings/list", "control/date-time/date", "control/color/apply", "control/weather/full-screen", "system/connecting/full-screen",
 ]
 
 
 CAPTION = "#7d8590"  # readable on the light and on the dark page of GitHub
 
 
+COLUMNS = 5  # more screens continue on the next row
+
+
 def write(path, title, *screens, captions=()):
-    height = 376 + (48 if captions else 0)
+    row = 392 + (32 if captions else 0)
+    columns, rows = min(len(screens), COLUMNS), math.ceil(len(screens) / COLUMNS)
     svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 {len(screens) * 392 - 16} {height}" role="img" aria-label={quoteattr(title)}>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 {columns * 392 - 16} {rows * row - (0 if captions else 16)}" role="img" aria-label={quoteattr(title)}>\n'
         f"<title>{title}</title>\n"
         '<clipPath id="screen"><circle cx="180" cy="180" r="180"/></clipPath>\n'
     )
     for i, body in enumerate(screens):
+        x, y = i % COLUMNS * 392, i // COLUMNS * row
         svg += (
-            f'<g transform="translate({i * 392})">\n'
+            f'<g transform="translate({x}{f" {y}" if y else ""})">\n'
             '<circle cx="180" cy="180" r="184" fill="#0b0c0e" stroke="#6b737d" stroke-width="2"/>\n'
             f'<g clip-path="url(#screen)">\n{circle(C, C, 180, T["bg"])}\n{body}\n</g>\n</g>\n'
         )
         if captions:
-            svg += text(C + i * 392, 392, captions[i], 28, CAPTION) + "\n"
+            svg += text(C + x, y + 392, captions[i], 28, CAPTION) + "\n"
     file = OUT / f"{path}.svg"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text((svg + "</svg>\n").replace("><", ">\n<"), encoding="utf-8")
@@ -1469,11 +1563,12 @@ if __name__ == "__main__":
     for CURRENT, (title, draw) in SCREENS.items():
         write(CURRENT, title, draw())
     CURRENT = None
-    fill_documents()
-    for path, (title, screens) in (pattern_demos() | component_demos()).items():
-        write("overlay/" + path, title, *(body for _, body in screens), captions=[caption for caption, _ in screens])
-    write("overlay/ring-waiting-animated", "外圈：等待，實際速度", connecting(animated=True))
-    write("overlay/ring-alert-animated", "外圈：提醒，實際速度", flashing())
+    demos = pattern_demos()
+    pictures = {f"{name}/states": demo for name, demo in demos.items()} | overviews(demos)
+    for path, (title, screens) in pictures.items():
+        write("ui-library/" + path, title, *(body for _, body in screens), captions=[caption for caption, _ in screens])
+    write("ui-library/ring-waiting/animated", "外圈：等待，實際速度", connecting(animated=True))
+    write("ui-library/ring-alert/animated", "外圈：提醒，實際速度", flashing())
     for path, (title, times, draw) in FRAMES.items():
         write(path, title, *map(draw, times))
     for path, (title, screens) in steps().items():
@@ -1482,3 +1577,4 @@ if __name__ == "__main__":
     for path in LIGHT_THEME:
         title, draw = SCREENS[path]
         write("light-theme/" + path.replace("/", "-"), title + "，淺色", draw())
+    fill_documents()
