@@ -9,6 +9,7 @@
 <img src="event-panel.svg" width="100%" alt="Event 在 panel 的五種位置">
 
 - 唯讀元件用灰底，和可以操作的 control 分開。
+- 預設顯示狀態。
 - 放在中心時顯示事件的名稱。外圈空間小，改成顯示多久以前發生。
 
 ## 操作
@@ -24,7 +25,7 @@
 
 <img src="event-states.svg" width="100%" alt="Event：剛發生、三分鐘前">
 
-下方顯示多久以前發生。
+上排是圖示和多久以前發生，下面是事件。名稱不顯示，因為是從 panel 上那個 control 打開的。常見的事件由裝置翻譯，自訂的事件名稱照原文顯示。
 
 ## Immediately-Apply
 

@@ -7,9 +7,9 @@
 <circle cx="180" cy="180" r="184" fill="#0b0c0e" stroke="#6b737d" stroke-width="2"/>
 <g clip-path="url(#screen)">
 <circle cx="180" cy="180" r="180" fill="#f4f5f7"/>
-<path d="M96.6 318.9A162 162 0 0 1 54.7 77.3" fill="none" stroke="#b38705" stroke-width="32"/>
-<path d="M58.4 73.0A162 162 0 0 1 301.6 73.0" fill="none" stroke="#97d8d2" stroke-width="32"/>
-<path d="M305.3 77.3A162 162 0 0 1 263.4 318.9" fill="none" stroke="#97b8d8" stroke-width="32"/>
+<path d="M332.6 139.1A158 158 0 0 1 336.8 160.7" fill="none" stroke="#b38705" stroke-width="40"/>
+<path d="M347.9 173.6A168 168 0 0 1 347.9 186.4" fill="none" stroke="#64c1ba" stroke-width="20"/>
+<path d="M346.0 205.7A168 168 0 0 1 343.6 218.4" fill="none" stroke="#74b6f8" stroke-width="20"/>
 <circle cx="180" cy="180" r="140" fill="#f4f5f7"/>
 <clipPath id="middle">
 <circle cx="180" cy="180" r="140"/>

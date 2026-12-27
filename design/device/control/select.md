@@ -10,7 +10,7 @@
 
 <img src="select-panel-off.svg" width="100%" alt="Select 在 panel 的五種位置，選到關閉">
 
-- 顯示目前的選項。放在中心時，多顯示 control 的名稱。
+- 預設顯示目前的選項。
 - 選到「關閉」時用暗色，選到其他選項時整塊填滿。沒有「關閉」這種選項的 Select，例如風速，一律用暗色。
 - 填滿的顏色是 control 的配色。每個選項各自的顏色只用在全螢幕 UI。
 
@@ -57,13 +57,13 @@
 <td align="center" width="50%"><img src="select-last.svg" width="240" alt="最後一個選項"><br>最後一個：下面是背景色</td>
 </tr></table>
 
-到底之後繼續轉，不會繞回另一端，目前的那一段變紅一下。
+到底之後繼續轉，不會繞回另一端，目前的刻度變紅一下。
 
-## 選項超過 8 個
+## 選項超過 10 個
 
-<img src="select-many.svg" width="240" alt="選項超過 8 個時，外圈是刻度">
+右側最多顯示 10 條刻度。目前的選項到倒數第三條時，整排刻度才跟著移動，超出的直接滑到螢幕外：
 
-外圈改用刻度，因為分段會太窄。中間的顯示方式相同。
+<img src="select-many-frames.svg" width="100%" alt="選項超過 10 個時，刻度跟著移動的五個瞬間">
 
 ## 切換選項的動畫
 
@@ -77,7 +77,7 @@
 
 | 位置 | 共用樣式 |
 | --- | --- |
-| 外圈 | [刻度](../overlay/ring-ticks.md) `ring-ticks`、[分段](../overlay/ring-segments.md) `ring-segments` |
+| 外圈 | [選項](../overlay/ring-options.md) `ring-options` |
 | 下方 | [OK](../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../overlay/bottom.md#bottom-apply) `bottom-apply` |
 
 <!-- end -->

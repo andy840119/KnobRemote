@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | [量](ring-level.md) | `ring-level` | 有一個可以調整的數值 |
 | [光譜](ring-spectrum.md) | `ring-spectrum` | 調整的是顏色 |
-| [刻度](ring-ticks.md) | `ring-ticks` | 從一串固定的數值，或超過 8 個的選項裡選一個 |
-| [分段](ring-segments.md) | `ring-segments` | 從最多 8 個選項裡選一個 |
+| [刻度](ring-ticks.md) | `ring-ticks` | 從一串固定的數值裡選一個 |
+| [選項](ring-options.md) | `ring-options` | 從幾個選項裡選一個 |
 | [方向](ring-direction.md) | `ring-direction` | 只知道往哪邊轉，不知道數值 |
 | [觸發](ring-trigger.md) | `ring-trigger` | 執行一個動作，或切換開關 |
 | [進度](ring-progress.md) | `ring-progress` | 自己在走，旋鈕不能改變 |
@@ -28,11 +28,12 @@
 | [收起](bottom.md#bottom-close) | `bottom-close` |
 | [回 Home](bottom.md#bottom-home) | `bottom-home` |
 | [第幾個 page](bottom.md#bottom-pages) | `bottom-pages` |
+| [第幾天](bottom.md#bottom-days) | `bottom-days` |
 
 ## 共同的規則
 
 - **白色指針：** 看到指針，就表示轉旋鈕會移動它。不能用旋鈕改變的外圈沒有指針。
-- **到底：** 已經在最後一個還繼續轉時，指針變紅一下；沒有指針的「分段」則是目前那一段變紅。
+- **到底：** 已經在最後一個還繼續轉時，指針變紅一下；沒有指針的「選項」則是目前那一條變紅。
 - **亮色和暗色：** 亮色是目前的數值或選項，暗色是同色相的其餘部分。
 
 ## 進場和退場

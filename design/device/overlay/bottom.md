@@ -1,8 +1,8 @@
 # 下方
 
-全螢幕 UI、panel 和 Home 的下方有六種樣式。前五種的位置和形狀相同：外半徑 178，寬 64，角度 180°，寬度 60°。
+全螢幕 UI、panel 和 Home 的下方有七種樣式。前五種的位置和形狀相同：外半徑 178，寬 64，角度 180°，寬度 60°。
 
-<img src="bottom.svg" width="100%" alt="下方的六種樣式">
+<img src="bottom.svg" width="100%" alt="下方的七種樣式">
 
 使用者的表由 `build.py` 產生。改了一種樣式，表裡的畫面都會一起改變。
 
@@ -16,7 +16,7 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 | --- | --- |
 | [Slider](../control/slider.md) | [Slider，勾選 Immediately-Apply](../control/slider.svg)、[Slider，亮度低的時候](../control/slider-low.svg)、[Slider，目標溫度](../control/slider-temperature.svg)、[Slider，色溫](../control/slider-color-temperature.svg) |
 | [Plus / Minus Slider](../control/plus-minus.md) | [Plus / Minus Slider，還沒轉動](../control/plus-minus.svg)、[Plus / Minus Slider，往右轉一格](../control/plus-minus-increase.svg) |
-| [Select、Text-select](../control/select.md) | [Select 和 Text-select，勾選 Immediately-Apply](../control/select.svg)、[Select，第一個選項](../control/select-first.svg)、[Select，最後一個選項](../control/select-last.svg)、[Select，選項超過 8 個](../control/select-many.svg) |
+| [Select、Text-select](../control/select.md) | [Select 和 Text-select，勾選 Immediately-Apply](../control/select.svg)、[Select，第一個選項](../control/select-first.svg)、[Select，最後一個選項](../control/select-last.svg)、[Select，選項超過 10 個](../control/select-many.svg) |
 | [Color](../control/color.md) | [Color，勾選 Immediately-Apply](../control/color.svg) |
 | [設定與小工具](../README.md#設定與小工具) | [螢幕亮度](../settings/brightness.svg) |
 
@@ -24,7 +24,7 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 
 ## bottom-apply
 
-返回和打勾。要套用才會送出的 control。數值改變後，右下角出現打勾，點中間任何地方都算套用；點「返回」不送出。打勾大小 60，中心 (266, 246)，在每個畫面的位置都相同。
+返回和打勾。要套用才會送出的 control。數值改變後，右下角出現打勾，點中間任何地方都算套用；點「返回」不送出。打勾大小 60，中心 (266, 246)，在每個畫面的位置都相同。壓在色塊上時，加一圈寬 6 的背景色外框，例如 Color。
 
 <!-- used-by bottom-apply -->
 
@@ -84,6 +84,18 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 | --- | --- |
 | [Home](../README.md#home) | [燈光](../home/light.svg)、[燈光關閉](../home/light-off.svg)、[冷氣](../home/climate.svg)、[情境](../home/button.svg)、[燈光，圖示在左](../home/light-icon-left.svg)、[燈光關閉，圖示在左](../home/light-off-icon-left.svg)、[冷氣，圖示在左](../home/climate-icon-left.svg)、[情境，圖示在左](../home/button-icon-left.svg)、[切換 info card，實際速度](../home/switch.svg) |
 | [斷線與啟動](../README.md#斷線與啟動) | [Home，已斷線](../system/offline-home.svg) |
+
+<!-- end -->
+
+## bottom-days
+
+第幾天。天氣卡片的下緣，不是螢幕的下緣。每一天一條刻度，白色的長刻度是目前的那天。刻度長 12，目前的長 22，每 10° 一條，外半徑 132。
+
+<!-- used-by bottom-days -->
+
+| 使用者 | 畫面 |
+| --- | --- |
+| [Weather](../control/weather.md) | [Weather](../control/weather.svg) |
 
 <!-- end -->
 

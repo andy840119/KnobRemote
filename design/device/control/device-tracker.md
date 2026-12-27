@@ -9,6 +9,7 @@
 <img src="device-tracker-panel.svg" width="100%" alt="Device tracker 在 panel 的五種位置">
 
 - 唯讀元件用灰底，和可以操作的 control 分開。
+- 預設顯示狀態。
 - 圖示跟著是否在家改變。
 
 ## 操作
@@ -24,7 +25,7 @@
 
 <img src="device-tracker-states.svg" width="100%" alt="Device tracker：在家、不在家">
 
-在家時是房子的圖示，不在家時是位置的圖示。
+上排是圖示和名稱，下面是位置。在家時是房子的圖示，不在家時是位置的圖示。HA 傳來的 `home` 和 `not_home` 由裝置翻譯，其他區域顯示它的名稱。
 
 ## Immediately-Apply
 

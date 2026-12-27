@@ -9,6 +9,7 @@
 <img src="binary-sensor-panel.svg" width="100%" alt="Binary Sensor 在 panel 的五種位置">
 
 - 唯讀元件用灰底，和可以操作的 control 分開。
+- 預設顯示狀態。
 - 圖示跟著狀態改變。
 
 ## 操作
@@ -24,7 +25,7 @@
 
 <img src="binary-sensor-states.svg" width="100%" alt="Binary Sensor：關、開">
 
-圖示和文字都會改變，不只靠顏色分辨。
+上排是圖示和名稱，下面是狀態。HA 只傳來 `on` 和 `off`，「開啟」「關閉」這類文字由裝置翻譯。圖示和文字都會改變，不只靠顏色分辨。
 
 ## Immediately-Apply
 

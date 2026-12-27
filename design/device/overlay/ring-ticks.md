@@ -18,7 +18,7 @@
 | 一般刻度 | 暗色，寬 18，3.2° |
 | 長刻度 | 亮色，寬 32 |
 | 超過 31 個時 | 刻度變細，1.6° |
-| 長刻度的間隔 | 月 3、日 5、小時 6、分鐘 5、Select 5 |
+| 長刻度的間隔 | 月 3、日 5、小時 6、分鐘 5 |
 | 指針 | 白色，8°，寬 46，四周留一圈背景色 |
 | 要給的資料 | 總共幾個、目前第幾個、長刻度的間隔、顏色 |
 
@@ -32,7 +32,6 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Select、Text-select](../control/select.md) | [Select，選項超過 8 個](../control/select-many.svg) |
 | [Date、Time、Datetime](../control/date-time.md) | [Date，選到月](../control/date.svg)、[Time，選到小時](../control/time.svg)、[Datetime，選到分鐘](../control/datetime.svg) |
 
 <!-- end -->

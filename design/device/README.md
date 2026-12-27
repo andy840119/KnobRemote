@@ -59,8 +59,15 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 - 沒有開啟的區塊是同色相的暗色，開啟的區塊整塊填滿。
 - Slider 的區塊依數值填滿，從逆時針那一端開始。填滿的顏色比「開啟」暗，交界的外緣有一小段亮線。
 - Plus / Minus Slider 看起來和 Button 一樣，多一個小的 ± 符號。
+- 每個 control 只顯示名稱或狀態其中一個，在後台選擇。中心是一個大圖示加一行字。
 - Knob UX 用白色粗框標示目前的 control。
 - 有多個 panel 時，back button 下緣的刻度表示目前是第幾個。只有一個時不顯示。
+
+顯示名稱或狀態的差別：
+
+<img src="control/name-or-state.svg" width="100%" alt="同一個 panel：預設、全部顯示狀態、全部顯示名稱">
+
+預設值見 [control.md](../../spec/model/control.md#顯示名稱或狀態)。外圈左右兩側最多放兩個中文字，放不下時只顯示圖示。
 
 ## 每種 control 的文件
 
@@ -123,7 +130,7 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 </tr>
 <tr>
 <td align="center" width="33%"><img src="control/select-last.svg" width="240" alt="Select，最後一個選項"><br>Select，最後一個選項</td>
-<td align="center" width="33%"><img src="control/select-many.svg" width="240" alt="Select，選項超過 8 個"><br>Select，選項超過 8 個</td>
+<td align="center" width="33%"><img src="control/select-many.svg" width="240" alt="Select，選項超過 10 個"><br>Select，選項超過 10 個</td>
 <td align="center" width="33%"><img src="control/select-apply.svg" width="240" alt="Select 和 Text-select，不勾選（要按套用）"><br>Select 和 Text-select，不勾選（要按套用）</td>
 </tr>
 <tr>
@@ -137,13 +144,13 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 </tr>
 </table>
 
-Text-select 和 Select 使用同一個畫面。選項超過 8 個時，外圈從分段改成刻度。每個選項有自己的顏色，中間的上下兩側是前後選項的顏色。第一個的上面和最後一個的下面是背景色，表示已經到底。切換時斜線上下移動：
+Text-select 和 Select 使用同一個畫面。右側的刻度是選項的位置，每條用選項自己的顏色，最多顯示 10 條。每個選項有自己的顏色，中間的上下兩側是前後選項的顏色。第一個的上面和最後一個的下面是背景色，表示已經到底。切換時斜線上下移動：
 
 <img src="control/select-frames.svg" width="100%" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
 
 Date、Time 和 Datetime 的外圈是刻度，選到的數字上下有閃爍的箭頭，表示用旋鈕改變它。
 
-Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。中間整塊是選到的顏色，上面的文字自動用黑色或白色。
+Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。中間的圓形色塊是選到的顏色，和 panel 的中心一樣大。
 
 ## 全螢幕 UI：唯讀元件
 
@@ -159,7 +166,9 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 </tr>
 </table>
 
-唯讀元件是蓋在 panel 上的一張圓形卡片。外面變暗的部分就是「外面區域」，點了會關閉。
+唯讀元件是蓋在 panel 上的一張圓形卡片。上排是圖示和標題，下面用大字顯示數值或狀態。外面變暗的部分就是「外面區域」，點了會關閉。
+
+天氣一次顯示一天，轉旋鈕換天，背景跟著天氣改變，見 [weather.md](control/weather.md)。
 
 ## 設定與小工具
 
@@ -201,7 +210,7 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 
 ## 淺色
 
-淺色先畫有代表性的 12 張，其餘用相同的規則換色。
+淺色先畫有代表性的 14 張，其餘用相同的規則換色。
 
 <table>
 <tr>
@@ -222,6 +231,10 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 <tr>
 <td align="center" width="33%"><img src="light-theme/settings-list.svg" width="240" alt="設定與小工具，亮度"><br>設定與小工具，亮度</td>
 <td align="center" width="33%"><img src="light-theme/control-date.svg" width="240" alt="Date，選到月"><br>Date，選到月</td>
+<td align="center" width="33%"><img src="light-theme/control-color-apply.svg" width="240" alt="Color，不勾選（要按套用）"><br>Color，不勾選（要按套用）</td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="light-theme/control-weather.svg" width="240" alt="Weather"><br>Weather</td>
 <td align="center" width="33%"><img src="light-theme/system-connecting.svg" width="240" alt="開機連線中"><br>開機連線中</td>
 </tr>
 </table>
@@ -245,6 +258,8 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 | 外圈的指針 | 外半徑 178，寬 46，8°，比外圈多往內伸出 14，四周留一圈背景色 |
 | OK、返回 | 貼齊螢幕底部，位置和形狀與 back button 相同：外半徑 178，寬 64，角度 180°，寬度 60° |
 | 全螢幕 UI 的中間 | 半徑 140 |
+| 唯讀元件的卡片 | 半徑 138 |
+| Color 的色塊 | 半徑 106，和 panel 的中心相同 |
 | 套用的打勾 | 大小 60，中心 (266, 246)，所有畫面都相同 |
 | Select 的斜線 | 在 X = 180 處的 Y 是 82 和 278（中間高度的 15% 和 85%），和水平線差 12° |
 | Select 的名稱 | 目前的在 Y 180，前後的在 Y 106 和 254 |
@@ -257,10 +272,11 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 | 24 | 名稱、OK 和返回、區塊的數值 | Noto Sans TC、Barlow |
 | 40 | 狀態、選項、設定的數值、大數字的單位 | Noto Sans TC、Barlow |
 | 32、44、48、68 | 日期和時間的數字 | Barlow |
-| 64 | Panel 中心的數值、唯讀數值 | Barlow |
-| 96 | 主要數值 | Barlow |
+| 56 | 唯讀元件的狀態文字 | Noto Sans TC、Barlow |
+| 64 | Panel 中心的數值 | Barlow |
+| 96 | 主要數值，唯讀元件的數值太長時改用 64 | Barlow |
 
-中文只用 24 和 40 兩種大小，因為每多一種就要多放一份中文字型。最小的文字是 24 px，在 1.8 吋螢幕上約 3 mm 高。
+中文只用 24、40 和 56 三種大小，因為每多一種就要多放一份中文字型。空間不夠時，56 可以改回 40。最小的文字是 24 px，在 1.8 吋螢幕上約 3 mm 高。
 兩種字型都用 SemiBold（600），採 OFL 授權。圖示是 [Material Design Icons](https://pictogrammers.com/library/mdi/)，ESPHome 可以直接使用。
 
 ## 顏色
@@ -293,6 +309,7 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 | 色溫 | 目前冷暖色的 40% |
 | Select 和設定，目前的項目 | 30% |
 | Select 和設定，前後的項目 | 8% |
+| Color，色塊的周圍 | 目前顏色的 8% |
 | 其他 | 8% |
 
 40% 時白字和黃色底的對比約 8:1。這些比例要在實機上看過才能定案。

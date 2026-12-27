@@ -9,6 +9,7 @@
 <img src="sensor-panel.svg" width="100%" alt="Sensor 在 panel 的五種位置">
 
 - 唯讀元件用灰底，和可以操作的 control 分開。
+- 預設顯示狀態。
 - 數值和單位的格式依後台的設定。
 
 ## 操作
@@ -24,7 +25,7 @@
 
 <img src="sensor-states.svg" width="100%" alt="Sensor：數值、文字">
 
-數值用大字，單位用小字。狀態是文字時，直接顯示文字。
+上排是圖示和名稱，下面用大字顯示數值或文字。HA 傳來的文字照原文顯示，太長時用「…」截斷。
 
 ## Immediately-Apply
 
