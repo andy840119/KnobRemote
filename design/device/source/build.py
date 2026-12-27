@@ -305,9 +305,14 @@ def disc(color):
     return circle(C, C, INNER_R, color)
 
 
+ONLY = None  # draws one part of a full-screen UI: "ring", "middle" or "bottom"
+
+
 def overlay(ring, color, content, bottom):
     """Puts a full-screen UI together. ring: what is behind the middle, and what is in front of it."""
     behind, front = ring
+    if ONLY:
+        return {"ring": behind + disc(T["bg"]) + front, "middle": disc(color) + content, "bottom": bottom}[ONLY]
     return behind + disc(color) + front + content + (moved(bottom, 0, SHIFT * 1.5) if SHIFT else bottom)
 
 
@@ -1257,6 +1262,28 @@ def pattern_demos():
     }
 
 
+def part(name, draw):
+    global ONLY
+    ONLY = name
+    out = draw()
+    ONLY = None
+    return out
+
+
+def component_demos():
+    """The pictures in components.md: the parts of a full-screen UI, and every kind of middle."""
+    dim = lambda: brightness("亮度", 80, False, 0.45)
+    large_icon = icon(C, 140, "movie-open", 80, active(SCENE)) + text(C, 214, "電影模式", M, T["text"])
+    return {
+        "parts": ("全螢幕 UI 的三個部分", [
+            ("外圈", part("ring", dim)), ("中間", part("middle", dim)), ("下方", part("bottom", dim)), ("組合後", dim())]),
+        "middle": ("中間的七種樣式", [
+            ("數值", part("middle", dim)), ("選項", part("middle", lambda: select(MODES, 2))), ("欄位", part("middle", date)),
+            ("大圖示", disc(center_color(SCENE)) + large_icon), ("色塊", part("middle", lambda: color_screen("顏色", 24))),
+            ("狀態", status(DANGER, "wifi-off", "已斷線")), ("讀數", reading("濕度", "water-percent", SENSOR, "58", "%"))]),
+    }
+
+
 def enter_frame(ms):
     global SHIFT
     SHIFT = ENTER_FROM * (1 - ease_out(ms / ENTER_MS))
@@ -1440,7 +1467,7 @@ if __name__ == "__main__":
         write(CURRENT, title, draw())
     CURRENT = None
     fill_documents()
-    for path, (title, screens) in pattern_demos().items():
+    for path, (title, screens) in (pattern_demos() | component_demos()).items():
         write("overlay/" + path, title, *(body for _, body in screens), captions=[caption for caption, _ in screens])
     write("overlay/ring-waiting-animated", "外圈：等待，實際速度", connecting(animated=True))
     write("overlay/ring-alert-animated", "外圈：提醒，實際速度", flashing())

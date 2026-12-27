@@ -85,7 +85,7 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 
 ## 全螢幕 UI 的共用樣式
 
-外圈和下方是所有畫面共用的樣式，改一個就會改到所有用到它的畫面。每種樣式的狀態、尺寸，以及被哪些 control 和畫面使用，見 [overlay/](overlay/README.md)。
+外圈和下方是所有畫面共用的樣式，改一個就會改到所有用到它的畫面。每種樣式的狀態、尺寸，以及被哪些 control 和畫面使用，見 [overlay/](overlay/README.md)。整套 UI 怎麼切成可以共用的元件，見 [components.md](components.md)。
 
 <img src="overlay/ring-ticks.svg" width="100%" alt="其中一種外圈：刻度">
 
