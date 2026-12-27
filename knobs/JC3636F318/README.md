@@ -64,7 +64,6 @@ Open the address at the bottom of the test screen.
 
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
-- **Microphones:** the web page shows how loud each one is. Not tried on a board yet.
 
 ## Knob signal
 
