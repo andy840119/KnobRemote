@@ -778,7 +778,7 @@ def color_screen(name, hue, applied=True, changed=True):
     return overlay(ring, tint(here, CENTER_LOW), middle_color(name, here), bottom(applied), "" if applied or not changed else check_mark(T["bg"]))
 
 
-# Select and the settings list share one screen, the wheel: the ring has one tick per item, and the
+# Select uses the wheel: the ring has one tick per item, and the
 # middle shows the current item with its neighbours above and below it. Every item has its own colour.
 # Slanted lines part the colours. They rest at 15 % and 85 % of the middle.
 WHEEL_TOP, WHEEL_BOTTOM = C - INNER_R * 0.7, C + INNER_R * 0.7
@@ -1011,16 +1011,101 @@ SETTINGS = (
 )
 
 
-def settings(at):
-    """The same wheel as Select. The current item also shows its icon and value."""
+# The shade slides down over the page. Two blocks: the time, and the items next to each other.
+SHADE_H, SHADE_TOP = 266, 90
+SHADE_LINES = (-150, 88, 272, 510)  # x of the lines between the items at y = 180
+SHADE_LEAN = 1 / 3  # x per y, about 18 degrees, as between two info cards
+SHADE_MS = 200
 
-    def item(i, y):
-        name, hue, icon_name, value = SETTINGS[i]
-        left = C - (56 + 12 + max(text_width(name, S), text_width(value, M))) / 2
-        out = icon(left + 28, y, icon_name, 56, active(hue)) + text(left + 68, y - 20, name, S, T["text"], "start")
-        return out + text(left + 68, y + 16, value, M, T["text"], "start")
 
-    return wheel([row[:2] for row in SETTINGS], at, icon_button("chevron-up"), item)
+@pattern("middle-options")
+def option_row(items, at, move=None):
+    """Like wheel, but from left to right. items: (name, hue, icon, value). move: (next index, ms) during a change."""
+    to, ms = move or (at, 0)
+
+    def rest(i, current):  # where the line at the left of item i rests
+        return SHADE_LINES[max(0, min(3, i - current + 1))]
+
+    back = at + (to - at) * ease_out(ms / WHEEL_BACKGROUND_MS)
+    front = at + (to - at) * ease_out(ms / WHEEL_MS)
+    top, end = SHADE_TOP + 3, SHADE_H
+    out = rect(C, (top + end) / 2, 360, end - top, T["bg"])  # shown before the first item and after the last one
+    for i in range(len(items) + 1):
+        x = rest(i, at) + (rest(i, to) - rest(i, at)) * ease_out(ms / WHEEL_BACKGROUND_MS)
+        near = max(0, 1 - abs(i - back))
+        color = center_color(items[i][1], CENTER_LOW + (CENTER_ITEM - CENTER_LOW) * near) if i < len(items) else T["bg"]
+        out += f'<path d="M{x + (C - top) * SHADE_LEAN:.1f} {top}H700V{end}H{x + (C - end) * SHADE_LEAN:.1f}Z" fill="{color}"/>'
+    for i, (_, hue, icon_name, value) in enumerate(items):
+        x = C + (i - front) * 136
+        if abs(i - front) < 0.5:
+            out += icon(x, 148, icon_name, 76, active(hue)) + text(x, 220, value, M, T["text"])
+        elif abs(i - front) < 1.5:
+            out += icon(x, C, icon_name, 44, T["muted"])
+    return out
+
+
+LOW_BATTERY = 20  # percent
+CHARGED = 150  # hue: green
+INDICATOR_SIZE = 40
+INDICATOR_GAP = 14
+
+
+def battery_width(level, charging=False, percent=False):
+    """What the eye sees: the icon has empty space at its sides."""
+    return INDICATOR_SIZE * (0.8 if charging else 0.5) + (8 + text_width(f"{level}%", S) if percent else 0)
+
+
+@pattern("indicator-battery")
+def battery(left, y, level, charging=False, percent=False):
+    """level: 0 to 100, shown in steps of 10. Green while it charges and when it is full, red when it is low."""
+    step = round(level / 10) * 10
+    if charging:
+        name = f"battery-charging-{max(step, 10)}"
+    else:
+        name = "battery-outline" if step == 0 else "battery" if step == 100 else f"battery-{step}"
+    color = active(CHARGED) if charging or step == 100 else active(DANGER) if level <= LOW_BATTERY else T["text"]
+    # The charging icon has its battery further to the left.
+    out = icon(left + INDICATOR_SIZE * (0.375 if charging else 0.25), y, name, INDICATOR_SIZE, color)
+    if percent:
+        out += text(left + battery_width(level, charging) + 8, y, f"{level}%", S, color, "start")
+    return out
+
+
+@pattern("container-shade")
+def shade(page, color, content, ms=SHADE_MS, power=None):
+    """page: the drawing of the page below it. It stays visible, but dimmed.
+    power: the battery level and whether it is charging, for a device with a battery."""
+    left = C - (text_width("14:30", M) + (INDICATOR_GAP + battery_width(*power) if power else 0)) / 2
+    time = rect(C, SHADE_TOP / 2, 360, SHADE_TOP, color) + text(left, 62, "14:30", M, T["text"], "start")
+    if power:
+        time += battery(left + text_width("14:30", M) + INDICATOR_GAP, 62, *power)
+    panel = rect(C, (SHADE_H + 4) / 2, 360, SHADE_H + 4, T["bg"]) + time + content
+    return faded(page, 0.35) + moved(panel, 0, (SHADE_H + 4) * (ease_out(ms / SHADE_MS) - 1))
+
+
+def page_below(draw):
+    """A page under the shade does not count as a user of the parts of the shade's screen."""
+    global CURRENT
+    screen, CURRENT = CURRENT, None
+    out = draw()
+    CURRENT = screen
+    return out
+
+
+def settings(at, page=None, move=None, ms=SHADE_MS, power=None):
+    to, moment = move or (at, 0)
+    hues = [row[1] for row in SETTINGS]
+    ticks = ring_page(len(SETTINGS), to if moment else at, "top")
+    content = option_row(SETTINGS, at, move) + ticks
+    return shade(page_below(page or lights_panel), inactive(hues[to if moment else at]), content, ms, power)
+
+
+def shade_frame(ms):
+    return settings(0, ms=ms)
+
+
+def settings_frame(ms):
+    return settings(0, move=(1, ms))
 
 
 def countdown(value, level, state):
@@ -1286,12 +1371,12 @@ def pattern_demos():
             ("在卡片裡", days(1)), below("疊在按鈕上", panel_bottom(3, 1))]),
         "ring-bottom-button": ("外圈下方：按鈕", [
             below("OK", bottom(True)), below("返回", bottom(False)), below("開始", play_button(False, hue)), below("暫停", play_button(True, hue)),
-            below("收起", icon_button("chevron-up")), below("回 Home", home_button())]),
+            below("回 Home", home_button())]),
         "middle-value": ("中間：數值", [
             middle("有單位", lambda: brightness("亮度", 80)), middle("亮度低", lambda: brightness("亮度", 10)), middle("時間", lambda: countdown("05:00", 0.1, "set"))]),
         "middle-options": ("中間：選項", [
             middle("第一個", lambda: select(MODES, 0)), middle("中間", lambda: select(MODES, 2)), middle("最後一個", lambda: select(MODES, 4)),
-            middle("有圖示和數值", lambda: settings(1))]),
+            ("左右排列，用在下拉欄", settings(1))]),
         "middle-fields": ("中間：欄位", [
             middle("日期", date), middle("時間", SCREENS["control/date-time/time"][1]), middle("日期和時間", SCREENS["control/date-time/datetime"][1])]),
         "middle-icon": ("中間：大圖示", [
@@ -1309,6 +1394,12 @@ def pattern_demos():
             ("目前的 control", placed(TOP, ({**switch_control(False)[0], "current": True}, None)))]),
         "panel-center": ("Panel：中心", [(caption, placed(AREAS[0], control)) for caption, control in controls] + [
             ("目前的 control", placed(AREAS[0], (None, lambda: center_label(LIGHT, False, "lightbulb-off", "臥室燈", True))))]),
+        "container-shade": ("容器：下拉欄", [
+            ("在 Home 上", settings(0, lambda: info_card(*CARD_B, 1))), ("在 panel 上", settings(0)),
+            ("有電池", settings(0, power=(80,)))]),
+        "indicator-battery": ("狀態圖示：電量", [
+            (caption, backdrop(hue) + battery(C - battery_width(*power) / 2, C, *power)) for caption, power in (
+                ("一般", (80,)), ("20% 以下", (15,)), ("充電中", (60, True)), ("滿電", (100,)), ("加上數字", (80, False, True)))]),
         "container-card": ("容器：卡片", [("唯讀元件", reading("濕度", "water-percent", SENSOR, "58", "%")), ("天氣", weather(2))]),
     }
 
@@ -1382,9 +1473,9 @@ PATTERN_NAMES = {
     "middle-value": "數值", "middle-options": "選項", "middle-fields": "欄位", "middle-icon": "大圖示", "middle-color": "色塊",
     "middle-status": "狀態", "middle-reading": "讀數", "middle-check": "打勾",
     "panel-layout": "整個 panel", "panel-segment": "區塊", "panel-center": "中心",
-    "container-overlay": "全螢幕 UI", "container-card": "卡片", "container-info-card": "Info card",
+    "container-overlay": "全螢幕 UI", "container-shade": "下拉欄", "indicator-battery": "電量", "container-card": "卡片", "container-info-card": "Info card",
 }
-CATEGORIES = {"container": "容器", "ring": "外圈", "ring-bottom": "外圈下方", "middle": "中間", "panel": "Panel"}
+CATEGORIES = {"container": "容器", "ring": "外圈", "ring-bottom": "外圈下方", "middle": "中間", "panel": "Panel", "indicator": "狀態圖示"}
 
 
 def folder_of(name):
@@ -1494,7 +1585,8 @@ SCREENS = {
     "control/weather/full-screen": ("Weather", weather),
     "settings/list": ("設定與小工具，亮度", lambda: settings(0)),
     "settings/list-sound": ("設定與小工具，聲音", lambda: settings(1)),
-    "settings/list-countdown": ("設定與小工具，倒數", lambda: settings(2)),
+    "settings/list-countdown": ("設定與小工具，倒數", lambda: settings(2, lambda: info_card(*CARD_B, 1))),
+    "settings/list-battery": ("設定與小工具，有電池", lambda: settings(0, power=(80,))),
     "settings/brightness": ("螢幕亮度", lambda: brightness("螢幕亮度", 70)),
     "apps/countdown/set": ("倒數計時，設定時間", lambda: countdown("05:00", 5 / 60, "set")),
     "apps/countdown/running": ("倒數計時，倒數中", lambda: countdown("03:20", 200 / 300, "running")),
@@ -1512,6 +1604,8 @@ FRAMES = {
     "ui-library/container/overlay/enter-frames": ("外圈的進場：0、50、100、150 ms", [0, 50, 100, 150], enter_frame),
     "control/select/frames": ("切換選項的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], select_frame),
     "control/select/many-frames": ("選項超過 10 個時，刻度跟著移動的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], many_frame),
+    "settings/open-frames": ("下拉欄打開的四個瞬間：0、50、100、200 ms", [0, 50, 100, 200], shade_frame),
+    "settings/frames": ("切換項目的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], settings_frame),
     "control/weather/frames": ("換到下一天的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], weather_frame),
 }
 

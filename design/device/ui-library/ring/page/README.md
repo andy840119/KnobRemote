@@ -24,8 +24,8 @@
 
 | 大小 | 間隔 | 一般的刻度 | 目前的刻度 | 用在 |
 | --- | --- | --- | --- | --- |
-| 大 | 11° | 長 20，4.4° | 長 40，8° | Select、設定與小工具，在右側 |
-| 中 | 9° | 長 18，3.2° | 長 32，6° | Home，在下方 |
+| 大 | 11° | 長 20，4.4° | 長 40，8° | Select，在右側 |
+| 中 | 9° | 長 18，3.2° | 長 32，6° | Home，在下方；下拉欄，在上方 |
 | 卡片 | 10° | 長 12，3.2° | 長 22，6° | 天氣，在卡片下緣，外半徑 132 |
 | 按鈕 | 9° | 長 10，3.2° | 長 16，6° | Panel 的 back button 下緣 |
 
@@ -47,7 +47,7 @@
 | [Weather](../../../control/weather/README.md) | [Weather](../../../control/weather/full-screen.svg) |
 | [Home](../../../home/README.md) | [燈光](../../../home/light.svg)、[燈光關閉](../../../home/light-off.svg)、[冷氣](../../../home/climate.svg)、[情境](../../../home/button.svg)、[燈光，圖示在左](../../../home/light-icon-left.svg)、[燈光關閉，圖示在左](../../../home/light-off-icon-left.svg)、[冷氣，圖示在左](../../../home/climate-icon-left.svg)、[情境，圖示在左](../../../home/button-icon-left.svg)、[切換 info card，實際速度](../../../home/switch.svg) |
 | [Panel](../../../panel/README.md) | [吸頂燈遙控器 panel，共兩個 panel](../../../panel/ceiling-light-remote.svg) |
-| [設定與小工具](../../../settings/README.md) | [設定與小工具，亮度](../../../settings/list.svg)、[設定與小工具，聲音](../../../settings/list-sound.svg)、[設定與小工具，倒數](../../../settings/list-countdown.svg) |
+| [設定與小工具](../../../settings/README.md) | [設定與小工具，亮度](../../../settings/list.svg)、[設定與小工具，聲音](../../../settings/list-sound.svg)、[設定與小工具，倒數](../../../settings/list-countdown.svg)、[設定與小工具，有電池](../../../settings/list-battery.svg) |
 | [已斷線](../../../system/offline/README.md) | [Home，已斷線](../../../system/offline/home.svg) |
 
 <!-- end -->

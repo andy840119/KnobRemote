@@ -40,7 +40,7 @@
 | [Button](../../../control/button/README.md) | [Button，按住時](../../../control/button/hold.svg)、[Button，觸發時](../../../control/button/trigger.svg) |
 | [Plus / Minus Slider](../../../control/plus-minus/README.md) | [Plus / Minus Slider，還沒轉動](../../../control/plus-minus/full-screen.svg)、[Plus / Minus Slider，往右轉一格](../../../control/plus-minus/increase.svg) |
 | [Date、Time、Datetime](../../../control/date-time/README.md) | [Date，選到月](../../../control/date-time/date.svg)、[Time，選到小時](../../../control/date-time/time.svg)、[Datetime，選到分鐘](../../../control/date-time/datetime.svg) |
-| [設定與小工具](../../../settings/README.md) | [設定與小工具，亮度](../../../settings/list.svg)、[設定與小工具，聲音](../../../settings/list-sound.svg)、[設定與小工具，倒數](../../../settings/list-countdown.svg)、[螢幕亮度](../../../settings/brightness.svg) |
+| [設定與小工具](../../../settings/README.md) | [螢幕亮度](../../../settings/brightness.svg) |
 | [倒數計時](../../../apps/countdown/README.md) | [倒數計時，設定時間](../../../apps/countdown/set.svg)、[倒數計時，倒數中](../../../apps/countdown/running.svg)、[倒數計時，暫停](../../../apps/countdown/paused.svg)、[倒數計時，時間到](../../../apps/countdown/alert.svg) |
 | [連線中](../../../system/connecting/README.md) | [開機連線中](../../../system/connecting/full-screen.svg) |
 | [尚未設定](../../../system/not-configured/README.md) | [還沒有任何 page](../../../system/not-configured/full-screen.svg) |
