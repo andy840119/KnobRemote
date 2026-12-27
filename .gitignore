@@ -4,3 +4,4 @@ secrets.yaml
 design/device/source/.assets/
 design/device/source/preview/
 __pycache__/
+node_modules/

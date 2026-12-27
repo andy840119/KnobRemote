@@ -1,0 +1,160 @@
+// Opens the built page in a browser, with a device that only exists here, and uses every test.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { after, before, beforeEach, test } from "node:test";
+import { type Browser, chromium, type Page } from "playwright";
+import type { State, Tab } from "../src/hardware-test/api";
+
+const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
+const newState = (): State => ({
+  tab: "knob", tabs: ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery"],
+  steps_per_turn: 30, position: 3, left: 1, right: 4, lines: [{ pin: 3 }, { pin: 2 }], sound: "idle",
+  events: [[1, 1000, "reset", "", 0], [2, 5000, "line", "low", 1], [3, 9000, "step", "", 1], [4, 9500, "swipe", "left", 0]],
+  display: { pattern: "indicator", speed: "slow", place: 100, whole: false, limit: 0, brightness: 60, show_fps: false,
+    in_step: true, from_bottom: false, refresh_us: 16600, fps: 40, pictures: 200, torn: 1, longest_us: 12000 },
+  microphone: { state: "running", left: -40, right: -50 },
+  battery: { state: "battery", mv: 3900, percent: 70 },
+  lights: { mode: "one_by_one", count: 13, current: 2 },
+  motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
+});
+
+let state = newState(), commands: string[] = [];
+const errors: string[] = [];
+let browser: Browser, page: Page;
+const server = createServer((request, answer) => {
+  if (request.url === "/") {
+    answer.setHeader("Content-Type", "text/html");
+    answer.end(readFileSync(PAGE));
+  } else if (request.url === "/api/test" && request.method === "GET") {
+    answer.end(JSON.stringify(state));
+  } else if (request.url === "/api/test") {
+    let body = "";
+    request.on("data", (part) => { body += part; }).on("end", () => {
+      commands.push(body);
+      if (body.startsWith("show ")) state.tab = body.slice(5) as Tab;
+      answer.end();
+    });
+  } else {
+    answer.statusCode = 404;
+    answer.end();
+  }
+});
+
+before(async () => {
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+});
+after(async () => {
+  await browser?.close();
+  server.close();
+});
+beforeEach(async () => {
+  state = newState();
+  commands = [];
+  errors.length = 0;
+  await page?.close();
+  page = await browser.newPage();
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
+  await page.locator("#tabs button").first().waitFor();
+});
+
+async function sent(command: string) {
+  for (let i = 0; i < 100 && !commands.includes(command); i++) await new Promise((done) => setTimeout(done, 20));
+  assert.ok(commands.includes(command), `${command} was not sent, only ${commands.join(", ")}`);
+}
+async function press(name: string, command: string) {
+  await page.locator("#panel").getByRole("button", { name, exact: true }).click();
+  await sent(command);
+}
+async function show(tab: Tab) {
+  await page.click(`#tabs [data-key=${tab}]`);
+  await page.locator(`#tabs [data-key=${tab}][aria-selected=true]`).waitFor();
+  assert.deepEqual(await page.locator("[data-tab]:visible").evaluateAll((parts) => parts.map((part) => (part as HTMLElement).dataset.tab)), [tab]);
+  assert.deepEqual(errors, []);
+}
+const has = (selector: string, text: string) => page.locator(selector, { hasText: text }).first().waitFor({ timeout: 5000 });
+
+test("knob: counts, log and comparison", async () => {
+  await show("knob");
+  await has("#counts", "往右的格數4");
+  await has("#log", "訊號  GPIO2 ↓ 低");
+  assert.ok(!(await page.textContent("#log"))?.includes("手勢"), "gestures belong to the touch test");
+  await press("重新計數", "reset");
+  // One whole step: the first line closes for 40 ms, and the other one touches when it opens
+  await page.locator("#modes button").first().click();
+  state.events = [...state.events, [5, 100000, "line", "high", 1], [6, 200000, "line", "low", 1], [7, 240000, "line", "low", 0],
+    [8, 240200, "line", "high", 0], [9, 240300, "line", "high", 1], [10, 240400, "step", "", 1]];
+  await has("#contacts", "完整轉一格1 格1 次40–40 ms1 次");
+});
+
+test("touch: finger and gestures", async () => {
+  state.touch = [100, 120];
+  await show("touch");
+  await has("#log", "手勢  往左滑");
+  await page.locator('.screen circle[cx="100"][cy="120"]').waitFor();
+});
+
+test("display: patterns, brightness and numbers", async () => {
+  await show("display");
+  await has("#display-numbers", "1 / 200 (0.5%)");
+  await press("棋盤格", "display pattern checker");
+  await press("快", "display speed fast");
+  await press("10", "display limit 10");
+  await press("等螢幕的更新訊號", "display in_step 0");
+  await press("從下往上送", "display from_bottom 1");
+  await page.locator("#brightness").fill("25");
+  await sent("display brightness 25");
+});
+
+test("vibration: both lengths and the motor", async () => {
+  await show("vibration");
+  await press("短震動", "vibrate_short");
+  await press("長震動", "vibrate_long");
+  await press("檢查馬達", "motor_check");
+  await has("#motor", "量到 170 Hz 和 171 Hz");
+  await page.getByLabel("種類").selectOption("rotating");
+  await sent("motor_type rotating");
+  await page.locator("#motor").getByLabel("短震動").selectOption("7");
+  await sent("motor_short 7");
+});
+
+test("speaker: plays and shows a failure", async () => {
+  await show("speaker");
+  await press("播放測試音", "sound");
+  state.sound = "failed";
+  await has("#sound-message", "沒有播放完成");
+});
+
+test("microphone: levels and their range", async () => {
+  await show("microphone");
+  await has("#levels", "左-40 dB-40 dB-40 dB");
+  state.microphone = { state: "running", left: -20, right: -50 };
+  await has("#levels", "左-20 dB-40 dB-20 dB");
+  await page.click("#levels-reset");
+  await has("#levels", "左-20 dB-20 dB-20 dB");
+});
+
+test("lights: modes and the lit LED", async () => {
+  await show("lights");
+  await press("紅色", "lights red");
+  assert.equal(await page.locator('.screen circle[r="15"][fill="#fff"]').count(), 1);
+});
+
+test("battery: voltage and range", async () => {
+  await show("battery");
+  await has("#battery", "約 70%");
+  state.battery = { state: "usb", mv: 4600 };
+  await has("#battery", "最低3.90 V最高4.60 V");
+});
+
+test("log: restart of the device and download", async () => {
+  await show("knob");
+  state.events = [[1, 100, "reset", "", 0]];
+  await has("#log", "── 裝置重新啟動 ──");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
+  const content = readFileSync(await download.path(), "utf8");
+  assert.ok(content.startsWith("右 4，左 1\n完整轉一格："), content);
+});

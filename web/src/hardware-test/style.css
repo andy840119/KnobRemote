@@ -1,0 +1,15 @@
+main { padding: 20px; max-width: 1240px; margin: auto; display: grid; grid-template-columns: 150px 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+#tabs { display: grid; gap: 4px; padding: 8px; }
+#tabs button { border: 0; padding: 10px 12px; text-align: left; white-space: nowrap; }
+#tabs button[aria-selected=true] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+@media (max-width: 1000px) {
+  main { grid-template-columns: 150px minmax(0, 1fr); }
+  #panel { grid-column: 2; }
+}
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  #tabs { display: flex; overflow-x: auto; }
+  #panel { grid-column: auto; }
+}
+#motor { margin-top: 20px; }
+#log { height: 330px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }

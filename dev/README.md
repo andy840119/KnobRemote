@@ -30,6 +30,33 @@ esphome run dev/simulator.yaml
 | --- | --- |
 | `KNOB_REMOTE_PORT` | Port of the web page |
 
+## Web page
+
+The sources are in [`web/`](../web), written in TypeScript with one file per test in `web/src/hardware-test/tests/`. Vite builds
+them into the single file `components/knob_remote/web/index.html`. That file is committed, so compiling the firmware
+does not need Node. Do not edit it by hand.
+
+| Folder in `web/src/` | Content |
+| --- | --- |
+| `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
+| `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
+
+A new part of the page gets its own folder with its own `api.ts`. `main.ts` only starts the parts.
+
+It needs Node 22.18 or newer. Run these in `web/`:
+
+| Command | What it does |
+| --- | --- |
+| `npm ci` | Installs the tools, once |
+| `npm run dev` | Shows the page at <http://localhost:5173> and updates it while you edit. The data comes from the simulator |
+| `npm run build` | Checks the types and builds the page. Commit the result together with the sources |
+| `npm test` | Uses every test of the built page in a browser, with a simulated device. Needs `npx playwright install chromium` once |
+
+To use the data of a real device: `KNOB_REMOTE_URL=http://<address of the device> npm run dev`.
+
+When `components/knob_remote/web/index.html` has a merge conflict, merge the files in `web/` first, then run
+`npm run build`. GitHub Actions checks that the committed page matches the sources.
+
 ## Firmware for the board
 
 Create `dev/secrets.yaml` with `wifi_ssid` and `wifi_password` (git ignores it), then:
