@@ -1,6 +1,6 @@
 # Controls 的操作方式
 
-每種元件的 HA 類型和設定見 [model/control.md](../model/control.md)。
+每種元件的 HA 類型和設定見 [model/control.md](../model/control.md)，每種元件的圖和操作過程見 [design/device/](../../design/device/README.md#每種-control-的文件)。
 
 ## 所有 control 的規則
 

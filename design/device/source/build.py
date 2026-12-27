@@ -282,12 +282,14 @@ def disc(color):
     return circle(C, C, INNER_R, color)
 
 
-def buttons(applied, color=None):
+def buttons(applied, color=None, changed=True):
     """OK, or the check mark for Apply plus Back. The check mark only says what a tap in the middle
-    does, so it has no block of its own. It is in the same place on every screen."""
+    does, so it has no block of its own. It is in the same place on every screen, and only appears
+    after the value has changed."""
     if applied:
         return bottom_button("OK")
-    return icon(250, 240, "check-bold", 60, color or T["text"]) + bottom_button("返回")
+    check = icon(250, 240, "check-bold", 60, color or T["text"]) if changed else ""
+    return check + bottom_button("返回")
 
 
 def dial(level, hue, before=None):
@@ -405,7 +407,7 @@ def switch_animated():
 # ---------------------------------------------------------------- Panel
 
 
-def segment(angle, width, hue, icon_name, value=None, level=None, on=False, swatch=None, current=False, steps=False):
+def segment(angle, width, hue, icon_name, value=None, level=None, on=False, swatch=None, current=False, steps=False, accent=None, lines=None):
     a, b = angle - width / 2 + 1, angle + width / 2 - 1
     fg = ON_ACTIVE if on else T["text"]
     out = arc(a, b, RING_R, RING_W, fill(hue) if on else inactive(hue))
@@ -414,16 +416,20 @@ def segment(angle, width, hue, icon_name, value=None, level=None, on=False, swat
         at = a + (b - a) * level
         out += arc(a, at, RING_R, RING_W, level_fill(hue)) + arc(max(a, at - 2), at, RING_R, 16, active(hue))
     x, y = polar(angle, r)
-    tint = fg if on or level is not None else active(hue)
-    if steps:
-        out += icon(x, y - 12, icon_name, 36, tint) + icon(x, y + 19, "plus-minus-variant", 22, T["muted"])
+    color = accent or (fg if on or level is not None else active(hue))
+    if lines:
+        out += text(x, y - 15, lines[0], S, fg) + text(x, y + 15, lines[1], S, fg)
+    elif steps:
+        out += icon(x, y - 12, icon_name, 36, color) + icon(x, y + 19, "plus-minus-variant", 22, T["muted"])
     elif value is None and swatch is None:
-        out += icon(x, y, icon_name, 36, tint)
+        out += icon(x, y, icon_name, 36, color)
+    elif abs(math.cos(math.radians(angle))) > 0.7 and swatch:
+        out += icon(x - 18, y, icon_name, 32, color) + circle(x + 18, y, 11, swatch, "#ffffff", 3)
     elif abs(math.cos(math.radians(angle))) > 0.7:
         w = 32 + 6 + text_width(value, S)
-        out += icon(x - w / 2 + 16, y, icon_name, 32, tint) + text(x - w / 2 + 38, y, value, S, fg, "start")
+        out += icon(x - w / 2 + 16, y, icon_name, 32, color) + text(x - w / 2 + 38, y, value, S, fg, "start")
     else:
-        out += icon(x, y - 17, icon_name, 32, tint)
+        out += icon(x, y - 17, icon_name, 32, color)
         out += circle(x, y + 18, 11, swatch, "#ffffff", 3) if swatch else text(x, y + 17, value, S, fg)
     if current:
         out += outline(a, b, RING_R, RING_W, T["text"], 5)
@@ -500,15 +506,15 @@ def remote_panel(shown=0):
 # ---------------------------------------------------------------- full-screen UI
 
 
-def slider(name, value, unit, level, hue, applied=True, before=None, ring=None, center=None):
+def slider(name, value, unit, level, hue, applied=True, before=None, ring=None, center=None, changed=True):
     """center: the colour of the middle, if it follows the value."""
     out = (ring or dial(level, hue, before)) + disc(center or center_color(hue)) + pointer(level)
-    return out + text(C, 84, name, S, T["text"]) + number(C, 170, value, unit, XL, T["text"], T["text"]) + buttons(applied)
+    return out + text(C, 84, name, S, T["text"]) + number(C, 170, value, unit, XL, T["text"], T["text"]) + buttons(applied, changed=changed)
 
 
-def brightness(name, percent, applied=True, before=None):
+def brightness(name, percent, applied=True, before=None, changed=True):
     share = CENTER_LOW + (CENTER_HIGH - CENTER_LOW) * percent / 100
-    return slider(name, str(percent), "%", percent / 100, LIGHT, applied, before, center=center_color(LIGHT, share))
+    return slider(name, str(percent), "%", percent / 100, LIGHT, applied, before, None, center_color(LIGHT, share), changed)
 
 
 def warm_cool(level):
@@ -527,7 +533,7 @@ def color_temperature(name, value, level):
     return slider(name, value, "K", level, LIGHT, ring=ring, center=tint(warm_cool(level), CENTER_HIGH))
 
 
-def color_screen(name, hue, applied=True):
+def color_screen(name, hue, applied=True, changed=True):
     """The middle is the chosen colour itself. Text on it is black or white, whichever is easier to read."""
     # All hues from 0 to 360, squeezed into the ring.
     shades = [hexa(colorsys.hls_to_rgb(h / 360, 0.55, 1)) for h in range(0, 361, 5)]
@@ -538,7 +544,7 @@ def color_screen(name, hue, applied=True):
     )
     here = colorsys.hls_to_rgb(hue / 360, 0.55, 1)
     ink = "#000000" if luminance(here) > 0.18 else "#ffffff"
-    return out + disc(hexa(here)) + pointer(hue / 360) + text(C, 84, name, S, ink) + buttons(applied, ink)
+    return out + disc(hexa(here)) + pointer(hue / 360) + text(C, 84, name, S, ink) + buttons(applied, ink, changed)
 
 
 # Select and the settings list share one screen, the wheel: the ring has one part per item, and the
@@ -592,11 +598,11 @@ OPTION_HUES = (200, 165, 95, 15, 280, 45, 330, 240)
 MODES = (("關閉", NONE),) + tuple(zip(("冷氣", "除濕", "送風", "暖氣"), OPTION_HUES))
 
 
-def select(options, at, applied=True, move=None):
+def select(options, at, applied=True, move=None, changed=True):
     def item(i, y):
         return text(C, y, fit(options[i][0], M, 250), M, T["text"])
 
-    return wheel(options, at, buttons(applied), item, not applied, move)
+    return wheel(options, at, buttons(applied, changed=changed), item, not applied and changed, move)
 
 
 def select_frame(ms):
@@ -629,11 +635,11 @@ def fields(y, parts, size, selected, hue):
     return out
 
 
-def picker(name, rows, level, hue):
+def picker(name, rows, level, hue, changed=True):
     out = dial(level, hue) + disc(center_color(hue)) + pointer(level) + text(C, 84 if len(rows) == 1 else 76, name, S, T["text"])
     for y, parts, size, selected in rows:
         out += fields(y, parts, size, selected, hue)
-    return out + buttons(False)
+    return out + buttons(False, changed=changed)
 
 
 def button_hold(name, icon_name, hue):
@@ -642,9 +648,11 @@ def button_hold(name, icon_name, hue):
     return out + text(C, 264, "轉動旋鈕觸發", S, T["muted"])
 
 
-def button_flash(name, icon_name, hue):
-    """One solid ring that runs outwards. This is the moment it reaches the edge."""
-    out = circle(C, C, 180, center_color(hue)) + arc(0, 360, ARC_R, ARC_W, active(hue))
+def button_flash(name, icon_name, hue, reach=1):
+    """One solid ring that runs outwards, behind the content. At reach 1 it is at the edge. It stays
+    dark until then, so that the name on it is readable."""
+    color = active(hue) if reach == 1 else track(hue)
+    out = circle(C, C, 180, center_color(hue)) + arc(0, 360, ARC_W + (ARC_R - ARC_W) * reach, ARC_W, color)
     return out + icon(C, 128, icon_name, 96, active(hue)) + text(C, 208, name, M, T["text"])
 
 
@@ -749,6 +757,186 @@ def empty():
     return out + text(C, 246, "knobremote.local", S, T["text"])
 
 
+# ---------------------------------------------------------------- one control at a time
+
+# Where a control can be in a panel: name, angle, width. The centre has no angle.
+AREAS = (("中心", None, None), ("上方，寬 100°", 0, 100), ("右側，寬 100°", 100, 100), ("上方，寬 60°", 0, 60), ("右側，寬 60°", 90, 60))
+TOP = AREAS[1]
+
+
+def placed(area, control):
+    """A panel with only this control. The rest is a plain dark grey. control: (segment options, centre)."""
+    options, middle = control
+    _, angle, width = area
+    free = tint(T["surface"], 0.5)
+    out = arc(151, 209, RING_R, RING_W, T["surface"]) + arc(211, 509, RING_R, RING_W, free)
+    if angle is None:
+        return out + back() + middle()
+    out += arc(angle - width / 2 - 1, angle + width / 2 + 1, RING_R, RING_W + 4, T["bg"])
+    return out + segment(angle, width, **options) + back() + circle(C, C, CENTER_R, free)
+
+
+def middle_text(color, name, value, icon_name, fg, accent=None, unit=None):
+    """The centre of a panel: icon, value, name."""
+    out = circle(C, C, CENTER_R, color) + icon(C, 126, icon_name, 60, accent or fg)
+    out += number(C, 186, value, unit, L, fg, fg) if unit else text(C, 188, value, M, fg)
+    return out + text(C, 234 if unit else 230, name, S, fg)
+
+
+def slider_control(percent):
+    def middle():
+        # Filled from the bottom up, with a short bright edge at both sides
+        y = C + CENTER_R - 2 * CENTER_R * percent / 100
+        out = circle(C, C, CENTER_R, inactive(LIGHT)) + band(y, C + CENTER_R, CENTER_R, level_fill(LIGHT))
+        half = math.sqrt(max(CENTER_R**2 - (y - C) ** 2, 0))
+        for side in (-1, 1):
+            out += rect(C + side * (half - 10), y + 2.5, 20, 5, active(LIGHT))
+        return out + middle_text("none", "亮度", str(percent), "brightness-6", T["text"], unit="%")
+
+    return dict(hue=LIGHT, icon_name="brightness-6", value=f"{percent}%", level=percent / 100), middle
+
+
+def switch_control(on):
+    options = dict(hue=LIGHT, icon_name="lightbulb-on" if on else "lightbulb-off", value="開啟" if on else "關閉", on=on)
+    return options, lambda: center_switch(LIGHT, on, "臥室燈", "lightbulb-on", "lightbulb-off")
+
+
+def button_control():
+    def middle():
+        return center(SCENE, False, icon(C, 152, "movie-open", 80, active(SCENE)) + text(C, 220, "電影模式", M, T["text"]))
+
+    return dict(hue=SCENE, icon_name="movie-open"), middle
+
+
+def plus_minus_control():
+    def middle():
+        out = icon(C, 152, "brightness-6", 80, active(LIGHT)) + text(C, 220, "亮度", M, T["text"])
+        return center(LIGHT, False, out + icon(C + 62, 122, "plus-minus-variant", 28, T["muted"]))
+
+    return dict(hue=LIGHT, icon_name="brightness-6", steps=True), middle
+
+
+MODE_ICONS = ("power", "snowflake", "water-percent", "fan", "fire")
+
+
+def select_control(at):
+    on = at > 0
+    fg = ON_ACTIVE if on else T["text"]
+    options = dict(hue=CLIMATE, icon_name=MODE_ICONS[at], value=MODES[at][0], on=on)
+    return options, lambda: middle_text(
+        fill(CLIMATE) if on else inactive(CLIMATE), "模式", MODES[at][0], MODE_ICONS[at], fg, fg if on else active(CLIMATE)
+    )
+
+
+def color_control(hue):
+    rgb = colorsys.hls_to_rgb(hue / 360, 0.55, 1)
+    ink = "#000000" if luminance(rgb) > 0.18 else "#ffffff"
+    return dict(hue=LIGHT, icon_name="palette", swatch=hexa(rgb)), lambda: (
+        circle(C, C, CENTER_R, hexa(rgb)) + icon(C, 152, "palette", 80, ink) + text(C, 220, "顏色", M, ink)
+    )
+
+
+def date_control(name, icon_name, value, second=None):
+    def middle():
+        if not second:
+            return middle_text(inactive(FAN), name, value, icon_name, T["text"], active(FAN))
+        out = circle(C, C, CENTER_R, inactive(FAN)) + icon(C, 116, icon_name, 48, active(FAN)) + text(C, 240, name, S, T["text"])
+        return out + text(C, 164, value, M, T["text"]) + text(C, 204, second, M, T["text"])
+
+    options = dict(hue=FAN, icon_name=icon_name, value=value)
+    if second:
+        options["lines"] = (value, second)
+    return options, middle
+
+
+def read_only_control(name, icon_name, value, short=None, unit=None, hue=SENSOR):
+    """Grey, because a tap only shows more. short: the value for the ring, where there is little room."""
+    options = dict(hue=NONE, icon_name=icon_name, value=short or value + (unit or ""), accent=active(hue))
+    return options, lambda: middle_text(T["surface"], name, value, icon_name, T["text"], active(hue), unit)
+
+
+def everywhere(control):
+    return [(area[0], placed(area, control)) for area in AREAS]
+
+
+def on_top(control):
+    return placed(TOP, control)
+
+
+def date_rows(day, selected):
+    return [(170, ["2026", "/", "12", "/", day], 44, selected)]
+
+
+def steps():
+    """The pictures of the documents about each control: file, title, and a caption for every screen."""
+    s40, s80 = slider_control(40), slider_control(80)
+    off, on = switch_control(False), switch_control(True)
+    scene, plus = button_control(), plus_minus_control()
+    cool, dry = select_control(1), select_control(2)
+    orange, blue = color_control(24), color_control(220)
+    day31, day28 = date_control("日期", "calendar", "12/31"), date_control("日期", "calendar", "12/28")
+    flash = ("電影模式", "movie-open", SCENE)
+    lamp = ("臥室燈", LIGHT, "lightbulb-on", "lightbulb-off")
+    light = lambda is_on: switch(lamp[0], is_on, *lamp[1:])
+    pm = lambda turned: plus_minus("亮度", "brightness-6", LIGHT, turned)
+    return {
+        "slider-panel": ("Slider 在 panel 的各個區域", everywhere(s80)),
+        "slider-steps": ("Slider，勾選 Immediately-Apply 的操作過程", [
+            ("操作前", on_top(s40)), ("打開", brightness("亮度", 40)), ("轉動，立即送出", brightness("亮度", 80)), ("關閉後", on_top(s80))]),
+        "slider-steps-apply": ("Slider，不勾選 Immediately-Apply 的操作過程", [
+            ("打開", brightness("亮度", 40, False, changed=False)), ("轉動，還沒送出", brightness("亮度", 80, False, 0.4)),
+            ("點中間：送出", on_top(s80)), ("點返回：不送出", on_top(s40))]),
+        "select-panel": ("Select 在 panel 的各個區域", everywhere(cool)),
+        "select-panel-off": ("Select 在 panel 的各個區域，選到「關閉」", everywhere(select_control(0))),
+        "select-steps": ("Select，勾選 Immediately-Apply 的操作過程", [
+            ("操作前", on_top(cool)), ("打開", select(MODES, 1)), ("轉一格，立即送出", select(MODES, 2)), ("關閉後", on_top(dry))]),
+        "select-steps-apply": ("Select，不勾選 Immediately-Apply 的操作過程", [
+            ("打開", select(MODES, 1, False, changed=False)), ("轉一格，還沒送出", select(MODES, 2, False)),
+            ("點中間：送出", on_top(dry)), ("點返回：不送出", on_top(cool))]),
+        "color-panel": ("Color 在 panel 的各個區域", everywhere(orange)),
+        "color-steps": ("Color，勾選 Immediately-Apply 的操作過程", [
+            ("操作前", on_top(orange)), ("打開", color_screen("顏色", 24)), ("轉動，立即送出", color_screen("顏色", 220)), ("關閉後", on_top(blue))]),
+        "color-steps-apply": ("Color，不勾選 Immediately-Apply 的操作過程", [
+            ("打開", color_screen("顏色", 24, False, False)), ("轉動，還沒送出", color_screen("顏色", 220, False)),
+            ("點中間：送出", on_top(blue)), ("點返回：不送出", on_top(orange))]),
+        "switch-panel": ("Switch 在 panel 的各個區域，開啟", everywhere(on)),
+        "switch-panel-off": ("Switch 在 panel 的各個區域，關閉", everywhere(off)),
+        "switch-steps": ("Switch，點一下的過程", [("操作前", on_top(off)), ("點一下，立即送出", light(True)), ("自動關閉後", on_top(on))]),
+        "switch-steps-hold": ("Switch，按住並轉旋鈕的過程", [
+            ("按住", light(False)), ("往右轉，還沒送出", light(True)), ("放開，送出並關閉", on_top(on))]),
+        "button-panel": ("Button 在 panel 的各個區域", everywhere(scene)),
+        "button-steps": ("Button，點一下的過程", [
+            ("點一下，立即送出", on_top(scene)), ("光圈開始擴散", button_flash(*flash, 0.45)), ("擴散中", button_flash(*flash, 0.75)),
+            ("到螢幕邊緣", button_flash(*flash)), ("自動關閉後", on_top(scene))]),
+        "button-steps-hold": ("Button，按住並轉旋鈕的過程", [
+            ("按住", button_hold(*flash)), ("轉一格，觸發", button_flash(*flash)), ("放開後", on_top(scene))]),
+        "plus-minus-panel": ("Plus / Minus Slider 在 panel 的各個區域", everywhere(plus)),
+        "plus-minus-steps": ("Plus / Minus Slider 的操作過程", [
+            ("打開", pm(0)), ("往右轉一格：增", pm(1)), ("往左轉一格：減", pm(-1)), ("關閉後", on_top(plus))]),
+        "date-panel": ("Date 在 panel 的各個區域", everywhere(day31)),
+        "time-panel": ("Time 在 panel 的各個區域", everywhere(date_control("時間", "clock-outline", "07:30"))),
+        "datetime-panel": ("Datetime 在 panel 的各個區域", everywhere(date_control("日期時間", "calendar-clock", "12/31", "07:45"))),
+        "date-steps": ("Date 的操作過程", [
+            ("打開，先選到月", picker("日期", date_rows("31", 2), 1, FAN, False)), ("選日", picker("日期", date_rows("31", 4), 1, FAN, False)),
+            ("轉動，還沒送出", picker("日期", date_rows("28", 4), 27 / 30, FAN)), ("點中間：送出", on_top(day28)), ("點返回：不送出", on_top(day31))]),
+        "sensor-panel": ("Sensor 在 panel 的各個區域", everywhere(read_only_control("濕度", "water-percent", "58", unit="%"))),
+        "sensor-states": ("Sensor 的全螢幕 UI", [
+            ("數值", reading("濕度", "water-percent", SENSOR, "58", "%")), ("文字", reading("洗衣機", "washing-machine", SENSOR, "脫水中"))]),
+        "binary-sensor-panel": ("Binary Sensor 在 panel 的各個區域", everywhere(read_only_control("窗戶", "window-closed-variant", "關閉"))),
+        "binary-sensor-states": ("Binary Sensor 的全螢幕 UI", [
+            ("關", reading("窗戶", "window-closed-variant", SENSOR, "關閉")), ("開", reading("窗戶", "window-open-variant", SENSOR, "開啟"))]),
+        "event-panel": ("Event 在 panel 的各個區域", everywhere(read_only_control("床頭按鍵", "gesture-tap-button", "按一下", "3 分"))),
+        "event-states": ("Event 的全螢幕 UI", [
+            ("剛發生", reading("床頭按鍵", "gesture-tap-button", SENSOR, "按一下", sub="剛剛")),
+            ("過了一段時間", reading("床頭按鍵", "gesture-tap-button", SENSOR, "按兩下", sub="3 分鐘前"))]),
+        "device-tracker-panel": ("Device tracker 在 panel 的各個區域", everywhere(read_only_control("手機", "home-account", "在家"))),
+        "device-tracker-states": ("Device tracker 的全螢幕 UI", [
+            ("在家", reading("手機", "home-account", SENSOR, "在家")), ("不在家", reading("手機", "map-marker", SENSOR, "外出"))]),
+        "weather-panel": ("Weather 在 panel 的各個區域", everywhere(
+            read_only_control("多雲", "weather-partly-cloudy", "28", unit="°", hue=LIGHT))),
+    }
+
+
 # ---------------------------------------------------------------- files
 
 SCREENS = {
@@ -819,9 +1007,13 @@ LIGHT_THEME = [
 ]
 
 
-def write(path, title, *screens):
+CAPTION = "#7d8590"  # readable on the light and on the dark page of GitHub
+
+
+def write(path, title, *screens, captions=()):
+    height = 376 + (48 if captions else 0)
     svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 {len(screens) * 392 - 16} 376" role="img" aria-label={quoteattr(title)}>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 {len(screens) * 392 - 16} {height}" role="img" aria-label={quoteattr(title)}>\n'
         f"<title>{title}</title>\n"
         '<clipPath id="screen"><circle cx="180" cy="180" r="180"/></clipPath>\n'
     )
@@ -831,6 +1023,8 @@ def write(path, title, *screens):
             '<circle cx="180" cy="180" r="184" fill="#0b0c0e" stroke="#6b737d" stroke-width="2"/>\n'
             f'<g clip-path="url(#screen)">\n{circle(C, C, 180, T["bg"])}\n{body}\n</g>\n</g>\n'
         )
+        if captions:
+            svg += text(C + i * 392, 392, captions[i], 28, CAPTION) + "\n"
     file = OUT / f"{path}.svg"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text((svg + "</svg>\n").replace("><", ">\n<"), encoding="utf-8")
@@ -847,6 +1041,8 @@ if __name__ == "__main__":
         write(path, title, draw())
     for path, (title, times, draw) in FRAMES.items():
         write(path, title, *map(draw, times))
+    for path, (title, screens) in steps().items():
+        write("control/" + path, title, *(body for _, body in screens), captions=[caption for caption, _ in screens])
     T = THEMES["light"]
     for path in LIGHT_THEME:
         title, draw = SCREENS[path]

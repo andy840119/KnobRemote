@@ -62,6 +62,22 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 - Knob UX 用白色粗框標示目前的 control。
 - 有多個 panel 時，back button 裡的圓點表示目前是第幾個。
 
+## 每種 control 的文件
+
+每份文件都有放在 panel 不同位置的樣式、操作方式和全螢幕 UI 的過程。有 Immediately-Apply 的元件，也會比較勾選和不勾選的差別。
+
+| 可操作 | 唯讀 |
+| --- | --- |
+| [Slider](control/slider.md) | [Sensor](control/sensor.md) |
+| [Select、Text-select](control/select.md) | [Binary Sensor](control/binary-sensor.md) |
+| [Color](control/color.md) | [Event](control/event.md) |
+| [Switch](control/switch.md) | [Device tracker](control/device-tracker.md) |
+| [Button](control/button.md) | [Weather](control/weather.md) |
+| [Plus / Minus Slider](control/plus-minus.md) | |
+| [Date、Time、Datetime](control/date-time.md) | |
+
+下面是全部的全螢幕 UI。
+
 ## 全螢幕 UI：Slider、Plus / Minus Slider、Switch、Button
 
 <table>
