@@ -15,11 +15,5 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
 
-external_components:
-  - source:
-      type: local
-      path: ../components
-    components: [knob_remote, es8389]
-
 packages:
   board: !include ../knobs/JC3636F318/config.yaml

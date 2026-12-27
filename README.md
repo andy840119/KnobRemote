@@ -38,14 +38,11 @@ Pages, controls and colours are set up in the browser. This is a sketch of the p
 ## Usage (planned)
 
 You load KnobRemote directly from GitHub in your ESPHome configuration. A preset in
-[`knobs/`](knobs/README.md) describes your hardware, so you only pass what you want to change.
+[`knobs/`](knobs/README.md) describes your hardware and loads the components, so you only pass what you want to change.
 
 ```yaml
 esp32:                            # ESPHome built-in: the chip of your knob
   variant: esp32s31
-
-external_components:              # ESPHome built-in: load this component from GitHub
-  - source: github://andy840119/KnobRemote
 
 packages:                         # ESPHome built-in: include YAML files from outside this file.
   remote:                         # This name is free to choose.

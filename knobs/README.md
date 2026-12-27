@@ -31,12 +31,18 @@ at the top of the file.
 | `enable_sound` | Use the speaker. The web page can then turn sound on or off |
 | `enable_vibration` | Use the vibration motor. The web page can then turn vibration on or off |
 | `enable_battery` | Use the battery. The web page can then set the sleep and wake behaviour |
-| `steps_per_turn` | How many steps the knob has in one full turn |
-| `pulses_per_step` | How many pulses the knob sends per step |
+
+What belongs to the board, such as its pins and the number of knob steps in one turn, is not a variable. To try
+another value, [override it](../README.md#override-something-that-is-not-a-variable):
+
+```yaml
+knob_remote:
+  steps_per_turn: 29
+```
 
 ## Adding a knob
 
 1. Create a folder named after the model printed on the board, for example `JC3636F318/`.
 2. Add a `README.md` with the chips and pins, and a `config.yaml` that lists its variables and their
-   defaults at the top.
+   defaults at the top. It loads the components from `../../components`, like the other presets.
 3. Add a row to the table above, and an example in [`examples/`](../examples/).

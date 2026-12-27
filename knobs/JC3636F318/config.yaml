@@ -7,18 +7,19 @@
 #   enable_sound       Use the speaker                (default: true)
 #   enable_vibration   Use the vibration motor        (default: true)
 #   enable_battery     Use the battery                (default: false, not used yet)
-#   steps_per_turn     Knob steps in one full turn    (default: 30)
-#   pulses_per_step    Knob pulses per step           (default: 1)
 
 defaults:
   enable_sound: true
   enable_vibration: true
   enable_battery: false
-  steps_per_turn: 30
-  pulses_per_step: 1
 
 packages:
   ui: !include ../common/ui.yaml  # LVGL and fonts
+
+external_components:
+  - source:
+      type: local
+      path: ../../components      # The components of this repository, always in the same version as this file
 
 esphome:
   min_version: 2026.12.0
@@ -158,8 +159,7 @@ knob_remote:                      # This component
   complete_pictures:
     te_pin: GPIO19                # From the JC3636F118, not confirmed on this board. The log tells if it works
     from_bottom: true             # Because of mirror_y
-  steps_per_turn: ${steps_per_turn}  # So that the pointer turns as far as the knob
-  pulses_per_step: ${pulses_per_step}
+  steps_per_turn: 30              # So that the pointer turns as far as the knob
   test_pins: [GPIO2, GPIO3]       # The two lines of the knob, for the test page
   motor:                          # DRV2605. Kind, calibration and effects: on the web page
     i2c_id: i2c_touch
