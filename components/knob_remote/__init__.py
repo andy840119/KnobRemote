@@ -91,7 +91,7 @@ CONFIG_SCHEMA = cv.All(
             ),
             cv.Optional(CONF_VIBRATION, default=False): cv.boolean,
             cv.Optional(CONF_PULSES_PER_STEP, default=1): cv.int_range(min=1, max=16),
-            cv.Optional(CONF_STEPS_PER_TURN, default=24): cv.int_range(min=1, max=360),
+            cv.Optional(CONF_STEPS_PER_TURN, default=30): cv.int_range(min=1, max=360),
             # The two lines of the knob, to show what they really do.
             # Plain numbers, because these pins belong to the knob sensor and are only watched here.
             cv.Optional(CONF_TEST_PINS): cv.All(cv.only_on_esp32, [_gpio_number], cv.Length(min=2, max=2)),

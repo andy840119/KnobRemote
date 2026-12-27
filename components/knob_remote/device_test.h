@@ -80,7 +80,7 @@ class DeviceTest {
   std::atomic<bool> asked_{false};
   uint32_t asked_at_{0};
   uint32_t next_id_{1};
-  int steps_per_turn_{24};
+  int steps_per_turn_{30};
   int position_{0}, steps_right_{0}, steps_left_{0};
   Touch touch_;
   Line lines_[LINES];

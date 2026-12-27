@@ -37,7 +37,7 @@ another value, [override it](../README.md#override-something-that-is-not-a-varia
 
 ```yaml
 knob_remote:
-  steps_per_turn: 29
+  steps_per_turn: 30
 ```
 
 ## Adding a knob
