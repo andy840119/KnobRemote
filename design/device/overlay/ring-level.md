@@ -30,8 +30,8 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Slider](../control/slider.md) | [Slider，勾選 Immediately-Apply](../control/slider.svg)、[Slider，亮度低的時候](../control/slider-low.svg)、[Slider，不勾選 Immediately-Apply](../control/slider-apply.svg)、[Slider，目標溫度](../control/slider-temperature.svg) |
-| [設定與小工具](../README.md#設定與小工具) | [螢幕亮度](../settings/brightness.svg)、[倒數計時，設定時間](../settings/countdown-set.svg) |
+| [Slider](../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../control/slider/full-screen.svg)、[Slider，亮度低的時候](../control/slider/low.svg)、[Slider，不勾選 Immediately-Apply](../control/slider/apply.svg)、[Slider，目標溫度](../control/slider/temperature.svg) |
+| [設定與小工具](../settings/README.md) | [螢幕亮度](../settings/brightness.svg)、[倒數計時，設定時間](../settings/countdown-set.svg) |
 
 <!-- end -->
 

@@ -2,7 +2,7 @@
 
 調整日期、時間，或兩者。每個數字分開調整。
 
-規則以 [spec/device/controls.md](../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../spec/model/control.md)。
+規則以 [spec/device/controls.md](../../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../../spec/model/control.md)。
 
 ## 放在 panel 的樣式
 
@@ -25,7 +25,7 @@
 | 送出 | 點中間數字以外的地方 | 短碰任意位置 |
 | 不送出 | 點「返回」或上滑 | 上滑 |
 
-快速操作時不放開手指，見 [Date、Time、Datetime](../../../spec/device/controls.md#datetimedatetime)。
+快速操作時不放開手指，見 [Date、Time、Datetime](../../../../spec/device/controls.md#datetimedatetime)。
 
 ## 全螢幕 UI
 
@@ -51,13 +51,13 @@
 
 ## 使用的共用樣式
 
-<!-- patterns-of control/date-time.md -->
+<!-- patterns-of control/date-time/ -->
 
 | 位置 | 共用樣式 |
 | --- | --- |
-| 外圈 | [刻度](../overlay/ring-ticks.md) `ring-ticks` |
-| 下方 | [返回和打勾](../overlay/bottom.md#bottom-apply) `bottom-apply` |
+| 外圈 | [刻度](../../overlay/ring-ticks.md) `ring-ticks` |
+| 下方 | [返回和打勾](../../overlay/bottom.md#bottom-apply) `bottom-apply` |
 
 <!-- end -->
 
-[回到所有畫面](../README.md)
+[回到裝置畫面設計](../../README.md)

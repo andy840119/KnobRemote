@@ -61,7 +61,7 @@
 
 Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋鈕會改變它。
 
-![箭頭亮、箭頭暗、往右轉一格、往左轉一格](../../design/device/control/date-arrows.svg)
+![箭頭亮、箭頭暗、往右轉一格、往左轉一格](../../design/device/control/date-time/date-arrows.svg)
 
 - **沒有轉動時：** 兩個箭頭一起閃爍，亮 0.5 秒、暗 0.5 秒。
 - **轉動時：** 往右轉，上面的箭頭變白；往左轉，下面的變白。另一個先隱藏。停止旋轉 0.5 秒後恢復閃爍。
@@ -86,7 +86,7 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 
 在 Select、Text-select 或[設定與小工具](settings.md)轉旋鈕換到另一個選項時播放。
 
-![切換選項的五個瞬間：0、30、60、120、300 ms](../../design/device/control/select-frames.svg)
+![切換選項的五個瞬間：0、30、60、120、300 ms](../../design/device/control/select/frames.svg)
 
 | 部分 | 移動方式 | 時間 |
 | --- | --- | --- |

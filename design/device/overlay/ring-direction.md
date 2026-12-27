@@ -28,7 +28,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Plus / Minus Slider](../control/plus-minus.md) | [Plus / Minus Slider，還沒轉動](../control/plus-minus.svg)、[Plus / Minus Slider，往右轉一格](../control/plus-minus-increase.svg) |
+| [Plus / Minus Slider](../control/plus-minus/README.md) | [Plus / Minus Slider，還沒轉動](../control/plus-minus/full-screen.svg)、[Plus / Minus Slider，往右轉一格](../control/plus-minus/increase.svg) |
 
 <!-- end -->
 

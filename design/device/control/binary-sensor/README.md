@@ -2,11 +2,11 @@
 
 顯示兩種狀態，例如窗戶是開還是關。
 
-規則以 [spec/device/controls.md](../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../spec/model/control.md)。
+規則以 [spec/device/controls.md](../../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../../spec/model/control.md)。
 
 ## 放在 panel 的樣式
 
-<img src="binary-sensor-panel.svg" width="100%" alt="Binary Sensor 在 panel 的五種位置">
+<img src="panel.svg" width="100%" alt="Binary Sensor 在 panel 的五種位置">
 
 - 唯讀元件用灰底，和可以操作的 control 分開。
 - 預設顯示狀態。
@@ -23,7 +23,7 @@
 
 ## 全螢幕 UI
 
-<img src="binary-sensor-states.svg" width="100%" alt="Binary Sensor：關、開">
+<img src="states.svg" width="100%" alt="Binary Sensor：關、開">
 
 上排是圖示和名稱，下面是狀態。HA 只傳來 `on` 和 `off`，「開啟」「關閉」這類文字由裝置翻譯。圖示和文字都會改變，不只靠顏色分辨。
 
@@ -31,4 +31,4 @@
 
 只能看，沒有這個選項。
 
-[回到所有畫面](../README.md)
+[回到裝置畫面設計](../../README.md)

@@ -2,13 +2,13 @@
 
 從幾個選項裡選一個。Select 的選項來自 HA，Text-select 的選項是在後台預先輸入的文字。兩者的畫面和操作相同。
 
-規則以 [spec/device/controls.md](../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../spec/model/control.md)。
+規則以 [spec/device/controls.md](../../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../../spec/model/control.md)。
 
 ## 放在 panel 的樣式
 
-<img src="select-panel.svg" width="100%" alt="Select 在 panel 的五種位置，選到冷氣">
+<img src="panel.svg" width="100%" alt="Select 在 panel 的五種位置，選到冷氣">
 
-<img src="select-panel-off.svg" width="100%" alt="Select 在 panel 的五種位置，選到關閉">
+<img src="panel-off.svg" width="100%" alt="Select 在 panel 的五種位置，選到關閉">
 
 - 預設顯示目前的選項。
 - 選到「關閉」時用暗色，選到其他選項時整塊填滿。沒有「關閉」這種選項的 Select，例如風速，一律用暗色。
@@ -26,14 +26,14 @@
 
 ## 全螢幕 UI：勾選 Immediately-Apply
 
-<img src="select-steps.svg" width="100%" alt="Select，勾選 Immediately-Apply：操作前、打開、轉動時立即送出、關閉後">
+<img src="steps.svg" width="100%" alt="Select，勾選 Immediately-Apply：操作前、打開、轉動時立即送出、關閉後">
 
 - **轉動時：** 立即送出，家電跟著改變。
 - **關閉：** 點任意位置都等於點 OK。快速操作放開後關閉，直接轉旋鈕則在停止 2 秒後關閉。
 
 ## 全螢幕 UI：不勾選 Immediately-Apply
 
-<img src="select-steps-apply.svg" width="100%" alt="Select，不勾選 Immediately-Apply：打開、轉動後出現打勾、點中間送出、點返回不送出">
+<img src="steps-apply.svg" width="100%" alt="Select，不勾選 Immediately-Apply：打開、轉動後出現打勾、點中間送出、點返回不送出">
 
 - **剛打開：** 底部是「返回」。數值還沒改變，所以沒有打勾。
 - **轉動後：** 右下角出現打勾，家電還沒改變。
@@ -53,8 +53,8 @@
 ## 第一個和最後一個選項
 
 <table><tr>
-<td align="center" width="50%"><img src="select-first.svg" width="240" alt="第一個選項"><br>第一個：上面是背景色</td>
-<td align="center" width="50%"><img src="select-last.svg" width="240" alt="最後一個選項"><br>最後一個：下面是背景色</td>
+<td align="center" width="50%"><img src="first.svg" width="240" alt="第一個選項"><br>第一個：上面是背景色</td>
+<td align="center" width="50%"><img src="last.svg" width="240" alt="最後一個選項"><br>最後一個：下面是背景色</td>
 </tr></table>
 
 到底之後繼續轉，不會繞回另一端，目前的刻度變紅一下。
@@ -63,23 +63,23 @@
 
 右側最多顯示 10 條刻度。目前的選項到倒數第三條時，整排刻度才跟著移動，超出的直接滑到螢幕外：
 
-<img src="select-many-frames.svg" width="100%" alt="選項超過 10 個時，刻度跟著移動的五個瞬間">
+<img src="many-frames.svg" width="100%" alt="選項超過 10 個時，刻度跟著移動的五個瞬間">
 
 ## 切換選項的動畫
 
-<img src="select-frames.svg" width="100%" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
+<img src="frames.svg" width="100%" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
 
-時間和移動方式見 [animation.md](../../../spec/device/animation.md#切換選項)，顏色的規則見 [Select 的顏色](../../../spec/device/controls.md#select-的顏色)。
+時間和移動方式見 [animation.md](../../../../spec/device/animation.md#切換選項)，顏色的規則見 [Select 的顏色](../../../../spec/device/controls.md#select-的顏色)。
 
 ## 使用的共用樣式
 
-<!-- patterns-of control/select.md -->
+<!-- patterns-of control/select/ -->
 
 | 位置 | 共用樣式 |
 | --- | --- |
-| 外圈 | [選項](../overlay/ring-options.md) `ring-options` |
-| 下方 | [OK](../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../overlay/bottom.md#bottom-apply) `bottom-apply` |
+| 外圈 | [選項](../../overlay/ring-options.md) `ring-options` |
+| 下方 | [OK](../../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../../overlay/bottom.md#bottom-apply) `bottom-apply` |
 
 <!-- end -->
 
-[回到所有畫面](../README.md)
+[回到裝置畫面設計](../../README.md)

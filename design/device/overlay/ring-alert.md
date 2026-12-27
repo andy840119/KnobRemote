@@ -29,7 +29,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [設定與小工具](../README.md#設定與小工具) | [倒數計時，時間到](../settings/countdown-alert.svg) |
+| [設定與小工具](../settings/README.md) | [倒數計時，時間到](../settings/countdown-alert.svg) |
 
 <!-- end -->
 

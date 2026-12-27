@@ -12,6 +12,7 @@ Only shapes that LVGL can draw are used: arcs, circles, rounded rectangles, labe
 import argparse
 import colorsys
 import math
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -1153,71 +1154,71 @@ def steps():
     light = lambda is_on: switch(lamp[0], is_on, *lamp[1:])
     pm = lambda turned: plus_minus("亮度", "brightness-6", LIGHT, turned)
     return {
-        "slider-panel": ("Slider 在 panel 的各個區域", everywhere(s80)),
-        "slider-steps": ("Slider，勾選 Immediately-Apply 的操作過程", [
+        "control/slider/panel": ("Slider 在 panel 的各個區域", everywhere(s80)),
+        "control/slider/steps": ("Slider，勾選 Immediately-Apply 的操作過程", [
             ("操作前", on_top(s40)), ("打開", brightness("亮度", 40)), ("轉動，立即送出", brightness("亮度", 80)), ("關閉後", on_top(s80))]),
-        "slider-steps-apply": ("Slider，不勾選 Immediately-Apply 的操作過程", [
+        "control/slider/steps-apply": ("Slider，不勾選 Immediately-Apply 的操作過程", [
             ("打開", brightness("亮度", 40, False, changed=False)), ("轉動，還沒送出", brightness("亮度", 80, False, 0.4)),
             ("點中間：送出", on_top(s80)), ("點返回：不送出", on_top(s40))]),
-        "select-panel": ("Select 在 panel 的各個區域", everywhere(cool)),
-        "select-panel-off": ("Select 在 panel 的各個區域，選到「關閉」", everywhere(select_control(0))),
-        "select-steps": ("Select，勾選 Immediately-Apply 的操作過程", [
+        "control/select/panel": ("Select 在 panel 的各個區域", everywhere(cool)),
+        "control/select/panel-off": ("Select 在 panel 的各個區域，選到「關閉」", everywhere(select_control(0))),
+        "control/select/steps": ("Select，勾選 Immediately-Apply 的操作過程", [
             ("操作前", on_top(cool)), ("打開", select(MODES, 1)), ("轉一格，立即送出", select(MODES, 2)), ("關閉後", on_top(dry))]),
-        "select-steps-apply": ("Select，不勾選 Immediately-Apply 的操作過程", [
+        "control/select/steps-apply": ("Select，不勾選 Immediately-Apply 的操作過程", [
             ("打開", select(MODES, 1, False, changed=False)), ("轉一格，還沒送出", select(MODES, 2, False)),
             ("點中間：送出", on_top(dry)), ("點返回：不送出", on_top(cool))]),
-        "color-panel": ("Color 在 panel 的各個區域", everywhere(orange)),
-        "color-steps": ("Color，勾選 Immediately-Apply 的操作過程", [
+        "control/color/panel": ("Color 在 panel 的各個區域", everywhere(orange)),
+        "control/color/steps": ("Color，勾選 Immediately-Apply 的操作過程", [
             ("操作前", on_top(orange)), ("打開", color_screen("顏色", 24)), ("轉動，立即送出", color_screen("顏色", 220)), ("關閉後", on_top(blue))]),
-        "color-steps-apply": ("Color，不勾選 Immediately-Apply 的操作過程", [
+        "control/color/steps-apply": ("Color，不勾選 Immediately-Apply 的操作過程", [
             ("打開", color_screen("顏色", 24, False, False)), ("轉動，還沒送出", color_screen("顏色", 220, False)),
             ("點中間：送出", on_top(blue)), ("點返回：不送出", on_top(orange))]),
-        "switch-panel": ("Switch 在 panel 的各個區域，開啟", everywhere(on)),
-        "switch-panel-off": ("Switch 在 panel 的各個區域，關閉", everywhere(off)),
-        "switch-steps": ("Switch，點一下的過程", [("操作前", on_top(off)), ("點一下，立即送出", light(True)), ("自動關閉後", on_top(on))]),
-        "switch-steps-hold": ("Switch，按住並轉旋鈕的過程", [
+        "control/switch/panel": ("Switch 在 panel 的各個區域，開啟", everywhere(on)),
+        "control/switch/panel-off": ("Switch 在 panel 的各個區域，關閉", everywhere(off)),
+        "control/switch/steps": ("Switch，點一下的過程", [("操作前", on_top(off)), ("點一下，立即送出", light(True)), ("自動關閉後", on_top(on))]),
+        "control/switch/steps-hold": ("Switch，按住並轉旋鈕的過程", [
             ("按住", light(False)), ("往右轉，還沒送出", light(True)), ("放開，送出並關閉", on_top(on))]),
-        "button-panel": ("Button 在 panel 的各個區域", everywhere(scene)),
-        "button-steps": ("Button，點一下的過程", [
+        "control/button/panel": ("Button 在 panel 的各個區域", everywhere(scene)),
+        "control/button/steps": ("Button，點一下的過程", [
             ("點一下，立即送出", on_top(scene)), ("光圈開始擴散", button_flash(*flash, 0.45)), ("擴散中", button_flash(*flash, 0.75)),
             ("到螢幕邊緣", button_flash(*flash)), ("自動關閉後", on_top(scene))]),
-        "button-steps-hold": ("Button，按住並轉旋鈕的過程", [
+        "control/button/steps-hold": ("Button，按住並轉旋鈕的過程", [
             ("按住", button_hold(*flash)), ("轉一格，觸發", button_flash(*flash)), ("放開後", on_top(scene))]),
-        "plus-minus-panel": ("Plus / Minus Slider 在 panel 的各個區域", everywhere(plus)),
-        "plus-minus-steps": ("Plus / Minus Slider 的操作過程", [
+        "control/plus-minus/panel": ("Plus / Minus Slider 在 panel 的各個區域", everywhere(plus)),
+        "control/plus-minus/steps": ("Plus / Minus Slider 的操作過程", [
             ("打開", pm(0)), ("往右轉一格：增", pm(1)), ("往左轉一格：減", pm(-1)), ("關閉後", on_top(plus))]),
-        "date-panel": ("Date 在 panel 的各個區域", everywhere(day31)),
-        "time-panel": ("Time 在 panel 的各個區域", everywhere(date_control("clock-outline", "07:30"))),
-        "datetime-panel": ("Datetime 在 panel 的各個區域", everywhere(date_control("calendar-clock", "12/31", "07:45"))),
-        "date-steps": ("Date 的操作過程", [
+        "control/date-time/date-panel": ("Date 在 panel 的各個區域", everywhere(day31)),
+        "control/date-time/time-panel": ("Time 在 panel 的各個區域", everywhere(date_control("clock-outline", "07:30"))),
+        "control/date-time/datetime-panel": ("Datetime 在 panel 的各個區域", everywhere(date_control("calendar-clock", "12/31", "07:45"))),
+        "control/date-time/date-steps": ("Date 的操作過程", [
             ("打開，先選到月", date(changed=False)), ("選日", date(selected=4, changed=False)),
             ("轉動，還沒送出", date(day="28", selected=4)), ("點中間：送出", on_top(day28)), ("點返回：不送出", on_top(day31))]),
-        "date-arrows": ("選到的數字上下的箭頭", [
+        "control/date-time/date-arrows": ("選到的數字上下的箭頭", [
             ("箭頭亮", date("10", changed=False)), ("箭頭暗，輪流閃爍", date("10", changed=False, arrows=NO_ARROWS)),
             ("往右轉一格", date("11", arrows=UP_ARROW)), ("往左轉一格", date("09", arrows=DOWN_ARROW))]),
-        "sensor-panel": ("Sensor 在 panel 的各個區域", everywhere(read_only_control("water-percent", "58", unit="%"))),
-        "sensor-states": ("Sensor 的全螢幕 UI", [
+        "control/sensor/panel": ("Sensor 在 panel 的各個區域", everywhere(read_only_control("water-percent", "58", unit="%"))),
+        "control/sensor/states": ("Sensor 的全螢幕 UI", [
             ("數值", reading("濕度", "water-percent", SENSOR, "58", "%")), ("文字", reading("洗衣機", "washing-machine", SENSOR, "脫水中"))]),
-        "binary-sensor-panel": ("Binary Sensor 在 panel 的各個區域", everywhere(read_only_control("window-closed-variant", "關閉"))),
-        "binary-sensor-states": ("Binary Sensor 的全螢幕 UI", [
+        "control/binary-sensor/panel": ("Binary Sensor 在 panel 的各個區域", everywhere(read_only_control("window-closed-variant", "關閉"))),
+        "control/binary-sensor/states": ("Binary Sensor 的全螢幕 UI", [
             ("關", reading("窗戶", "window-closed-variant", SENSOR, "關閉")), ("開", reading("窗戶", "window-open-variant", SENSOR, "開啟"))]),
-        "event-panel": ("Event 在 panel 的各個區域", everywhere(read_only_control("gesture-tap-button", "按一下", "3 分"))),
-        "event-states": ("Event 的全螢幕 UI", [
+        "control/event/panel": ("Event 在 panel 的各個區域", everywhere(read_only_control("gesture-tap-button", "按一下", "3 分"))),
+        "control/event/states": ("Event 的全螢幕 UI", [
             ("剛發生", reading("剛剛", "gesture-tap-button", SENSOR, "按一下")),
             ("過了一段時間", reading("3 分鐘前", "gesture-tap-button", SENSOR, "按兩下"))]),
-        "device-tracker-panel": ("Device tracker 在 panel 的各個區域", everywhere(read_only_control("home-account", "在家"))),
-        "device-tracker-states": ("Device tracker 的全螢幕 UI", [
+        "control/device-tracker/panel": ("Device tracker 在 panel 的各個區域", everywhere(read_only_control("home-account", "在家"))),
+        "control/device-tracker/states": ("Device tracker 的全螢幕 UI", [
             ("在家", reading("手機", "home-account", SENSOR, "在家")), ("不在家", reading("手機", "map-marker", SENSOR, "外出"))]),
-        "weather-panel": ("Weather 在 panel 的各個區域", everywhere(
+        "control/weather/panel": ("Weather 在 panel 的各個區域", everywhere(
             read_only_control("weather-partly-cloudy", "28", unit="°", hue=CLIMATE))),
-        "weather-days": ("Weather 的全螢幕 UI，轉旋鈕換天", [("今天", weather(0)), *((f"第 {i + 1} 天", weather(i)) for i in range(1, 5))]),
-        "weather-colors": ("Weather 的背景顏色", [
+        "control/weather/days": ("Weather 的全螢幕 UI，轉旋鈕換天", [("今天", weather(0)), *((f"第 {i + 1} 天", weather(i)) for i in range(1, 5))]),
+        "control/weather/colors": ("Weather 的背景顏色", [
             (label, weather_color(key)) for label, key in (
                 ("晴", "sunny"), ("多雲", "partlycloudy"), ("陰、霧", "cloudy"), ("雨、大雨", "rainy"), ("閃電、雷雨", "lightning"))]),
-        "weather-colors-2": ("Weather 的背景顏色，其餘的天氣", [
+        "control/weather/colors-2": ("Weather 的背景顏色，其餘的天氣", [
             (label, weather_color(key)) for label, key in (
                 ("雪、冰雹", "snowy"), ("強風", "windy"), ("晴朗的夜晚", "clear-night"), ("劇烈天氣", "exceptional"))]),
-        "name-or-state": ("Panel 上的 control 顯示名稱或狀態", [
+        "panel/name-or-state": ("Panel 上的 control 顯示名稱或狀態", [
             ("預設", lights_panel()), ("全部顯示狀態", labelled_panel(False)), ("全部顯示名稱", labelled_panel(True))]),
     }
 
@@ -1299,21 +1300,20 @@ def flashing():
     return out
 
 
-# Which document describes a screen. The first match counts.
+# The folders of the screens. The README of a folder describes its screens.
 OWNERS = (
-    ("control/select", "Select、Text-select", "control/select.md"),
-    ("control/slider", "Slider", "control/slider.md"),
-    ("control/color", "Color", "control/color.md"),
-    ("control/switch", "Switch", "control/switch.md"),
-    ("control/button", "Button", "control/button.md"),
-    ("control/plus-minus", "Plus / Minus Slider", "control/plus-minus.md"),
-    ("control/date", "Date、Time、Datetime", "control/date-time.md"),
-    ("control/weather", "Weather", "control/weather.md"),
-    ("control/time", "Date、Time、Datetime", "control/date-time.md"),
-    ("home/", "Home", "README.md#home"),
-    ("panel/", "Panel", "README.md#panel"),
-    ("settings/", "設定與小工具", "README.md#設定與小工具"),
-    ("system/", "斷線與啟動", "README.md#斷線與啟動"),
+    ("control/slider/", "Slider"),
+    ("control/select/", "Select、Text-select"),
+    ("control/color/", "Color"),
+    ("control/switch/", "Switch"),
+    ("control/button/", "Button"),
+    ("control/plus-minus/", "Plus / Minus Slider"),
+    ("control/date-time/", "Date、Time、Datetime"),
+    ("control/weather/", "Weather"),
+    ("home/", "Home"),
+    ("panel/", "Panel"),
+    ("settings/", "設定與小工具"),
+    ("system/", "斷線與啟動"),
 )
 PATTERN_NAMES = {
     "ring-level": "量", "ring-spectrum": "光譜", "ring-ticks": "刻度", "ring-options": "選項", "ring-direction": "方向",
@@ -1323,25 +1323,24 @@ PATTERN_NAMES = {
 }
 
 
-def used_by(name):
+def used_by(name, link):
     """The screens that use a pattern, by document."""
-    found = {}
-    for path, patterns in USES.items():
-        owner = next((o for o in OWNERS if path.startswith(o[0])), None)
-        if name in patterns and owner:
-            found.setdefault(owner[1:], []).append(f"[{SCREENS[path][0]}](../{path}.svg)")
-    return "| 使用者 | 畫面 |\n| --- | --- |\n" + "\n".join(
-        f"| [{title}](../{link}) | {'、'.join(screens)} |" for (title, link), screens in found.items()
-    )
+    rows = []
+    for folder, title in OWNERS:
+        screens = [path for path, patterns in USES.items() if path.startswith(folder) and name in patterns]
+        if screens:
+            links = "、".join(f"[{SCREENS[path][0]}]({link(path + '.svg')})" for path in screens)
+            rows.append(f"| [{title}]({link(folder + 'README.md')}) | {links} |")
+    return "| 使用者 | 畫面 |\n| --- | --- |\n" + "\n".join(rows)
 
 
-def patterns_of(document):
-    """The patterns that the screens of one document use."""
-    names = {n for path, names in USES.items() for o in OWNERS if path.startswith(o[0]) and o[2] == document for n in names}
+def patterns_of(folder, link):
+    """The patterns that the screens of one folder use."""
+    names = {name for path, patterns in USES.items() if path.startswith(folder) for name in patterns}
     rows = []
     for title, kind in (("外圈", "ring-"), ("下方", "bottom-")):
         links = [
-            f"[{label}](../overlay/{name if kind == 'ring-' else 'bottom'}.md{'' if kind == 'ring-' else '#' + name}) `{name}`"
+            f"[{label}]({link(f'overlay/{name}.md' if kind == 'ring-' else f'overlay/bottom.md#{name}')}) `{name}`"
             for name, label in PATTERN_NAMES.items() if name in names and name.startswith(kind)
         ]
         rows.append(f"| {title} | {'、'.join(links) or '沒有'} |")
@@ -1349,12 +1348,16 @@ def patterns_of(document):
 
 
 def fill_documents():
-    """Writes the lists between <!-- used-by NAME --> or <!-- patterns-of FILE --> and <!-- end -->."""
-    for file in OUT.glob("*/*.md"):
+    """Writes the lists between <!-- used-by NAME --> or <!-- patterns-of FOLDER --> and <!-- end -->."""
+    for file in OUT.glob("**/*.md"):
         old = file.read_text(encoding="utf-8")
+
+        def link(target):
+            return Path(os.path.relpath(OUT / target, file.parent)).as_posix()
+
         new = re.sub(
             r"(<!-- (used-by|patterns-of) (\S+) -->\n).*?(<!-- end -->)",
-            lambda m: m[1] + "\n" + (used_by if m[2] == "used-by" else patterns_of)(m[3]) + "\n\n" + m[4],
+            lambda m: m[1] + "\n" + (used_by if m[2] == "used-by" else patterns_of)(m[3], link) + "\n\n" + m[4],
             old, flags=re.S,
         )
         if new != old:
@@ -1377,32 +1380,32 @@ SCREENS = {
     "panel/lights-knob-ux-center": ("Lights panel，Knob UX，目前的 control 是開關", lambda: lights_panel(current=1)),
     "panel/climate": ("Climate panel", climate_panel),
     "panel/ceiling-light-remote": ("吸頂燈遙控器 panel，共兩個 panel", remote_panel),
-    "control/slider": ("Slider，勾選 Immediately-Apply", lambda: brightness("亮度", 80)),
-    "control/slider-low": ("Slider，亮度低的時候", lambda: brightness("亮度", 10)),
-    "control/slider-apply": ("Slider，不勾選 Immediately-Apply", lambda: brightness("亮度", 80, False, 0.45)),
-    "control/slider-temperature": ("Slider，目標溫度", lambda: slider("目標溫度", "26", "°C", 0.6, CLIMATE)),
-    "control/slider-color-temperature": ("Slider，色溫", lambda: color_temperature("色溫", "4000", 0.35)),
-    "control/plus-minus": ("Plus / Minus Slider，還沒轉動", lambda: plus_minus("亮度", "brightness-6", LIGHT)),
-    "control/plus-minus-increase": ("Plus / Minus Slider，往右轉一格", lambda: plus_minus("亮度", "brightness-6", LIGHT, 1)),
-    "control/switch-on": ("Switch，開啟", lambda: switch("臥室燈", True, LIGHT, "lightbulb-on", "lightbulb-off")),
-    "control/switch-off": ("Switch，關閉", lambda: switch("臥室燈", False, LIGHT, "lightbulb-on", "lightbulb-off")),
-    "control/button-hold": ("Button，按住時", lambda: button_hold("電影模式", "movie-open", SCENE)),
-    "control/button-trigger": ("Button，觸發時", lambda: button_flash("電影模式", "movie-open", SCENE)),
-    "control/select": ("Select 和 Text-select，勾選 Immediately-Apply", lambda: select(MODES, 2)),
-    "control/select-first": ("Select，第一個選項", lambda: select(MODES, 0)),
-    "control/select-last": ("Select，最後一個選項", lambda: select(MODES, 4)),
-    "control/select-many": ("Select，選項超過 10 個", lambda: select(MANY, 8)),
-    "control/select-apply": ("Select 和 Text-select，不勾選 Immediately-Apply", lambda: select(MODES, 2, False)),
-    "control/color": ("Color，勾選 Immediately-Apply", lambda: color_screen("顏色", 24)),
-    "control/color-apply": ("Color，不勾選 Immediately-Apply", lambda: color_screen("顏色", 24, False)),
-    "control/date": ("Date，選到月", date),
-    "control/time": ("Time，選到小時", lambda: picker("時間", [(172, ["07", ":", "30"], 68, 0)], (24, 7, 6))),
-    "control/datetime": ("Datetime，選到分鐘", lambda: picker("日期時間", [(128, ["2026", "/", "12", "/", "31"], 32, None), (196, ["07", ":", "45"], 48, 2)], (60, 45, 5))),
-    "control/sensor": ("Sensor", lambda: reading("濕度", "water-percent", SENSOR, "58", "%")),
-    "control/binary-sensor": ("Binary Sensor", lambda: reading("窗戶", "window-closed-variant", SENSOR, "關閉")),
-    "control/event": ("Event", lambda: reading("3 分鐘前", "gesture-tap-button", SENSOR, "按一下")),
-    "control/device-tracker": ("Device tracker", lambda: reading("手機", "home-account", SENSOR, "在家")),
-    "control/weather": ("Weather", weather),
+    "control/slider/full-screen": ("Slider，勾選 Immediately-Apply", lambda: brightness("亮度", 80)),
+    "control/slider/low": ("Slider，亮度低的時候", lambda: brightness("亮度", 10)),
+    "control/slider/apply": ("Slider，不勾選 Immediately-Apply", lambda: brightness("亮度", 80, False, 0.45)),
+    "control/slider/temperature": ("Slider，目標溫度", lambda: slider("目標溫度", "26", "°C", 0.6, CLIMATE)),
+    "control/slider/color-temperature": ("Slider，色溫", lambda: color_temperature("色溫", "4000", 0.35)),
+    "control/plus-minus/full-screen": ("Plus / Minus Slider，還沒轉動", lambda: plus_minus("亮度", "brightness-6", LIGHT)),
+    "control/plus-minus/increase": ("Plus / Minus Slider，往右轉一格", lambda: plus_minus("亮度", "brightness-6", LIGHT, 1)),
+    "control/switch/on": ("Switch，開啟", lambda: switch("臥室燈", True, LIGHT, "lightbulb-on", "lightbulb-off")),
+    "control/switch/off": ("Switch，關閉", lambda: switch("臥室燈", False, LIGHT, "lightbulb-on", "lightbulb-off")),
+    "control/button/hold": ("Button，按住時", lambda: button_hold("電影模式", "movie-open", SCENE)),
+    "control/button/trigger": ("Button，觸發時", lambda: button_flash("電影模式", "movie-open", SCENE)),
+    "control/select/full-screen": ("Select 和 Text-select，勾選 Immediately-Apply", lambda: select(MODES, 2)),
+    "control/select/first": ("Select，第一個選項", lambda: select(MODES, 0)),
+    "control/select/last": ("Select，最後一個選項", lambda: select(MODES, 4)),
+    "control/select/many": ("Select，選項超過 10 個", lambda: select(MANY, 8)),
+    "control/select/apply": ("Select 和 Text-select，不勾選 Immediately-Apply", lambda: select(MODES, 2, False)),
+    "control/color/full-screen": ("Color，勾選 Immediately-Apply", lambda: color_screen("顏色", 24)),
+    "control/color/apply": ("Color，不勾選 Immediately-Apply", lambda: color_screen("顏色", 24, False)),
+    "control/date-time/date": ("Date，選到月", date),
+    "control/date-time/time": ("Time，選到小時", lambda: picker("時間", [(172, ["07", ":", "30"], 68, 0)], (24, 7, 6))),
+    "control/date-time/datetime": ("Datetime，選到分鐘", lambda: picker("日期時間", [(128, ["2026", "/", "12", "/", "31"], 32, None), (196, ["07", ":", "45"], 48, 2)], (60, 45, 5))),
+    "control/sensor/full-screen": ("Sensor", lambda: reading("濕度", "water-percent", SENSOR, "58", "%")),
+    "control/binary-sensor/full-screen": ("Binary Sensor", lambda: reading("窗戶", "window-closed-variant", SENSOR, "關閉")),
+    "control/event/full-screen": ("Event", lambda: reading("3 分鐘前", "gesture-tap-button", SENSOR, "按一下")),
+    "control/device-tracker/full-screen": ("Device tracker", lambda: reading("手機", "home-account", SENSOR, "在家")),
+    "control/weather/full-screen": ("Weather", weather),
     "settings/list": ("設定與小工具，亮度", lambda: settings(0)),
     "settings/list-sound": ("設定與小工具，聲音", lambda: settings(1)),
     "settings/list-countdown": ("設定與小工具，倒數", lambda: settings(2)),
@@ -1421,15 +1424,15 @@ SCREENS = {
 FRAMES = {
     "home/switch-frames": ("切換 info card 的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], switch_frame),
     "overlay/enter-frames": ("外圈的進場：0、50、100、150 ms", [0, 50, 100, 150], enter_frame),
-    "control/select-frames": ("切換選項的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], select_frame),
-    "control/select-many-frames": ("選項超過 10 個時，刻度跟著移動的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], many_frame),
-    "control/weather-frames": ("換到下一天的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], weather_frame),
+    "control/select/frames": ("切換選項的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], select_frame),
+    "control/select/many-frames": ("選項超過 10 個時，刻度跟著移動的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], many_frame),
+    "control/weather/frames": ("換到下一天的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], weather_frame),
 }
 
 LIGHT_THEME = [
-    "home/light", "panel/lights", "panel/climate", "control/slider", "control/slider-apply",
-    "control/plus-minus-increase", "control/switch-on", "control/button-trigger", "control/select",
-    "settings/list", "control/date", "control/color-apply", "control/weather", "system/connecting",
+    "home/light", "panel/lights", "panel/climate", "control/slider/full-screen", "control/slider/apply",
+    "control/plus-minus/increase", "control/switch/on", "control/button/trigger", "control/select/full-screen",
+    "settings/list", "control/date-time/date", "control/color/apply", "control/weather/full-screen", "system/connecting",
 ]
 
 
@@ -1474,7 +1477,7 @@ if __name__ == "__main__":
     for path, (title, times, draw) in FRAMES.items():
         write(path, title, *map(draw, times))
     for path, (title, screens) in steps().items():
-        write("control/" + path, title, *(body for _, body in screens), captions=[caption for caption, _ in screens])
+        write(path, title, *(body for _, body in screens), captions=[caption for caption, _ in screens])
     T = THEMES["light"]
     for path in LIGHT_THEME:
         title, draw = SCREENS[path]

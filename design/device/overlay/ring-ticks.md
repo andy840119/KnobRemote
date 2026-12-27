@@ -32,7 +32,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Date、Time、Datetime](../control/date-time.md) | [Date，選到月](../control/date.svg)、[Time，選到小時](../control/time.svg)、[Datetime，選到分鐘](../control/datetime.svg) |
+| [Date、Time、Datetime](../control/date-time/README.md) | [Date，選到月](../control/date-time/date.svg)、[Time，選到小時](../control/date-time/time.svg)、[Datetime，選到分鐘](../control/date-time/datetime.svg) |
 
 <!-- end -->
 

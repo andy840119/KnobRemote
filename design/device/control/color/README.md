@@ -1,12 +1,12 @@
 # Color
 
-調整燈光的色相。飽和度和亮度用 [Slider](slider.md) 調整。
+調整燈光的色相。飽和度和亮度用 [Slider](../slider/README.md) 調整。
 
-規則以 [spec/device/controls.md](../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../spec/model/control.md)。
+規則以 [spec/device/controls.md](../../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../../spec/model/control.md)。
 
 ## 放在 panel 的樣式
 
-<img src="color-panel.svg" width="100%" alt="Color 在 panel 的五種位置">
+<img src="panel.svg" width="100%" alt="Color 在 panel 的五種位置">
 
 - 放在外圈時，用圓點顯示目前的顏色。
 - 放在中心時，整塊就是目前的顏色，圖示自動用黑色或白色。
@@ -23,14 +23,14 @@
 
 ## 全螢幕 UI：勾選 Immediately-Apply
 
-<img src="color-steps.svg" width="100%" alt="Color，勾選 Immediately-Apply：操作前、打開、轉動時立即送出、關閉後">
+<img src="steps.svg" width="100%" alt="Color，勾選 Immediately-Apply：操作前、打開、轉動時立即送出、關閉後">
 
 - **轉動時：** 立即送出，家電跟著改變。
 - **關閉：** 點任意位置都等於點 OK。快速操作放開後關閉，直接轉旋鈕則在停止 2 秒後關閉。
 
 ## 全螢幕 UI：不勾選 Immediately-Apply
 
-<img src="color-steps-apply.svg" width="100%" alt="Color，不勾選 Immediately-Apply：打開、轉動後出現打勾、點中間送出、點返回不送出">
+<img src="steps-apply.svg" width="100%" alt="Color，不勾選 Immediately-Apply：打開、轉動後出現打勾、點中間送出、點返回不送出">
 
 - **剛打開：** 底部是「返回」。數值還沒改變，所以沒有打勾。
 - **轉動後：** 右下角出現打勾，家電還沒改變。
@@ -49,15 +49,17 @@
 
 中間的圓形色塊是選到的顏色，和 panel 的中心一樣大，沒有數值。周圍是同色相的暗色。打勾壓在色塊邊緣，所以多一圈背景色的外框。
 
+色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。
+
 ## 使用的共用樣式
 
-<!-- patterns-of control/color.md -->
+<!-- patterns-of control/color/ -->
 
 | 位置 | 共用樣式 |
 | --- | --- |
-| 外圈 | [光譜](../overlay/ring-spectrum.md) `ring-spectrum` |
-| 下方 | [OK](../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../overlay/bottom.md#bottom-apply) `bottom-apply` |
+| 外圈 | [光譜](../../overlay/ring-spectrum.md) `ring-spectrum` |
+| 下方 | [OK](../../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../../overlay/bottom.md#bottom-apply) `bottom-apply` |
 
 <!-- end -->
 
-[回到所有畫面](../README.md)
+[回到裝置畫面設計](../../README.md)

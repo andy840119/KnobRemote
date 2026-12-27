@@ -53,10 +53,10 @@
 
 | 畫面 | 顏色 | 外圈 |
 | --- | --- | --- |
-| [已斷線](../README.md#斷線與啟動) | 紅 | 沒有，保留變暗的 Home 或 panel |
-| [時間到](../README.md#設定與小工具) | 紅 | [提醒](ring-alert.md) |
-| [連線中](../README.md#斷線與啟動) | 藍 | [等待](ring-waiting.md) |
-| [尚未設定](../README.md#斷線與啟動) | 藍 | 沒有 |
+| [已斷線](../system/README.md) | 紅 | 沒有，保留變暗的 Home 或 panel |
+| [時間到](../settings/README.md) | 紅 | [提醒](ring-alert.md) |
+| [連線中](../system/README.md) | 藍 | [等待](ring-waiting.md) |
+| [尚未設定](../system/README.md) | 藍 | 沒有 |
 
 ## 增加或修改樣式
 

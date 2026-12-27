@@ -27,7 +27,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [設定與小工具](../README.md#設定與小工具) | [倒數計時，倒數中](../settings/countdown-running.svg)、[倒數計時，暫停](../settings/countdown-paused.svg) |
+| [設定與小工具](../settings/README.md) | [倒數計時，倒數中](../settings/countdown-running.svg)、[倒數計時，暫停](../settings/countdown-paused.svg) |
 
 <!-- end -->
 

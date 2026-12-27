@@ -2,11 +2,11 @@
 
 顯示一個數值或文字，例如濕度，或洗衣機的狀態。
 
-規則以 [spec/device/controls.md](../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../spec/model/control.md)。
+規則以 [spec/device/controls.md](../../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../../spec/model/control.md)。
 
 ## 放在 panel 的樣式
 
-<img src="sensor-panel.svg" width="100%" alt="Sensor 在 panel 的五種位置">
+<img src="panel.svg" width="100%" alt="Sensor 在 panel 的五種位置">
 
 - 唯讀元件用灰底，和可以操作的 control 分開。
 - 預設顯示狀態。
@@ -23,7 +23,7 @@
 
 ## 全螢幕 UI
 
-<img src="sensor-states.svg" width="100%" alt="Sensor：數值、文字">
+<img src="states.svg" width="100%" alt="Sensor：數值、文字">
 
 上排是圖示和名稱，下面用大字顯示數值或文字。HA 傳來的文字照原文顯示，太長時用「…」截斷。
 
@@ -31,4 +31,4 @@
 
 只能看，沒有這個選項。
 
-[回到所有畫面](../README.md)
+[回到裝置畫面設計](../../README.md)

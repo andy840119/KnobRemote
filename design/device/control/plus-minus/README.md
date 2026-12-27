@@ -2,13 +2,13 @@
 
 每轉一格執行一次「增」或「減」的動作。適合遙控器這類不知道目前數值的裝置。
 
-規則以 [spec/device/controls.md](../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../spec/model/control.md)。
+規則以 [spec/device/controls.md](../../../../spec/device/controls.md) 為準，設定項目見 [spec/model/control.md](../../../../spec/model/control.md)。
 
 ## 放在 panel 的樣式
 
-<img src="plus-minus-panel.svg" width="100%" alt="Plus / Minus Slider 在 panel 的五種位置">
+<img src="panel.svg" width="100%" alt="Plus / Minus Slider 在 panel 的五種位置">
 
-- 看起來和 [Button](button.md) 一樣，多一個小的 ± 符號，表示要用轉的。
+- 看起來和 [Button](../button/README.md) 一樣，多一個小的 ± 符號，表示要用轉的。
 - 不知道目前的數值，所以不顯示數值，也不填滿。
 
 ## 操作
@@ -21,7 +21,7 @@
 
 ## 全螢幕 UI
 
-<img src="plus-minus-steps.svg" width="100%" alt="Plus / Minus Slider：打開、往右轉一格、往左轉一格、關閉後">
+<img src="steps.svg" width="100%" alt="Plus / Minus Slider：打開、往右轉一格、往左轉一格、關閉後">
 
 - **轉動時：** 對應的符號和半圈外圈亮一下。每一格都立即送出。
 - **關閉：** 點任意位置都等於點 OK。「−」和「＋」只是提示，不是按鈕。
@@ -32,13 +32,13 @@
 
 ## 使用的共用樣式
 
-<!-- patterns-of control/plus-minus.md -->
+<!-- patterns-of control/plus-minus/ -->
 
 | 位置 | 共用樣式 |
 | --- | --- |
-| 外圈 | [方向](../overlay/ring-direction.md) `ring-direction` |
-| 下方 | [OK](../overlay/bottom.md#bottom-ok) `bottom-ok` |
+| 外圈 | [方向](../../overlay/ring-direction.md) `ring-direction` |
+| 下方 | [OK](../../overlay/bottom.md#bottom-ok) `bottom-ok` |
 
 <!-- end -->
 
-[回到所有畫面](../README.md)
+[回到裝置畫面設計](../../README.md)

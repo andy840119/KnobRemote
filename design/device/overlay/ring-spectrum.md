@@ -28,8 +28,8 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Slider](../control/slider.md) | [Slider，色溫](../control/slider-color-temperature.svg) |
-| [Color](../control/color.md) | [Color，勾選 Immediately-Apply](../control/color.svg)、[Color，不勾選 Immediately-Apply](../control/color-apply.svg) |
+| [Slider](../control/slider/README.md) | [Slider，色溫](../control/slider/color-temperature.svg) |
+| [Color](../control/color/README.md) | [Color，勾選 Immediately-Apply](../control/color/full-screen.svg)、[Color，不勾選 Immediately-Apply](../control/color/apply.svg) |
 
 <!-- end -->
 

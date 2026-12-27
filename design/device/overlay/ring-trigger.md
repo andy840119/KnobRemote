@@ -30,8 +30,8 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Switch](../control/switch.md) | [Switch，關閉](../control/switch-off.svg) |
-| [Button](../control/button.md) | [Button，按住時](../control/button-hold.svg)、[Button，觸發時](../control/button-trigger.svg) |
+| [Switch](../control/switch/README.md) | [Switch，關閉](../control/switch/off.svg) |
+| [Button](../control/button/README.md) | [Button，按住時](../control/button/hold.svg)、[Button，觸發時](../control/button/trigger.svg) |
 
 <!-- end -->
 

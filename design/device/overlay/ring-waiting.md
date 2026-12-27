@@ -32,7 +32,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [斷線與啟動](../README.md#斷線與啟動) | [開機連線中](../system/connecting.svg) |
+| [斷線與啟動](../system/README.md) | [開機連線中](../system/connecting.svg) |
 
 <!-- end -->
 

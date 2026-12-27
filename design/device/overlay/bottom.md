@@ -14,11 +14,11 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Slider](../control/slider.md) | [Slider，勾選 Immediately-Apply](../control/slider.svg)、[Slider，亮度低的時候](../control/slider-low.svg)、[Slider，目標溫度](../control/slider-temperature.svg)、[Slider，色溫](../control/slider-color-temperature.svg) |
-| [Plus / Minus Slider](../control/plus-minus.md) | [Plus / Minus Slider，還沒轉動](../control/plus-minus.svg)、[Plus / Minus Slider，往右轉一格](../control/plus-minus-increase.svg) |
-| [Select、Text-select](../control/select.md) | [Select 和 Text-select，勾選 Immediately-Apply](../control/select.svg)、[Select，第一個選項](../control/select-first.svg)、[Select，最後一個選項](../control/select-last.svg)、[Select，選項超過 10 個](../control/select-many.svg) |
-| [Color](../control/color.md) | [Color，勾選 Immediately-Apply](../control/color.svg) |
-| [設定與小工具](../README.md#設定與小工具) | [螢幕亮度](../settings/brightness.svg) |
+| [Slider](../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../control/slider/full-screen.svg)、[Slider，亮度低的時候](../control/slider/low.svg)、[Slider，目標溫度](../control/slider/temperature.svg)、[Slider，色溫](../control/slider/color-temperature.svg) |
+| [Select、Text-select](../control/select/README.md) | [Select 和 Text-select，勾選 Immediately-Apply](../control/select/full-screen.svg)、[Select，第一個選項](../control/select/first.svg)、[Select，最後一個選項](../control/select/last.svg)、[Select，選項超過 10 個](../control/select/many.svg) |
+| [Color](../control/color/README.md) | [Color，勾選 Immediately-Apply](../control/color/full-screen.svg) |
+| [Plus / Minus Slider](../control/plus-minus/README.md) | [Plus / Minus Slider，還沒轉動](../control/plus-minus/full-screen.svg)、[Plus / Minus Slider，往右轉一格](../control/plus-minus/increase.svg) |
+| [設定與小工具](../settings/README.md) | [螢幕亮度](../settings/brightness.svg) |
 
 <!-- end -->
 
@@ -30,10 +30,10 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Slider](../control/slider.md) | [Slider，不勾選 Immediately-Apply](../control/slider-apply.svg) |
-| [Select、Text-select](../control/select.md) | [Select 和 Text-select，不勾選 Immediately-Apply](../control/select-apply.svg) |
-| [Color](../control/color.md) | [Color，不勾選 Immediately-Apply](../control/color-apply.svg) |
-| [Date、Time、Datetime](../control/date-time.md) | [Date，選到月](../control/date.svg)、[Time，選到小時](../control/time.svg)、[Datetime，選到分鐘](../control/datetime.svg) |
+| [Slider](../control/slider/README.md) | [Slider，不勾選 Immediately-Apply](../control/slider/apply.svg) |
+| [Select、Text-select](../control/select/README.md) | [Select 和 Text-select，不勾選 Immediately-Apply](../control/select/apply.svg) |
+| [Color](../control/color/README.md) | [Color，不勾選 Immediately-Apply](../control/color/apply.svg) |
+| [Date、Time、Datetime](../control/date-time/README.md) | [Date，選到月](../control/date-time/date.svg)、[Time，選到小時](../control/date-time/time.svg)、[Datetime，選到分鐘](../control/date-time/datetime.svg) |
 
 <!-- end -->
 
@@ -45,7 +45,7 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [設定與小工具](../README.md#設定與小工具) | [倒數計時，設定時間](../settings/countdown-set.svg)、[倒數計時，倒數中](../settings/countdown-running.svg)、[倒數計時，暫停](../settings/countdown-paused.svg) |
+| [設定與小工具](../settings/README.md) | [倒數計時，設定時間](../settings/countdown-set.svg)、[倒數計時，倒數中](../settings/countdown-running.svg)、[倒數計時，暫停](../settings/countdown-paused.svg) |
 
 <!-- end -->
 
@@ -57,7 +57,7 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [設定與小工具](../README.md#設定與小工具) | [設定與小工具，亮度](../settings/list.svg)、[設定與小工具，聲音](../settings/list-sound.svg)、[設定與小工具，倒數](../settings/list-countdown.svg) |
+| [設定與小工具](../settings/README.md) | [設定與小工具，亮度](../settings/list.svg)、[設定與小工具，聲音](../settings/list-sound.svg)、[設定與小工具，倒數](../settings/list-countdown.svg) |
 
 <!-- end -->
 
@@ -69,8 +69,8 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Panel](../README.md#panel) | [Lights panel，燈光開啟](../panel/lights.svg)、[Lights panel，燈光關閉](../panel/lights-off.svg)、[Lights panel，Knob UX，目前的 control 是亮度](../panel/lights-knob-ux.svg)、[Lights panel，Knob UX，目前的 control 是開關](../panel/lights-knob-ux-center.svg)、[Climate panel](../panel/climate.svg)、[吸頂燈遙控器 panel，共兩個 panel](../panel/ceiling-light-remote.svg) |
-| [斷線與啟動](../README.md#斷線與啟動) | [Panel，已斷線](../system/offline-panel.svg) |
+| [Panel](../panel/README.md) | [Lights panel，燈光開啟](../panel/lights.svg)、[Lights panel，燈光關閉](../panel/lights-off.svg)、[Lights panel，Knob UX，目前的 control 是亮度](../panel/lights-knob-ux.svg)、[Lights panel，Knob UX，目前的 control 是開關](../panel/lights-knob-ux-center.svg)、[Climate panel](../panel/climate.svg)、[吸頂燈遙控器 panel，共兩個 panel](../panel/ceiling-light-remote.svg) |
+| [斷線與啟動](../system/README.md) | [Panel，已斷線](../system/offline-panel.svg) |
 
 <!-- end -->
 
@@ -82,8 +82,8 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Home](../README.md#home) | [燈光](../home/light.svg)、[燈光關閉](../home/light-off.svg)、[冷氣](../home/climate.svg)、[情境](../home/button.svg)、[燈光，圖示在左](../home/light-icon-left.svg)、[燈光關閉，圖示在左](../home/light-off-icon-left.svg)、[冷氣，圖示在左](../home/climate-icon-left.svg)、[情境，圖示在左](../home/button-icon-left.svg)、[切換 info card，實際速度](../home/switch.svg) |
-| [斷線與啟動](../README.md#斷線與啟動) | [Home，已斷線](../system/offline-home.svg) |
+| [Home](../home/README.md) | [燈光](../home/light.svg)、[燈光關閉](../home/light-off.svg)、[冷氣](../home/climate.svg)、[情境](../home/button.svg)、[燈光，圖示在左](../home/light-icon-left.svg)、[燈光關閉，圖示在左](../home/light-off-icon-left.svg)、[冷氣，圖示在左](../home/climate-icon-left.svg)、[情境，圖示在左](../home/button-icon-left.svg)、[切換 info card，實際速度](../home/switch.svg) |
+| [斷線與啟動](../system/README.md) | [Home，已斷線](../system/offline-home.svg) |
 
 <!-- end -->
 
@@ -95,7 +95,7 @@ OK。勾選 Immediately-Apply，或一律立即送出的 control。點螢幕任�
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Weather](../control/weather.md) | [Weather](../control/weather.svg) |
+| [Weather](../control/weather/README.md) | [Weather](../control/weather/full-screen.svg) |
 
 <!-- end -->
 
