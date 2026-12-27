@@ -27,6 +27,7 @@
 </tr>
 <tr>
 <td align="center" width="186"><a href="system/README.md"><img src="system/offline/home.svg" width="160" alt="裝置狀態"></a><br><a href="system/README.md">裝置狀態</a></td>
+<td align="center" width="186"><a href="hardware-test/README.md"><img src="hardware-test/knob.svg" width="160" alt="硬體測試"></a><br><a href="hardware-test/README.md">硬體測試</a></td>
 </tr>
 </table>
 

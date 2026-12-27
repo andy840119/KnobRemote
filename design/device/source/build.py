@@ -272,6 +272,97 @@ def faded(content, opacity):
     return f'<g opacity="{opacity}">{content}</g>'
 
 
+# ---------------------------------------------------------------- hardware test
+#
+# The screens of the hardware test, as components/knob_remote/ui.cpp draws them. They only use colours
+# and sizes of the design, not its shared patterns.
+
+TEST_URL = "knobremote.local"
+LEDS = 12
+
+
+def test_screen(title, content):
+    return content + text(C, 82, title, S, T["muted"]) + text(C, 272, TEST_URL, S, T["muted"])
+
+
+def test_ring():
+    return arc(0, 360, ARC_R, ARC_W, track(HOME))
+
+
+def test_number(value):
+    return text(C, 162, value, XL, T["text"])
+
+
+def test_sides(left, right):
+    return text(C - 60, 236, f"左 {left}", S, T["text"]) + text(C + 60, 236, f"右 {right}", S, T["text"])
+
+
+def test_pointer(angle):
+    return arc(angle - 4, angle + 4, ARC_R, 46, T["text"])
+
+
+def test_knob():
+    return test_screen("旋鈕", test_ring() + test_pointer(48) + test_number("4") + test_sides(2, 6))
+
+
+def test_touch():
+    return test_screen("觸控", text(C, C, "按住", S, T["text"]) + circle(236, 132, 20, active(HOME)))
+
+
+def test_message(title, message):
+    return test_screen(title, text(C, C, message, S, T["text"]))
+
+
+def test_microphone():
+    meters = arc(190, 350, ARC_R, ARC_W, track(HOME)) + arc(10, 170, ARC_R, ARC_W, track(HOME))
+    meters += arc(190, 286, ARC_R, ARC_W, active(HOME)) + arc(90, 170, ARC_R, ARC_W, active(HOME))
+    return test_screen("麥克風", meters + test_number("-36") + test_sides(-36, -45))
+
+
+def test_lights(colors, content):
+    leds = "".join(circle(*polar(i * 360 / LEDS, 158), 15, color) for i, color in enumerate(colors))
+    return test_screen("燈環", leds + content)
+
+
+def one_light(at):
+    return ["#ffffff" if i == at else track(HOME) for i in range(LEDS)]
+
+
+def test_battery():
+    return test_screen("電池", test_ring() + arc(0, 60 * 3.59, ARC_R, ARC_W, active(HOME)) + test_number("3.87") + text(C, 236, "約 60%", S, T["text"]))
+
+
+def test_fps():
+    return rect(C, 272, text_width("60 fps", S), 28, T["bg"]) + text(C, 272, "60 fps", S, T["text"])
+
+
+def test_indicator():
+    return test_ring() + test_pointer(96) + test_number("96") + test_fps()
+
+
+def test_bar(sideways):
+    return (rect(90, C, 36, 360, T["text"]) if sideways else rect(C, 90, 360, 36, T["text"])) + test_fps()
+
+
+def test_checker():
+    return "".join(rect(x * 20 + 10, y * 20 + 10, 20, 20, "#ffffff") for y in range(18) for x in range(y % 2, 18, 2))
+
+
+def test_lines():
+    rows = "".join(f"M0 {y}h360v1H0z" for y in range(0, C, 2))
+    return f'<path d="{rows}{"".join(f"M{x} {C}h1v{C}h-1z" for x in range(0, 360, 2))}" fill="#ffffff"/>'
+
+
+def test_gradient():
+    out = ""
+    for band_at, color in enumerate(("#ff0000", "#00ff00", "#0000ff", "#ffffff")):
+        out += (
+            f'<linearGradient id="gradient-{band_at}"><stop offset="0" stop-color="#000000"/><stop offset="1" stop-color="{color}"/></linearGradient>'
+            f'<rect x="0" y="{band_at * 90}" width="360" height="90" fill="url(#gradient-{band_at})"/>'
+        )
+    return out
+
+
 # ---------------------------------------------------------------- shared patterns
 #
 # Every full-screen UI has an outer ring, a middle and a bottom. The ring and the bottom come from
@@ -1598,6 +1689,23 @@ SCREENS = {
     "system/not-configured/full-screen": ("還沒有任何 page", not_configured),
 }
 
+HARDWARE_TEST = {
+    "knob": ("硬體測試，旋鈕", test_knob),
+    "touch": ("硬體測試，觸控", test_touch),
+    "vibration": ("硬體測試，震動", lambda: test_message("震動", "短震動")),
+    "speaker": ("硬體測試，喇叭", lambda: test_message("喇叭", "播放中")),
+    "microphone": ("硬體測試，麥克風", test_microphone),
+    "lights": ("硬體測試，燈環，單一顏色", lambda: test_lights(["#00ff00"] * LEDS, text(C, C, "綠色", S, T["text"]))),
+    "lights-one-by-one": ("硬體測試，燈環，逐顆", lambda: test_lights(one_light(2), test_number("3"))),
+    "battery": ("硬體測試，電池", test_battery),
+    "screen-indicator": ("硬體測試，螢幕，轉動的指標", test_indicator),
+    "screen-bar-x": ("硬體測試，螢幕，直條左右移動", lambda: test_bar(True)),
+    "screen-bar-y": ("硬體測試，螢幕，橫條上下移動", lambda: test_bar(False)),
+    "screen-checker": ("硬體測試，螢幕，棋盤格", test_checker),
+    "screen-lines": ("硬體測試，螢幕，細線", test_lines),
+    "screen-gradient": ("硬體測試，螢幕，漸層", test_gradient),
+}
+
 # Moments of an animation, side by side in one file.
 FRAMES = {
     "home/switch-frames": ("切換 info card 的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], switch_frame),
@@ -1693,6 +1801,8 @@ if __name__ == "__main__":
     for CURRENT, (title, draw) in SCREENS.items():
         write(CURRENT, title, draw())
     CURRENT = None
+    for path, (title, draw) in HARDWARE_TEST.items():
+        write("hardware-test/" + path, title, draw())
     demos = pattern_demos()
     pictures = {"/".join((*folder_of(name), "states")): demo for name, demo in demos.items()} | overviews(demos)
     for path, (title, screens) in pictures.items():
