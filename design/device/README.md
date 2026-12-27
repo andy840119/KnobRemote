@@ -3,7 +3,16 @@
 每個畫面一張 SVG，畫在 360 × 360 的[設計畫布](../../spec/device/canvas.md)上。畫面內容和操作以 [spec/device/](../../spec/device/README.md) 為準。
 圖中的家電、名稱和數值都是範例。文字已經轉成外框，在任何電腦上看起來都一樣。
 
-風格參考 [elecrow-crowpanel-esphome-thermostat](https://github.com/Jastreb07/elecrow-crowpanel-esphome-thermostat)：黑底、大數字、外圈弧形。
+## 風格
+
+硬朗、耐看，像傳統的戶外手錶。所有畫面都照這些規則：
+
+- 用色塊分區。色塊直接切到螢幕邊緣或外圈，彼此只留一條細縫。
+- 弧條和指針都是直角，不用圓頭、圓形把手和膠囊形按鈕。
+- 開啟的 control 整塊填滿鮮明的顏色，沒開的用同色相的暗色。
+- 動畫短而直接，只用來說明發生了什麼事，見 [animation.md](../../spec/device/animation.md)。
+
+黑底、大數字和外圈弧形參考 [elecrow-crowpanel-esphome-thermostat](https://github.com/Jastreb07/elecrow-crowpanel-esphome-thermostat)。
 
 ## Home
 
@@ -15,8 +24,15 @@
 </tr>
 <tr>
 <td align="center" width="33%"><img src="home/button.svg" width="240" alt="Home，情境的 info card"><br>Home，情境的 info card</td>
+<td align="center" width="33%"><img src="home/switch.svg" width="240" alt="切換 info card，實際速度"><br>切換 info card，實際速度</td>
 </tr>
 </table>
+
+背景是 page 顏色的暗色，不管家電有沒有開啟都一樣，用來分辨現在是哪個 page。
+
+切換時，兩個背景的交界是一條斜線，比中間的內容更早到達：
+
+<img src="home/switch-frames.svg" width="100%" alt="切換 info card 的五個瞬間：0、30、60、120、300 ms">
 
 底部的圓點是 page 的位置。圓點使用 Home theme 的顏色，info card 使用 page 的顏色。
 
@@ -36,7 +52,8 @@
 </table>
 
 - 沒有開啟的區塊是同色相的暗色，開啟的區塊整塊填滿。
-- Slider 的區塊沿著外緣有一條細線，表示目前的數值。
+- Slider 的區塊依數值填滿，從逆時針那一端開始。填滿的顏色比「開啟」暗，交界的外緣有一小段亮線。
+- Plus / Minus Slider 看起來和 Button 一樣，多一個小的 ± 符號。
 - Knob UX 用白色粗框標示目前的 control。
 - 有多個 panel 時，back button 裡的圓點表示目前是第幾個。
 
@@ -59,13 +76,13 @@
 <td align="center" width="33%"><img src="control/button-hold.svg" width="240" alt="Button，按住時"><br>Button，按住時</td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="control/button-trigger.svg" width="240" alt="Button，觸發時光圈擴散"><br>Button，觸發時光圈擴散</td>
+<td align="center" width="33%"><img src="control/button-trigger.svg" width="240" alt="Button，觸發時"><br>Button，觸發時</td>
 </tr>
 </table>
 
-OK 和返回貼齊螢幕底部，和 panel 的 back button 在同一個位置。
+外圈和底部的 OK 或返回連成一整圈。OK 和返回的位置、形狀和 panel 的 back button 相同。
 
-不勾選 Immediately-Apply 時，外圈上的小圓點是還沒改變前的數值。
+不勾選 Immediately-Apply 時，外圈上的細縫是還沒改變前的數值。
 
 ## 全螢幕 UI：Select、Color、Date、Time、Datetime
 
@@ -85,7 +102,7 @@ OK 和返回貼齊螢幕底部，和 panel 的 back button 在同一個位置。
 </tr>
 </table>
 
-Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的色相排在 270° 裡，底部留給按鈕。
+Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。不勾選 Immediately-Apply 時，「套用」不用顏色，才不會和上面的色塊混在一起。
 
 ## 全螢幕 UI：唯讀元件
 
@@ -140,7 +157,7 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 
 ## 淺色
 
-淺色先畫有代表性的 8 張，其餘用相同的規則換色。
+淺色先畫有代表性的 9 張，其餘用相同的規則換色。
 
 <table>
 <tr>
@@ -155,7 +172,8 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 </tr>
 <tr>
 <td align="center" width="33%"><img src="light-theme/control-switch-on.svg" width="240" alt="Switch，開啟"><br>Switch，開啟</td>
-<td align="center" width="33%"><img src="light-theme/control-button-trigger.svg" width="240" alt="Button，觸發時光圈擴散"><br>Button，觸發時光圈擴散</td>
+<td align="center" width="33%"><img src="light-theme/control-button-trigger.svg" width="240" alt="Button，觸發時"><br>Button，觸發時</td>
+<td align="center" width="33%"><img src="light-theme/settings-list-knob-ux.svg" width="240" alt="設定與小工具，Knob UX，選到亮度"><br>設定與小工具，Knob UX，選到亮度</td>
 </tr>
 </table>
 
@@ -166,24 +184,25 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 | 項目 | 數值 |
 | --- | --- |
 | Panel 外圈 | 外半徑 178，寬 64 |
-| Panel 外圈的數值線 | 外半徑 178，寬 9 |
+| Panel 的 Slider 交界亮線 | 外半徑 178，寬 16，2° |
 | 區塊之間的間隔 | 2° |
 | Back button | 角度 180°，寬度 60° |
 | Lights、Climate 的外圈 control | 角度 0°、100°、260°，寬度各 100° |
 | 中心 control | 半徑 106 |
 | 目前的 control 的外框 | 寬 5 |
-| 全螢幕 UI 的外圈 | 外半徑 176，寬 22，從 225° 到 135°，共 270° |
-| 外圈的把手 | 半徑 15，加上 5 px 的背景色外框 |
+| 全螢幕 UI 的外圈 | 外半徑 178，寬 32，從 211° 到 149°，共 298° |
+| 外圈的指針 | 外半徑 178，寬 36，4°，兩側各留 1.6° 的背景色 |
 | OK、返回 | 貼齊螢幕底部，位置和形狀與 back button 相同：外半徑 178，寬 64，角度 180°，寬度 60° |
-| 套用 | 148 × 60，中心 Y 202 |
-| Plus / Minus 的圓 | 半徑 56，中心 (114, 176) 和 (246, 176) |
+| 套用 | 橫向色塊，Y 從 172 到 232，左右切到半徑 140 的圓 |
+| Plus / Minus 的符號 | 56，中心 (74, 180) 和 (286, 180) |
+| 設定清單的三塊 | Y 從 0 到 118、122 到 238、242 到 360，左右切到螢幕邊緣 |
 
 ## 文字
 
 | 大小 | 用途 | 字型 |
 | --- | --- | --- |
-| 24 | 名稱、按鈕、區塊的數值 | Noto Sans TC、Barlow |
-| 40 | 狀態、選項、大數字的單位 | Noto Sans TC、Barlow |
+| 24 | 名稱、OK 和返回、區塊的數值 | Noto Sans TC、Barlow |
+| 40 | 狀態、選項、套用、設定清單、大數字的單位 | Noto Sans TC、Barlow |
 | 32、44、48、60 | 日期和時間的數字 | Barlow |
 | 64 | 有「套用」時的數值、唯讀數值 | Barlow |
 | 96 | 主要數值 | Barlow |
@@ -198,7 +217,7 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 | 背景 | `#000000` | `#f4f5f7` |
 | 無色的區塊、back button、卡片 | `#24282d` | `#d9dde3` |
 | OK、返回 | `#3a4047` | `#bcc3cc` |
-| 主要文字、把手 | `#ffffff` | `#101317` |
+| 主要文字、指針 | `#ffffff` | `#101317` |
 | 次要文字 | `#b4bac2` | `#48505a` |
 
 使用者只選色相，其餘由裝置用 HSL 算出：
@@ -207,7 +226,8 @@ Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的
 | --- | --- | --- |
 | 圖示和線條 | S 95%，L 從 55% 往上加，直到和背景的對比達到 7:1 | S 95%，L 從 55% 往下減，直到和背景的對比達到 3:1 |
 | 開啟的區塊、套用（上面的文字用黑色） | 同上 | S 95%，L 從 55% 往上加，直到和黑色的對比達到 7:1 |
-| 沒有開啟的區塊 | S 55%，L 15% | S 55%，L 84% |
+| Panel 的 Slider 填滿的部分 | S 80%，L 從 40% 往下減，直到和白字的對比達到 5:1 | S 80%，L 從 60% 往上加，直到和黑字的對比達到 5:1 |
+| 沒有開啟的區塊、info card 的背景 | S 55%，L 15% | S 55%，L 84% |
 | 外圈的底色 | S 45%，L 27% | S 45%，L 72% |
 
 這樣藍色和紫色會自動變亮，不會在黑底上看不清楚。

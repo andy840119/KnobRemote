@@ -8,4 +8,5 @@
 | [canvas.md](canvas.md) | 設計畫布，以及不同螢幕大小的縮放 |
 | [interaction.md](interaction.md) | Normal UX 和 Knob UX、手勢、Immediately-Apply、斷線與閒置 |
 | [controls.md](controls.md) | 每種元件的普通操作和快速操作 |
+| [animation.md](animation.md) | 動畫的觸發時機、時間和移動方式 |
 | [settings.md](settings.md) | 下拉的設定與小工具 |
