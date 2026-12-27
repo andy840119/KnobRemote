@@ -53,6 +53,7 @@ td + td { text-align: right; }
   <section class="card">
     <div id="dial"></div>
     <p id="test-message" class="bad small" role="status"></p>
+    <p id="sound-message" class="bad small" role="status"></p>
     <div id="motor" hidden></div>
   </section>
   <section class="card">
@@ -62,6 +63,7 @@ td + td { text-align: right; }
     <div class="actions">
       <button id="reset">重新計數</button>
       <span id="vibrate" class="actions" hidden><button id="vibrate-short">短震動</button><button id="vibrate-long">長震動</button></span>
+      <button id="sound" hidden>播放測試音</button>
     </div>
     <h3>紀錄</h3>
     <p class="muted small">最前面是和上一筆相隔的時間。訊號是旋鈕接點的原始變化，會彈跳是正常的。</p>
@@ -124,6 +126,7 @@ function describe([, , kind, detail, value]) {
     swipe: () => `手勢  往${DIRECTIONS[detail]}滑`,
     press_swipe: () => `手勢  按住往${DIRECTIONS[detail]}滑`,
     vibrate: () => `震動  ${detail === "long" ? "長" : "短"}`,
+    sound: () => "聲音  播放測試音",
     lost: () => "訊號太多，有一部分沒有記錄到",
   }[kind]?.() ?? kind;
 }
@@ -196,6 +199,9 @@ function drawTest() {
   $("dial").replaceChildren(drawTestScreen(s));
   $("test-message").textContent = test.message;
   $("vibrate").hidden = !s?.vibration;
+  $("sound").hidden = !s?.sound;
+  $("sound").disabled = s?.sound === "playing";
+  $("sound-message").textContent = s?.sound === "failed" ? "測試音沒有播放完成，請看裝置的 log。" : "";
   const row = (name, value) => h("tr", {}, h("td", {}, name), h("td", {}, String(value ?? 0)));
   $("counts").replaceChildren(row("往右的格數", s?.right), row("往左的格數", s?.left),
     row("目前位置", s?.position));
@@ -225,6 +231,7 @@ function saveFile(name, content, type) {
 $("reset").onclick = () => sendTest("reset");
 $("vibrate-short").onclick = () => sendTest("vibrate_short");
 $("vibrate-long").onclick = () => sendTest("vibrate_long");
+$("sound").onclick = () => sendTest("sound");
 $("download").onclick = () => saveFile("knobremote-test.txt", testReport(), "text/plain");
 pollTest();
 </script>

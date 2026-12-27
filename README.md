@@ -82,7 +82,7 @@ See [`knobs/`](knobs/README.md). The first board is the JC3636F318.
 | Folder | Content |
 | --- | --- |
 | [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
-| [`components/`](components/) | The `knob_remote` ESPHome component: hardware drivers and the test |
+| [`components/`](components/) | The `knob_remote` ESPHome component (hardware drivers and the test), and `es8389` for the audio chip |
 | [`examples/`](examples/) | Complete device configurations |
 | [`design/device/`](design/device/README.md) | Drawings of every device screen and the shared UI components (SVG, Traditional Chinese) |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |

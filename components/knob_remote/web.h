@@ -17,7 +17,7 @@ namespace esphome::knob_remote {
 ///
 ///   GET  /            the page
 ///   GET  /api/test    what the knob and the touch screen report, see device_test.h
-///   POST /api/test    reset, vibrate_short, vibrate_long, or one for the motor:
+///   POST /api/test    reset, vibrate_short, vibrate_long, sound, or one for the motor:
 ///                     see KnobRemote::on_motor_command_()
 ///
 /// On the ESP32 it uses ESPHome's web server, which also handles the optional password. The host platform

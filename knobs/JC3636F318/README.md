@@ -31,7 +31,10 @@ board, not with the YAML. If it reports a chip mismatch, choose **Change board**
 | Touch | CST816 (I2C, 0x15) |
 | Knob | One switch per direction, closed while the knob moves from one step to the next. Not a quadrature encoder |
 | Vibration | DRV2605 (I2C, 0x5A), probably with a linear motor (LRA) |
-| Audio | ES8389 (I2C, 0x10). ESPHome has no component for it, so sound is off by default |
+| Audio | ES8389 (I2C, 0x10) with an NS4150B amplifier. Driven by the [`es8389`](../../components/es8389) component of this repository |
+| Headphones | 3.5 mm jack on the same output. Plugging in disconnects the speaker |
+| Microphones | Two, on the ES8389. Not set up |
+| SD card | Slot for a TF card. Not set up |
 | Battery | Voltage read by the ADC through a 15k / 10k divider |
 | LEDs | Ring of 12 WS2812. KnobRemote does not use it |
 
@@ -50,6 +53,9 @@ This information comes from a hardware test configuration for this board.
 | Battery voltage | 51 |
 | LED ring | 61, shared with the BOOT button, so BOOT cannot be used as a normal button |
 | Audio I2C | SDA 42, SCL 43 |
+| Audio I2S | BCK 44, WS 46, to the codec 45, from the codec 47. Never drive 48 (MCLK): the board joins it to 45 |
+| Amplifier | 49, high is on |
+| SD card | CLK 24, CMD 25, D0–D3 20–23 |
 
 ## Not confirmed yet
 
@@ -59,6 +65,7 @@ Open the address at the bottom of the test screen.
 - **Knob:** 30 steps in one turn.
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
+- **Sound:** **播放測試音** on the web page plays two notes. Not heard on a board yet.
 - **Battery:** the ADC of this chip cannot be calibrated yet, so the voltage is only a rough value.
 
 ## Knob signal

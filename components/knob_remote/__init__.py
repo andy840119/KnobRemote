@@ -5,7 +5,7 @@ from pathlib import Path
 
 from esphome import automation, pins
 import esphome.codegen as cg
-from esphome.components import i2c, sensor, touchscreen, web_server_base
+from esphome.components import i2c, sensor, speaker, touchscreen, web_server_base
 from esphome.components.lvgl import defines as lvgl_defines, lv_validation
 from esphome.components.lvgl.lvcode import LvglComponent
 import esphome.config_validation as cv
@@ -21,6 +21,7 @@ def AUTO_LOAD():
     return ["json", "web_server_base"] if CORE.is_esp32 else ["json"]
 
 
+CONF_AMPLIFIER_PIN = "amplifier_pin"
 CONF_BATTERY = "battery"
 CONF_COMPLETE_PICTURES = "complete_pictures"
 CONF_FONTS = "fonts"
@@ -33,6 +34,7 @@ CONF_ON_VIBRATE = "on_vibrate"
 CONF_PAGE_DATA_ID = "page_data_id"
 CONF_PULSES_PER_STEP = "pulses_per_step"
 CONF_SOUND = "sound"
+CONF_SPEAKER = "speaker"
 CONF_STEPS = "steps"
 CONF_STEPS_PER_TURN = "steps_per_turn"
 CONF_TEXT_S = "text_s"
@@ -98,9 +100,12 @@ CONFIG_SCHEMA = cv.All(
                     cv.Optional(CONF_FROM_BOTTOM, default=False): cv.boolean,
                 }
             ),
+            # `sound: false` leaves the speaker alone. The pin switches its amplifier on while a sound plays.
+            cv.Optional(CONF_SOUND, default=False): cv.boolean,
+            cv.Optional(CONF_SPEAKER): cv.All(cv.only_on_esp32, cv.use_id(speaker.Speaker)),
+            cv.Optional(CONF_AMPLIFIER_PIN): cv.All(cv.only_on_esp32, pins.gpio_output_pin_schema),
             # Accepted, but not used yet
             cv.Optional(CONF_BATTERY, default=False): cv.boolean,
-            cv.Optional(CONF_SOUND, default=False): cv.boolean,
         }
     ).extend(cv.COMPONENT_SCHEMA),
     _use_lvgl_widgets,
@@ -134,6 +139,11 @@ async def to_code(config):
         await i2c.register_i2c_device(motor, motor_config)
         cg.add(var.set_motor(motor))
     cg.add(var.set_has_vibration(config[CONF_VIBRATION]))
+    if CONF_SPEAKER in config:
+        amplifier = cg.nullptr
+        if CONF_AMPLIFIER_PIN in config:
+            amplifier = await cg.gpio_pin_expression(config[CONF_AMPLIFIER_PIN])
+        cg.add(var.set_speaker(await cg.get_variable(config[CONF_SPEAKER]), amplifier, config[CONF_SOUND]))
     if (pictures := config.get(CONF_COMPLETE_PICTURES)) is not None:
         te_pin = cg.nullptr
         if CONF_TE_PIN in pictures:

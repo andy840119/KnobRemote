@@ -28,6 +28,10 @@ void KnobRemote::setup() {
   }
 #endif
   this->load_motor_();
+#ifdef USE_SPEAKER
+  if (this->sound_ != nullptr)
+    this->sound_->setup();
+#endif
 
   this->test_.start();
   this->ui_.show_test(this->test_, App.get_name() + ".local");
@@ -50,6 +54,10 @@ void KnobRemote::loop() {
   this->gestures_.loop(now);
   this->loop_test_(now);
   this->frame_.loop(now);
+#ifdef USE_SPEAKER
+  if (this->sound_ != nullptr)
+    this->test_changed_ |= this->sound_->loop(now);
+#endif
   if (this->motor_ != nullptr && this->motor_->loop(now)) {
     ESP_LOGI(TAG, "Motor check: result %d, %d and %d Hz", static_cast<int>(this->motor_->result()),
              this->motor_->measured(0), this->motor_->measured(1));
@@ -99,6 +107,11 @@ void KnobRemote::on_test_command_(const std::string &command) {
     const bool strong = command == "vibrate_long";
     this->run_vibration_(strong);
     this->test_.event("vibrate", strong ? "long" : "short");
+#ifdef USE_SPEAKER
+  } else if (command == "sound" && this->has_sound_) {
+    this->sound_->play(millis());
+    this->test_.event("sound");
+#endif
   } else if (!this->on_motor_command_(command)) {
     return;
   }
@@ -141,6 +154,12 @@ bool KnobRemote::on_motor_command_(const std::string &command) {
 std::string KnobRemote::test_json_() const {
   return this->test_.to_json([this](JsonObject root) {
     root["vibration"] = this->has_vibration_;
+#ifdef USE_SPEAKER
+    if (this->has_sound_) {
+      static const char *const SOUNDS[] = {"idle", "playing", "playing", "playing", "failed"};
+      root["sound"] = SOUNDS[static_cast<uint8_t>(this->sound_->state())];
+    }
+#endif
     if (this->motor_ == nullptr)
       return;
     static const char *const RESULTS[] = {"", "linear", "rotating", "unknown", "no_answer"};

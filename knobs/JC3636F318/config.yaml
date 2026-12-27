@@ -4,14 +4,14 @@
 # The pins and driver chips come from a hardware test config for this board.
 #
 # Variables:
-#   enable_sound       Use the speaker                (default: false, no ES8389 support in ESPHome)
+#   enable_sound       Use the speaker                (default: true)
 #   enable_vibration   Use the vibration motor        (default: true)
 #   enable_battery     Use the battery                (default: false, not used yet)
 #   steps_per_turn     Knob steps in one full turn    (default: 30)
 #   pulses_per_step    Knob pulses per step           (default: 1)
 
 defaults:
-  enable_sound: false
+  enable_sound: true
   enable_vibration: true
   enable_battery: false
   steps_per_turn: 30
@@ -41,7 +41,15 @@ i2c:
     sda: GPIO10
     scl: GPIO11
     frequency: 400kHz
-  # The audio chip (ES8389, 0x10) is on SDA GPIO42 and SCL GPIO43. ESPHome has no component for it.
+  - id: i2c_audio                 # Audio chip (0x10)
+    sda: GPIO42
+    scl: GPIO43
+    frequency: 100kHz
+
+i2s_audio:
+  - id: i2s_codec                 # No MCLK: the board joins GPIO48 to the data line, so never drive it
+    i2s_bclk_pin: GPIO44
+    i2s_lrclk_pin: GPIO46
 
 spi:
   - id: lcd_qspi
@@ -98,6 +106,28 @@ light:
   # There is also a ring of 12 WS2812 LEDs on GPIO61, shared with the BOOT button. It is not set up
   # here because the spec does not use it.
 
+# ---------------- Sound ----------------
+
+# The ES8389 drives the speaker and the headphone jack. Plugging in headphones disconnects the speaker.
+# Not set up: its two microphones (data on GPIO47).
+audio_dac:
+  - platform: es8389              # Also in this repository
+    id: codec
+    i2c_id: i2c_audio
+    sample_rate: 48000
+    bits_per_sample: 32bit        # With 16 bit at 48 kHz, thinG-OS had loud noise on this board
+
+speaker:
+  - platform: i2s_audio
+    id: codec_speaker
+    i2s_audio_id: i2s_codec
+    dac_type: external
+    i2s_dout_pin: GPIO45
+    audio_dac: codec
+    sample_rate: 48000            # The same as for the codec. Convert other sounds to 48 kHz first
+    bits_per_sample: 32bit
+    channel: stereo
+
 # ---------------- Knob, vibration, battery ----------------
 
 sensor:
@@ -120,7 +150,9 @@ sensor:
 knob_remote:                      # This component
   knob: knob
   touchscreen_id: touch
-  sound: ${enable_sound}          # Not used yet
+  sound: ${enable_sound}
+  speaker: codec_speaker
+  amplifier_pin: GPIO49           # On only while a sound plays
   vibration: ${enable_vibration}
   battery: ${enable_battery}      # Not used yet
   complete_pictures:

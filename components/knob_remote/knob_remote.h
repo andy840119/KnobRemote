@@ -8,6 +8,7 @@
 #include "frame.h"
 #include "gesture.h"
 #include "motor.h"
+#include "sound.h"
 #include "ui.h"
 #include "web.h"
 
@@ -45,6 +46,14 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   /// The vibration chip. Without one, vibrating runs the `on_vibrate` automation.
   void set_motor(MotorBus *bus) { this->motor_ = std::make_unique<Motor>(bus); }
   void set_has_vibration(bool has_vibration) { this->has_vibration_ = has_vibration; }
+#ifdef USE_SPEAKER
+  /// `amplifier` can be nullptr. Without `use`, the amplifier only stays off.
+  void set_speaker(speaker::Speaker *speaker, GPIOPin *amplifier, bool use) {
+    this->sound_ = std::make_unique<Sound>(speaker);
+    this->sound_->set_amplifier(amplifier);
+    this->has_sound_ = use;
+  }
+#endif
   void set_text_s_font(font::Font *font, int size, font::Font *second = nullptr) {
     this->ui_.text_s.set(font, size, second);
   }
@@ -96,6 +105,10 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   std::unique_ptr<Motor> motor_;
   ESPPreferenceObject motor_preference_;
   esphome::Trigger<bool> vibrate_trigger_;
+#ifdef USE_SPEAKER
+  std::unique_ptr<Sound> sound_;
+  bool has_sound_{false};
+#endif
 
   Web web_;
   Ui ui_;
