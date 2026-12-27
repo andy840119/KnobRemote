@@ -42,7 +42,7 @@
 | [Switch](../control/switch/README.md) | `container-overlay` | 關閉時 `ring-trigger`，開啟時整個填滿 | `middle-icon` | 沒有 |
 | 唯讀元件 | `container-card` | 沒有 | `middle-reading` | 沒有 |
 | [天氣](../control/weather/README.md) | `container-card` 加 `carousel-slide` | `ring-page`，在卡片裡 | `middle-reading` | 沒有 |
-| [設定與小工具](../settings/README.md) | `container-overlay` | `ring-page` | `middle-options` | 收起 |
+| [設定與小工具](../settings/README.md) | `container-shade` | `ring-page`，在上方 | `middle-options`，左右排列 | 沒有 |
 | [倒數計時](../apps/countdown/README.md) | `container-overlay` | `ring-level`、`ring-progress` | `middle-value` | 開始、暫停 |
 | [時間到](../apps/countdown/README.md) | `container-overlay` | `ring-alert` | `middle-status` | 沒有 |
 | [連線中](../system/connecting/README.md) | `container-overlay` | `ring-waiting` | `middle-status` | 沒有 |

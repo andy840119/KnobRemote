@@ -84,7 +84,7 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 
 ## 切換選項
 
-在 Select、Text-select 或[設定與小工具](settings.md)轉旋鈕換到另一個選項時播放。
+在 Select 或 Text-select 轉旋鈕換到另一個選項時播放。
 
 <img src="../../design/device/control/select/frames.svg" width="827" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
 
@@ -98,6 +98,27 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 - 速度的變化和切換 info card 相同。
 - 換到下一個選項時往上移動，換到上一個時往下移動。
 - 斜線和水平線約差 12°，右端偏上。
+
+## 下拉欄
+
+打開或關閉[設定與小工具](settings.md)時播放。
+
+<img src="../../design/device/settings/open-frames.svg" width="660" alt="下拉欄打開的四個瞬間：0、50、100、200 ms">
+
+| 部分 | 打開 | 關閉 |
+| --- | --- | --- |
+| 下拉欄 | 從螢幕上方外整塊滑下來，200 ms | 往上滑出去，150 ms |
+| 原本的畫面 | 位置不動，立即變暗 | 立即恢復 |
+
+- 一開始快，接近終點時變慢（ease-out）。
+- 下滑是一個指令，下拉欄不會跟著手指移動。
+
+轉旋鈕換到另一個項目時，和切換選項相同，只是改成左右移動：
+
+<img src="../../design/device/settings/frames.svg" width="827" alt="切換項目的五個瞬間：0、30、60、120、300 ms">
+
+- 換到下一個項目時往左移動，換到上一個時往右移動。斜線和垂直線約差 18°，上端偏右。
+- 上方的底色和刻度直接換成新的項目，時間不動。
 
 ## Button 觸發
 

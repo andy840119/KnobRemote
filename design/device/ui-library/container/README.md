@@ -6,7 +6,8 @@
 
 | 元件 | 名稱 | 什麼時候用 |
 | --- | --- | --- |
-| [全螢幕 UI](overlay/README.md) | `container-overlay` | 操作 control、設定和裝置狀態，蓋住整個螢幕 |
+| [全螢幕 UI](overlay/README.md) | `container-overlay` | 操作 control、小工具和裝置狀態，蓋住整個螢幕 |
+| [下拉欄](shade/README.md) | `container-shade` | 從上方拉下來選擇設定或小工具，蓋住螢幕的 3/4 |
 | [卡片](card/README.md) | `container-card` | 只能看的內容，蓋在 panel 中央 |
 | [Info card](info-card/README.md) | `container-info-card` | Home 的內容，由使用者排版 |
 

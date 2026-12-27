@@ -4,7 +4,7 @@
 
 | 元件 | 名稱 | 什麼時候用 |
 | --- | --- | --- |
-| [按鈕](button/README.md) | `ring-bottom-button` | OK、返回、開始、暫停、收起、回 Home |
+| [按鈕](button/README.md) | `ring-bottom-button` | OK、返回、開始、暫停、回 Home |
 
 一個畫面最多一個。
 

@@ -1,6 +1,6 @@
 # 設定與小工具
 
-從畫面上方下滑拉出。規則見 [settings.md](../../../spec/device/settings.md)。
+在 Home 或 panel 往下滑拉出的下拉欄，像手機的狀態欄。規則見 [settings.md](../../../spec/device/settings.md)。
 
 <table>
 <tr>
@@ -13,9 +13,28 @@
 </tr>
 </table>
 
-設定與小工具和 [Select](../control/select/README.md) 使用同一套畫面和動畫，中間多了圖示和目前的數值。點下方的「︿」會關閉。沒有喇叭的裝置不顯示「聲音」。
+- **佔螢幕的 3/4：** 下面留著變暗的原畫面，看得出是下拉欄。點那裡或上滑會關閉。
+- **上方是時間：** 色塊跟著目前的項目換色，最上緣的刻度表示第幾個項目。
+- **一次一個項目：** 中間只有大圖示和目前的數值，不顯示名稱。左右是前後的項目。
+- **沒有喇叭的裝置：** 不顯示「聲音」。
 
-小工具從同一個清單進入，畫面在 [apps/](../apps/README.md)。
+## 打開
+
+<img src="open-frames.svg" width="660" alt="下拉欄打開的四個瞬間：0、50、100、200 ms">
+
+## 切換項目
+
+轉旋鈕或點左右的圖示。
+
+<img src="frames.svg" width="827" alt="切換項目的五個瞬間：0、30、60、120、300 ms">
+
+## 調整亮度
+
+點中間進入。亮度使用和 [Slider](../control/slider/README.md) 相同的全螢幕 UI。聲音不用進入，點一下直接開關。
+
+## 小工具
+
+小工具也從下拉欄進入，畫面在 [apps/](../apps/README.md)。
 
 ## 使用的共用元件
 
@@ -23,7 +42,7 @@
 
 | 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../ui-library/container/overlay/README.md) `container-overlay` |
+| 容器 | [全螢幕 UI](../ui-library/container/overlay/README.md) `container-overlay`、[下拉欄](../ui-library/container/shade/README.md) `container-shade` |
 | 外圈 | [量](../ui-library/ring/level/README.md) `ring-level`、[Page](../ui-library/ring/page/README.md) `ring-page` |
 | 外圈下方 | [按鈕](../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
 | 中間 | [數值](../ui-library/middle/value/README.md) `middle-value`、[選項](../ui-library/middle/options/README.md) `middle-options` |
