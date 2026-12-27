@@ -1045,6 +1045,7 @@ def option_row(items, at, move=None):
 
 
 LOW_BATTERY = 20  # percent
+CHARGED = 150  # hue: green
 INDICATOR_SIZE = 40
 INDICATOR_GAP = 14
 
@@ -1056,13 +1057,13 @@ def battery_width(level, charging=False, percent=False):
 
 @pattern("indicator-battery")
 def battery(left, y, level, charging=False, percent=False):
-    """level: 0 to 100, shown in steps of 10. Red when it is low, unless it is charging."""
+    """level: 0 to 100, shown in steps of 10. Green while it charges and when it is full, red when it is low."""
     step = round(level / 10) * 10
     if charging:
         name = f"battery-charging-{max(step, 10)}"
     else:
         name = "battery-outline" if step == 0 else "battery" if step == 100 else f"battery-{step}"
-    color = active(DANGER) if level <= LOW_BATTERY and not charging else T["text"]
+    color = active(CHARGED) if charging or step == 100 else active(DANGER) if level <= LOW_BATTERY else T["text"]
     # The charging icon has its battery further to the left.
     out = icon(left + INDICATOR_SIZE * (0.375 if charging else 0.25), y, name, INDICATOR_SIZE, color)
     if percent:
@@ -1398,7 +1399,7 @@ def pattern_demos():
             ("有電池", settings(0, power=(80,)))]),
         "indicator-battery": ("狀態圖示：電量", [
             (caption, backdrop(hue) + battery(C - battery_width(*power) / 2, C, *power)) for caption, power in (
-                ("一般", (80,)), ("20% 以下", (15,)), ("充電中", (60, True)), ("加上數字", (80, False, True)))]),
+                ("一般", (80,)), ("20% 以下", (15,)), ("充電中", (60, True)), ("滿電", (100,)), ("加上數字", (80, False, True)))]),
         "container-card": ("容器：卡片", [("唯讀元件", reading("濕度", "water-percent", SENSOR, "58", "%")), ("天氣", weather(2))]),
     }
 
