@@ -519,13 +519,11 @@ def bottom(applied, changed=True, outline=None):
     return bottom_ok() if applied else bottom_apply(changed, outline)
 
 
-def status(hue, icon_name, label, sub=None):
+def status(hue, icon_name, label):
     """The middle of a screen that tells what the device is doing. Red needs attention, blue is under
-    way. It has the size of the centre of a panel."""
-    up = 10 if sub else 0
+    way. It has the size of the centre of a panel, and one line of text."""
     out = circle(C, C, CENTER_R + 6, T["bg"]) + circle(C, C, CENTER_R, fill(hue))
-    out += icon(C, 146 - up, icon_name, 72, ON_ACTIVE) + text(C, 216 - up, label, M, ON_ACTIVE)
-    return out + (text(C, 246, sub, S, ON_ACTIVE) if sub else "")
+    return out + icon(C, 146, icon_name, 72, ON_ACTIVE) + text(C, 216, label, M, ON_ACTIVE)
 
 
 def backdrop(hue):
@@ -1012,7 +1010,7 @@ def countdown(value, level, state):
 
 
 def time_is_up(lit=True):
-    return backdrop(DANGER) + ring_alert(DANGER, lit) + status(DANGER, "bell-ring", "時間到", "碰一下停止")
+    return backdrop(DANGER) + ring_alert(DANGER, lit) + status(DANGER, "bell-ring", "時間到")
 
 
 # ---------------------------------------------------------------- system
@@ -1035,8 +1033,8 @@ def connecting(turn=0, animated=False):
 
 
 def not_configured():
-    out = backdrop(HOME) + status(HOME, "monitor-dashboard", "尚未設定", "用瀏覽器開啟")
-    return out + text(C, 314, "knobremote.local", S, T["text"])
+    out = backdrop(HOME) + status(HOME, "monitor-dashboard", "尚未設定")
+    return out + text(C, 318, "knobremote.local", S, T["text"])
 
 
 # ---------------------------------------------------------------- one control at a time
