@@ -35,7 +35,7 @@ board, not with the YAML. If it reports a chip mismatch, choose **Change board**
 | Headphones | 3.5 mm jack on the same output. Plugging in disconnects the speaker |
 | Microphones | Two, on the ES8389. They and the speaker take turns, because they share the clock lines |
 | SD card | Slot for a TF card. Not set up |
-| Battery | Voltage read by the ADC through a 15k / 10k divider, after the power switch. With USB plugged in it is that of USB, about 4.7 V. Whether the battery is charging cannot be read |
+| Battery | Voltage read by the ADC ([`esp32s31_adc`](../../components/esp32s31_adc)) through a 15k / 10k divider, after the power switch. With USB plugged in it is that of USB, about 4.7 V. Whether the battery is charging cannot be read |
 | LEDs | Ring of 12 WS2812, clockwise, the first one at the bottom. Only used by its test |
 
 This information comes from a hardware test configuration for this board.

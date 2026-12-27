@@ -319,7 +319,7 @@ function watchLevels(microphone) {
 
 // ---------------------------------------------------------------- Battery
 
-const SUPPLIES = { unknown: "量測中", battery: "電池", usb: "USB", implausible: "讀數異常，請看裝置的 log 裡 adc 的 Calibration" };
+const SUPPLIES = { unknown: "量測中", battery: "電池", usb: "USB", implausible: "讀數異常" };
 const volts = (mv) => mv === undefined ? "–" : `${(mv / 1000).toFixed(2)} V`;
 const supply = { min: undefined, max: undefined };
 function watchBattery(battery) {

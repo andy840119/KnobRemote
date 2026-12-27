@@ -156,10 +156,9 @@ sensor:
     pin_up: GPIO2                 # Turning right
     pin_down: GPIO3               # Turning left
 
-  - platform: adc
+  - platform: esp32s31_adc        # Also in this repository. The one of ESPHome cannot convert the values of this chip
     id: battery_voltage
     pin: GPIO51
-    attenuation: 0db
     samples: 8
     update_interval: 10s
     filters:

@@ -21,7 +21,7 @@ class Battery {
   State state() const {
     if (std::isnan(this->voltage_))
       return State::UNKNOWN;
-    // The device does not run below this, and USB does not give more. The ADC without its calibration does.
+    // The device does not run below this, and USB does not give more.
     if (this->voltage_ < 2.5f || this->voltage_ > 5.5f)
       return State::IMPLAUSIBLE;
     // A full battery has 4.2 V. USB arrives through a diode, with about 4.7 V.
