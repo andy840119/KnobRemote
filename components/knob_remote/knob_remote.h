@@ -1,0 +1,115 @@
+#pragma once
+
+#include <cmath>
+#include <memory>
+#include <string>
+
+#include "frame.h"
+#include "gesture.h"
+#include "motor.h"
+#include "tests.h"
+#include "ui.h"
+#include "web.h"
+
+#include "esphome/components/lvgl/lvgl_esphome.h"
+#include "esphome/components/touchscreen/touchscreen.h"
+#include "esphome/core/automation.h"
+#include "esphome/core/component.h"
+#include "esphome/core/defines.h"
+#include "esphome/core/preferences.h"
+
+#ifdef USE_SENSOR
+#include "esphome/components/sensor/sensor.h"
+#endif
+
+namespace esphome::knob_remote {
+
+/// Connects the parts of the device. For now it only runs the tests (tests.h), which start with the device. Pages and
+/// controls are not part of this yet.
+class KnobRemote final : public Component, public touchscreen::TouchListener {
+ public:
+  void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
+#ifdef USE_SENSOR
+  void set_knob(sensor::Sensor *knob) { this->knob_ = knob; }
+  template<typename T> void set_battery_voltage(T *sensor) { this->tests_.set_battery_voltage(sensor); }
+#endif
+  void set_touchscreen(touchscreen::Touchscreen *touchscreen) { touchscreen->register_listener(this); }
+  /// Send complete pictures. `te_pin` is the refresh signal of the screen, or nullptr.
+  void set_complete_pictures(InternalGPIOPin *te_pin, bool from_bottom) {
+    this->complete_pictures_ = true;
+    this->frame_.set_te_pin(te_pin);
+    this->frame_.set_from_bottom(from_bottom);
+    this->tests_.set_complete_pictures(from_bottom);
+  }
+  void set_pulses_per_step(int pulses) { this->pulses_per_step_ = pulses; }
+  void set_steps_per_turn(int steps) { this->tests_.set_steps_per_turn(steps); }
+  void set_test_pin(size_t line, int pin) { this->tests_.set_pin(line, pin); }
+  /// The vibration chip. Without one, vibrating runs the `on_vibrate` automation.
+  void set_motor(MotorBus *bus) { this->motor_ = std::make_unique<Motor>(bus); }
+  void set_has_vibration(bool has_vibration) { this->tests_.set_has_vibration(has_vibration); }
+#ifdef USE_SPEAKER
+  void set_speaker(speaker::Speaker *speaker, GPIOPin *amplifier, bool use) {
+    this->tests_.set_speaker(speaker, amplifier, use);
+  }
+#endif
+#ifdef USE_MICROPHONE
+  void set_microphone(microphone::Microphone *microphone) { this->tests_.set_microphone(microphone); }
+#endif
+#ifdef USE_LIGHT
+  void set_backlight(light::LightState *light) { this->tests_.set_backlight(light); }
+  void set_light_ring(light::LightState *light, size_t top) { this->tests_.set_light_ring(light, top); }
+#endif
+  void set_text_s_font(font::Font *font, int size, font::Font *second = nullptr) {
+    this->ui_.text_s.set(font, size, second);
+  }
+  void set_number_xl_font(font::Font *font, int size, font::Font *second = nullptr) {
+    this->ui_.number_xl.set(font, size, second);
+  }
+  void set_web_page(const uint8_t *data, size_t size) { this->web_.set_page(data, size); }
+  /// Called with true for the long vibration
+  esphome::Trigger<bool> *get_vibrate_trigger() { return &this->vibrate_trigger_; }
+
+  void setup() override;
+  void loop() override;
+  void dump_config() override;
+  // After LVGL
+  float get_setup_priority() const override { return setup_priority::LATE; }
+
+  /// Turn the knob from code, for a board without a knob sensor or for testing. Right is positive.
+  void turn(int steps);
+
+  // touchscreen::TouchListener
+  void update(const touchscreen::TouchPoints_t &points) override;
+  void release() override;
+
+ protected:
+  void run_vibration_(bool strong);
+  void load_motor_();
+  void save_motor_();
+
+  lvgl::LvglComponent *lvgl_{nullptr};
+#ifdef USE_SENSOR
+  sensor::Sensor *knob_{nullptr};
+#endif
+  int pulses_per_step_{1};
+  float knob_position_{NAN};
+  std::unique_ptr<Motor> motor_;
+  ESPPreferenceObject motor_preference_;
+  esphome::Trigger<bool> vibrate_trigger_;
+
+  Web web_;
+  Ui ui_;
+  Frame frame_;
+  bool complete_pictures_{false};
+  Tests tests_{this->ui_, this->frame_};
+  GestureRecognizer gestures_{&this->tests_};
+  HighFrequencyLoopRequester fast_loop_;  // while a finger is on the screen
+};
+
+template<typename... Ts> class TurnAction final : public esphome::Action<Ts...>, public Parented<KnobRemote> {
+ public:
+  TEMPLATABLE_VALUE(int, steps)
+  void play(const Ts &...x) override { this->parent_->turn(this->steps_.value(x...)); }
+};
+
+}  // namespace esphome::knob_remote

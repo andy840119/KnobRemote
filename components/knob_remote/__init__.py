@@ -1,0 +1,205 @@
+"""KnobRemote. For now it drives the hardware of a knob and shows a test screen."""
+
+import gzip
+from pathlib import Path
+
+from esphome import automation, pins
+import esphome.codegen as cg
+from esphome.components import i2c, light, microphone, sensor, speaker, touchscreen, web_server_base
+from esphome.components.lvgl import defines as lvgl_defines, lv_validation
+from esphome.components.lvgl.lvcode import LvglComponent
+import esphome.config_validation as cv
+from esphome.const import CONF_ID, CONF_MICROPHONE, CONF_SIZE
+from esphome.core import CORE, HexInt
+
+CODEOWNERS = ["@andy840119"]
+DEPENDENCIES = ["font", "lvgl", "network"]
+
+
+def AUTO_LOAD():
+    # The host platform has no web server in ESPHome, so web.cpp brings a small one for the simulator
+    return ["json", "web_server_base"] if CORE.is_esp32 else ["json"]
+
+
+CONF_AMPLIFIER_PIN = "amplifier_pin"
+CONF_BACKLIGHT = "backlight"
+CONF_BATTERY = "battery"
+CONF_BATTERY_VOLTAGE = "battery_voltage"
+CONF_COMPLETE_PICTURES = "complete_pictures"
+CONF_FONTS = "fonts"
+CONF_FROM_BOTTOM = "from_bottom"
+CONF_KNOB = "knob"
+CONF_LIGHT_RING = "light_ring"
+CONF_LIGHT_RING_TOP = "light_ring_top"
+CONF_LVGL_ID = "lvgl_id"
+CONF_MOTOR = "motor"
+CONF_NUMBER_XL = "number_xl"
+CONF_ON_VIBRATE = "on_vibrate"
+CONF_PAGE_DATA_ID = "page_data_id"
+CONF_PULSES_PER_STEP = "pulses_per_step"
+CONF_SOUND = "sound"
+CONF_SPEAKER = "speaker"
+CONF_STEPS = "steps"
+CONF_STEPS_PER_TURN = "steps_per_turn"
+CONF_TEXT_S = "text_s"
+CONF_TE_PIN = "te_pin"
+CONF_TEST_PINS = "test_pins"
+CONF_TOUCHSCREEN_ID = "touchscreen_id"
+CONF_VIBRATION = "vibration"
+
+knob_remote_ns = cg.esphome_ns.namespace("knob_remote")
+KnobRemote = knob_remote_ns.class_("KnobRemote", cg.Component)
+MotorI2C = knob_remote_ns.class_("MotorI2C", i2c.I2CDevice)
+TurnAction = knob_remote_ns.class_("TurnAction", automation.Action, cg.Parented.template(KnobRemote))
+
+HERE = Path(__file__).parent
+TEXT_FONTS = (CONF_TEXT_S, CONF_NUMBER_XL)
+# One font, or a second one for the characters that the first does not have
+FONT_OR_FONTS = cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1, max=2))
+
+
+def _gpio_number(value):
+    return cv.int_range(min=0, max=63)(str(value).upper().removeprefix("GPIO"))
+
+
+def _use_web_server(config):
+    if CORE.is_esp32:
+        web_server_base.add_httpd_clients(2, "knob_remote")
+    return config
+
+
+def _use_lvgl_widgets(config):
+    # The screens are drawn from C++, so tell LVGL which widgets to compile
+    lvgl_defines.add_lv_use("arc", "label")
+    return config
+
+
+CONFIG_SCHEMA = cv.All(
+    cv.Schema(
+        {
+            cv.GenerateID(): cv.declare_id(KnobRemote),
+            cv.GenerateID(CONF_LVGL_ID): cv.use_id(LvglComponent),
+            cv.GenerateID(CONF_TOUCHSCREEN_ID): cv.use_id(touchscreen.Touchscreen),
+            cv.GenerateID(CONF_PAGE_DATA_ID): cv.declare_id(cg.uint8),
+            cv.Optional(CONF_KNOB): cv.use_id(sensor.Sensor),
+            cv.Required(CONF_FONTS): cv.Schema({cv.Required(name): FONT_OR_FONTS for name in TEXT_FONTS}),
+            cv.Optional(CONF_ON_VIBRATE): automation.validate_automation(single=True),
+            # A DRV2605 or DRV2605L. Without it, `on_vibrate` has to do the vibrating.
+            cv.Optional(CONF_MOTOR): cv.All(
+                cv.requires_component("i2c"),
+                cv.Schema({cv.GenerateID(): cv.declare_id(MotorI2C)}).extend(i2c.i2c_device_schema(0x5A)),
+            ),
+            cv.Optional(CONF_VIBRATION, default=False): cv.boolean,
+            cv.Optional(CONF_PULSES_PER_STEP, default=1): cv.int_range(min=1, max=16),
+            cv.Optional(CONF_STEPS_PER_TURN, default=30): cv.int_range(min=1, max=360),
+            # The two lines of the knob, to show what they really do.
+            # Plain numbers, because these pins belong to the knob sensor and are only watched here.
+            cv.Optional(CONF_TEST_PINS): cv.All(cv.only_on_esp32, [_gpio_number], cv.Length(min=2, max=2)),
+            # Collect what LVGL draws, and send it to the screen as one picture. Needs PSRAM.
+            cv.Optional(CONF_COMPLETE_PICTURES): cv.Schema(
+                {
+                    # The refresh signal (TE) of the screen. The screen has to be told to send it.
+                    cv.Optional(CONF_TE_PIN): cv.All(cv.only_on_esp32, pins.internal_gpio_input_pin_schema),
+                    # True when the screen is mirrored vertically: it then reads the picture from the bottom
+                    cv.Optional(CONF_FROM_BOTTOM, default=False): cv.boolean,
+                }
+            ),
+            # `sound: false` leaves the speaker alone. The pin switches its amplifier on while a sound plays.
+            cv.Optional(CONF_SOUND, default=False): cv.boolean,
+            cv.Optional(CONF_SPEAKER): cv.All(cv.only_on_esp32, cv.use_id(speaker.Speaker)),
+            cv.Optional(CONF_AMPLIFIER_PIN): cv.All(cv.only_on_esp32, pins.gpio_output_pin_schema),
+            # Two microphones in stereo. They only run while their test is shown.
+            cv.Optional(CONF_MICROPHONE): cv.All(cv.only_on_esp32, cv.use_id(microphone.Microphone)),
+            # The light of the screen. Its brightness can be changed while the screen is tested.
+            cv.Optional(CONF_BACKLIGHT): cv.All(cv.only_on_esp32, cv.use_id(light.LightState)),
+            # Addressable LEDs. They are only used while their test is shown.
+            cv.Optional(CONF_LIGHT_RING): cv.All(cv.only_on_esp32, cv.use_id(light.AddressableLightState)),
+            # The LED at the top of the ring, counted from 0. The others follow clockwise.
+            cv.Optional(CONF_LIGHT_RING_TOP, default=0): cv.int_range(min=0),
+            # The supply voltage of the device in V. `battery: false` leaves it alone.
+            cv.Optional(CONF_BATTERY, default=False): cv.boolean,
+            cv.Optional(CONF_BATTERY_VOLTAGE): cv.All(cv.only_on_esp32, cv.use_id(sensor.Sensor)),
+        }
+    ).extend(cv.COMPONENT_SCHEMA),
+    _use_lvgl_widgets,
+    _use_web_server,
+)
+
+
+def _font_size(font_id):
+    for entry in CORE.config["font"]:
+        if entry[CONF_ID].id == font_id.id:
+            return entry[CONF_SIZE]
+    raise cv.Invalid(f"No font with the id {font_id}")
+
+
+def _build_page():
+    """The page is one file, compressed"""
+    return gzip.compress((HERE / "web" / "index.html").read_bytes(), mtime=0)
+
+
+async def to_code(config):
+    var = cg.new_Pvariable(config[CONF_ID])
+    await cg.register_component(var, config)
+    cg.add(var.set_lvgl(await cg.get_variable(config[CONF_LVGL_ID])))
+    cg.add(var.set_touchscreen(await cg.get_variable(config[CONF_TOUCHSCREEN_ID])))
+    if CONF_KNOB in config:
+        cg.add(var.set_knob(await cg.get_variable(config[CONF_KNOB])))
+    cg.add(var.set_pulses_per_step(config[CONF_PULSES_PER_STEP]))
+    cg.add(var.set_steps_per_turn(config[CONF_STEPS_PER_TURN]))
+    if motor_config := config.get(CONF_MOTOR):
+        motor = cg.new_Pvariable(motor_config[CONF_ID])
+        await i2c.register_i2c_device(motor, motor_config)
+        cg.add(var.set_motor(motor))
+    cg.add(var.set_has_vibration(config[CONF_VIBRATION]))
+    if CONF_SPEAKER in config:
+        amplifier = cg.nullptr
+        if CONF_AMPLIFIER_PIN in config:
+            amplifier = await cg.gpio_pin_expression(config[CONF_AMPLIFIER_PIN])
+        cg.add(var.set_speaker(await cg.get_variable(config[CONF_SPEAKER]), amplifier, config[CONF_SOUND]))
+    if CONF_MICROPHONE in config:
+        cg.add(var.set_microphone(await cg.get_variable(config[CONF_MICROPHONE])))
+    if config[CONF_BATTERY] and CONF_BATTERY_VOLTAGE in config:
+        cg.add(var.set_battery_voltage(await cg.get_variable(config[CONF_BATTERY_VOLTAGE])))
+    if CONF_BACKLIGHT in config:
+        cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT])))
+    if CONF_LIGHT_RING in config:
+        ring = await cg.get_variable(config[CONF_LIGHT_RING])
+        cg.add(var.set_light_ring(ring, config[CONF_LIGHT_RING_TOP]))
+    if (pictures := config.get(CONF_COMPLETE_PICTURES)) is not None:
+        te_pin = cg.nullptr
+        if CONF_TE_PIN in pictures:
+            te_pin = await cg.gpio_pin_expression(pictures[CONF_TE_PIN])
+        cg.add(var.set_complete_pictures(te_pin, pictures[CONF_FROM_BOTTOM]))
+    for i, pin in enumerate(config.get(CONF_TEST_PINS, [])):
+        cg.add(var.set_test_pin(i, pin))
+
+    fonts = config[CONF_FONTS]
+    for name in TEXT_FONTS:
+        first, *second = [await cg.get_variable(font_id) for font_id in fonts[name]]
+        cg.add(getattr(var, f"set_{name}_font")(first, _font_size(fonts[name][0]), *second))
+
+    page = _build_page()
+    cg.add(var.set_web_page(cg.progmem_array(config[CONF_PAGE_DATA_ID], [HexInt(b) for b in page]), len(page)))
+
+    if CONF_ON_VIBRATE in config:
+        await automation.build_automation(var.get_vibrate_trigger(), [(cg.bool_, "strong")], config[CONF_ON_VIBRATE])
+
+
+@automation.register_action(
+    "knob_remote.turn",
+    TurnAction,
+    cv.maybe_simple_value(
+        {
+            cv.GenerateID(): cv.use_id(KnobRemote),
+            cv.Required(CONF_STEPS): cv.templatable(cv.int_),
+        },
+        key=CONF_STEPS,
+    ),
+    synchronous=True,
+)
+async def turn_to_code(config, action_id, template_arg, args):
+    var = cg.new_Pvariable(action_id, template_arg)
+    await cg.register_parented(var, config[CONF_ID])
+    cg.add(var.set_steps(await cg.templatable(config[CONF_STEPS], args, cg.int_)))
+    return var

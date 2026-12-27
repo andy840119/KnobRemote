@@ -1,22 +1,25 @@
 # JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
 #
-# DRAFT: this preset does not work yet, because the knob_remote component is not implemented. The
-# pins and driver chips come from a hardware test config for this board. Values marked "not
-# measured" still have to be checked on the board.
+# HARDWARE TEST: one test for each part of the board, chosen on the web page. Pages and controls come later.
+# The pins and driver chips come from a hardware test config for this board.
 #
 # Variables:
-#   enable_sound       Use the speaker                (default: false, no ES8389 support in ESPHome)
+#   enable_sound       Use the speaker                (default: true)
 #   enable_vibration   Use the vibration motor        (default: true)
-#   enable_battery     Use the battery                (default: false)
-#   steps_per_turn     Knob steps in one full turn    (default: 24, not measured)
-#   pulses_per_step    Knob pulses per step           (default: 1, not measured)
+#   enable_battery     Use the battery voltage        (default: true)
 
 defaults:
-  enable_sound: false
+  enable_sound: true
   enable_vibration: true
-  enable_battery: false
-  steps_per_turn: 24
-  pulses_per_step: 1
+  enable_battery: true
+
+packages:
+  ui: !include ../common/ui.yaml  # LVGL and fonts
+
+external_components:
+  - source:
+      type: local
+      path: ../../components      # The components of this repository, always in the same version as this file
 
 esphome:
   min_version: 2026.12.0
@@ -32,11 +35,6 @@ psram:
   mode: octal
   speed: 200MHz
 
-external_components:
-  # Knob and vibration drivers, pinned so that an upstream change cannot break the build.
-  - source: github://nilsan/media-knob@6dd50bd90ac28ddb89675c5667bdea1d71295351
-    components: [knob_pcnt, drv2605]
-
 # ---------------- Buses ----------------
 
 i2c:
@@ -44,7 +42,15 @@ i2c:
     sda: GPIO10
     scl: GPIO11
     frequency: 400kHz
-  # The audio chip (ES8389, 0x10) is on SDA GPIO42 and SCL GPIO43. ESPHome has no component for it.
+  - id: i2c_audio                 # Audio chip (0x10)
+    sda: GPIO42
+    scl: GPIO43
+    frequency: 100kHz
+
+i2s_audio:
+  - id: i2s_codec                 # No MCLK: the board joins GPIO48 to the data line, so never drive it
+    i2s_bclk_pin: GPIO44
+    i2s_lrclk_pin: GPIO46
 
 spi:
   - id: lcd_qspi
@@ -62,7 +68,9 @@ display:
     bus_mode: quad
     cs_pin: GPIO13
     reset_pin: GPIO18
-    data_rate: 40MHz
+    data_rate: 80MHz
+    init_sequence:                # Added to the one of the model
+      - [0x35, 0x00]              # Send the refresh signal (TE)
     invert_colors: true
     color_order: rgb
     transform:
@@ -96,36 +104,85 @@ light:
     output: backlight_pwm
     restore_mode: ALWAYS_ON
 
-  # There is also a ring of 12 WS2812 LEDs on GPIO61, shared with the BOOT button. It is not set up
-  # here because the spec does not use it.
+  - platform: esp32_rmt_led_strip # Ring of 12 WS2812. Only for the test, the spec does not use it
+    id: light_ring
+    pin:
+      number: GPIO61              # Shared with the BOOT button
+      ignore_strapping_warning: true
+    num_leds: 12
+    chipset: WS2812
+    channel_colors: GRB
+    restore_mode: ALWAYS_OFF
+
+# ---------------- Sound ----------------
+
+# The ES8389 drives the speaker and the headphone jack. Plugging in headphones disconnects the speaker.
+# The speaker and the two microphones take turns, because they share the clock lines.
+audio_dac:
+  - platform: es8389              # Also in this repository
+    id: codec
+    i2c_id: i2c_audio
+    sample_rate: 48000
+    bits_per_sample: 32bit        # With 16 bit at 48 kHz, thinG-OS had loud noise on this board
+    microphone: codec_microphones
+    mic_gain: 30.5dB              # From the example of the manufacturer
+
+speaker:
+  - platform: i2s_audio
+    id: codec_speaker
+    i2s_audio_id: i2s_codec
+    dac_type: external
+    i2s_dout_pin: GPIO45
+    audio_dac: codec
+    sample_rate: 48000            # The same as for the codec. Convert other sounds to 48 kHz first
+    bits_per_sample: 32bit
+    channel: stereo
+
+microphone:
+  - platform: i2s_audio
+    id: codec_microphones
+    i2s_audio_id: i2s_codec
+    adc_type: external
+    i2s_din_pin: GPIO47
+    sample_rate: 48000            # The same as for the codec
+    bits_per_sample: 32bit
+    channel: stereo
 
 # ---------------- Knob, vibration, battery ----------------
 
 sensor:
-  - platform: knob_pcnt           # One pulse line per direction, not a quadrature encoder
+  - platform: knob_remote         # One switch per direction, not a quadrature encoder
     id: knob
-    pin_up: GPIO2                 # Turning right; direction not measured
-    pin_down: GPIO3               # Turning left; direction not measured
+    pin_up: GPIO2                 # Turning right
+    pin_down: GPIO3               # Turning left
 
-  - platform: adc
+  - platform: esp32s31_adc        # Also in this repository. The one of ESPHome cannot convert the values of this chip
     id: battery_voltage
     pin: GPIO51
-    attenuation: 0db
     samples: 8
     update_interval: 10s
     filters:
-      - multiply: 2.5             # 15k / 10k divider. The ADC is not calibrated: a rough value only
-
-drv2605:
-  id: haptic
-  i2c_id: i2c_touch
-  actuator: lra
+      - multiply: 2.5             # 15k / 10k divider, after the power switch. With USB it is the voltage of USB
 
 # ---------------- KnobRemote ----------------
 
 knob_remote:                      # This component
+  knob: knob
+  touchscreen_id: touch
   sound: ${enable_sound}
+  speaker: codec_speaker
+  amplifier_pin: GPIO49           # On only while a sound plays
+  microphone: codec_microphones
+  backlight: backlight
+  light_ring: light_ring
+  light_ring_top: 6               # The first LED is at the bottom
   vibration: ${enable_vibration}
   battery: ${enable_battery}
-  steps_per_turn: ${steps_per_turn}
-  pulses_per_step: ${pulses_per_step}
+  battery_voltage: battery_voltage
+  complete_pictures:
+    te_pin: GPIO19                # From the JC3636F118, not confirmed on this board. The log tells if it works
+    from_bottom: true             # Because of mirror_y
+  steps_per_turn: 30              # So that the pointer turns as far as the knob
+  test_pins: [GPIO2, GPIO3]       # The two lines of the knob, for the test page
+  motor:                          # DRV2605. Kind, calibration and effects: on the web page
+    i2c_id: i2c_touch

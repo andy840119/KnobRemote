@@ -1,0 +1,60 @@
+# Runs KnobRemote as a program on Linux or macOS, for trying the test screen and the web page without a knob.
+# It uses the same component and fonts as the real device.
+# How to use it: dev/README.md
+
+esphome:
+  name: knob-simulator
+
+host:
+
+logger:
+  level: DEBUG
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+
+packages:
+  ui: !include ../knobs/common/ui.yaml
+
+display:
+  - platform: sdl
+    id: lcd
+    dimensions:
+      width: 360
+      height: 360
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: sdl
+    id: touch
+    sdl_id: lcd
+
+# The arrow keys are the knob
+binary_sensor:
+  - platform: sdl
+    id: key_right
+    sdl_id: lcd
+    key: SDLK_RIGHT
+    trigger_on_initial_state: true
+    on_press:
+      - knob_remote.turn: 1
+  - platform: sdl
+    id: key_left
+    sdl_id: lcd
+    key: SDLK_LEFT
+    trigger_on_initial_state: true
+    on_press:
+      - knob_remote.turn: -1
+
+knob_remote:
+  steps_per_turn: 30
+  vibration: true
+  complete_pictures:
+    from_bottom: true
+  on_vibrate:
+    - logger.log:
+        format: "Vibration: %s"
+        args: ['strong ? "long" : "short"']

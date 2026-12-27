@@ -14,10 +14,12 @@ Include `config.yaml` and override only what you need. See [Usage](../README.md#
 
 | Board | Chip | Screen | Status |
 | --- | --- | --- | --- |
-| [JC3636F318](JC3636F318/README.md) | ESP32-S31 | 1.8" round, touch | Draft: needs the `knob_remote` component, which is not implemented |
+| [JC3636F318](JC3636F318/README.md) | ESP32-S31 | 1.8" round, touch | Hardware test: a test for each part, see its README |
 
 A round touch screen and a knob are both required. See
 [doc/hardware.md](../doc/hardware.md) (Traditional Chinese).
+
+The `common/` folder holds what every board shares: the fonts and the LVGL setup.
 
 ## Settings
 
@@ -29,12 +31,18 @@ at the top of the file.
 | `enable_sound` | Use the speaker. The web page can then turn sound on or off |
 | `enable_vibration` | Use the vibration motor. The web page can then turn vibration on or off |
 | `enable_battery` | Use the battery. The web page can then set the sleep and wake behaviour |
-| `steps_per_turn` | How many steps the knob has in one full turn |
-| `pulses_per_step` | How many pulses the knob sends per step |
+
+What belongs to the board, such as its pins and the number of knob steps in one turn, is not a variable. To try
+another value, [override it](../README.md#override-something-that-is-not-a-variable):
+
+```yaml
+knob_remote:
+  steps_per_turn: 30
+```
 
 ## Adding a knob
 
 1. Create a folder named after the model printed on the board, for example `JC3636F318/`.
 2. Add a `README.md` with the chips and pins, and a `config.yaml` that lists its variables and their
-   defaults at the top.
+   defaults at the top. It loads the components from `../../components`, like the other presets.
 3. Add a row to the table above, and an example in [`examples/`](../examples/).
