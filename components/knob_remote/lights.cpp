@@ -53,7 +53,8 @@ void Lights::show_() {
     if (this->state_ != nullptr) {
       const uint8_t brightness = one ? BRIGHTNESS_ONE : BRIGHTNESS;
       auto scale = [brightness](uint8_t value) { return static_cast<uint8_t>(value * brightness / 255); };
-      (*this->strip_())[i].set_raw(other ? Color(0, 0, BRIGHTNESS_OTHERS)
+      const size_t led = this->clockwise_ || i == 0 ? i : this->colors_.size() - i;
+      (*this->strip_())[led].set_raw(other ? Color(0, 0, BRIGHTNESS_OTHERS)
                                          : Color(scale(color.r), scale(color.g), scale(color.b)));
     }
 #endif

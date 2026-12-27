@@ -114,6 +114,8 @@ void Ui::show_tab(Tab tab, const std::string &url) {
   this->tab_ = tab;
   this->view_ = {};
   View &view = this->view_;
+  if (tab == Tab::SCREEN)
+    return;  // show_pattern() fills the whole screen
 
   if (tab == Tab::KNOB) {
     this->circle_line_(this->base_, style::ARC_R, style::ARC_W, style::track());
@@ -187,6 +189,126 @@ void Ui::refresh_finger(const DeviceTest &test) {
   float x, y;
   this->to_design_(test.touch().x, test.touch().y, x, y);
   lv_obj_align(finger, LV_ALIGN_CENTER, this->px_(x - C), this->px_(y - C));
+}
+
+/// The patterns that do not move. They are drawn directly, because they have hundreds of parts.
+void Ui::draw_pattern(lv_event_t *event) {
+  const auto pattern = static_cast<DisplayTest::Pattern>(reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
+  lv_layer_t *layer = lv_event_get_layer(event);
+  lv_area_t screen;
+  lv_obj_get_coords(lv_event_get_current_target_obj(event), &screen);
+  const int size = lv_area_get_width(&screen);
+  lv_draw_rect_dsc_t rect;
+  lv_draw_rect_dsc_init(&rect);
+  auto draw = [&](int x, int y, int width, int height, lv_color_t color) {
+    const lv_area_t area{screen.x1 + x, screen.y1 + y, screen.x1 + x + width - 1, screen.y1 + y + height - 1};
+    rect.bg_color = color;
+    lv_draw_rect(layer, &rect, &area);
+  };
+  switch (pattern) {
+    case DisplayTest::Pattern::CHECKER: {
+      const int field = size / 18;
+      for (int y = 0; y * field < size; y++) {
+        for (int x = y % 2; x * field < size; x += 2)
+          draw(x * field, y * field, field, field, style::text());
+      }
+      break;
+    }
+    case DisplayTest::Pattern::LINES:
+      // Every second row in the upper half, every second column in the lower half
+      for (int i = 0; i < size / 2; i += 2)
+        draw(0, i, size, 1, style::text());
+      for (int i = 0; i < size; i += 2)
+        draw(i, size / 2, 1, size - size / 2, style::text());
+      break;
+    case DisplayTest::Pattern::GRADIENT: {
+      static constexpr int STEPS = 128;
+      for (int band = 0; band < 4; band++) {
+        for (int i = 0; i < STEPS; i++) {
+          const uint8_t value = i * 255 / (STEPS - 1);
+          const int left = i * size / STEPS, top = band * size / 4;
+          draw(left, top, (i + 1) * size / STEPS - left, (band + 1) * size / 4 - top,
+               lv_color_make(band == 0 || band == 3 ? value : 0, band == 1 || band == 3 ? value : 0,
+                             band >= 2 ? value : 0));
+        }
+      }
+      break;
+    }
+    case DisplayTest::Pattern::RED:
+      draw(0, 0, size, size, lv_color_hex(0xFF0000));
+      break;
+    case DisplayTest::Pattern::GREEN:
+      draw(0, 0, size, size, lv_color_hex(0x00FF00));
+      break;
+    case DisplayTest::Pattern::BLUE:
+      draw(0, 0, size, size, lv_color_hex(0x0000FF));
+      break;
+    case DisplayTest::Pattern::WHITE:
+      draw(0, 0, size, size, lv_color_hex(0xFFFFFF));
+      break;
+    default:
+      break;  // black
+  }
+}
+
+void Ui::show_pattern(const DisplayTest &test) {
+  if (this->tab_ != Tab::SCREEN)
+    return;
+  lv_obj_clean(this->base_);
+  this->view_ = {};
+  View &view = this->view_;
+  if (test.pattern() == DisplayTest::Pattern::INDICATOR) {
+    // The same as in the test of the knob
+    this->circle_line_(this->base_, style::ARC_R, style::ARC_W, style::track());
+    view.pointer = this->arc_(this->base_, 0, 1, style::ARC_R, style::POINTER_W, style::text());
+    view.number = this->label_(this->base_, this->number_xl, "", style::text(), C, 162);
+  } else if (test.is_moving()) {
+    view.bar = lv_obj_create(this->base_);
+    lv_obj_remove_style_all(view.bar);
+    lv_obj_set_style_bg_color(view.bar, style::text(), 0);
+    lv_obj_set_style_bg_opa(view.bar, LV_OPA_COVER, 0);
+    const bool sideways = test.pattern() == DisplayTest::Pattern::BAR_X;
+    lv_obj_set_size(view.bar, sideways ? this->px_(style::BAR_W) : this->size_,
+                    sideways ? this->size_ : this->px_(style::BAR_W));
+  } else {
+    lv_obj_t *canvas = this->layer_(this->base_);
+    lv_obj_add_event_cb(canvas, Ui::draw_pattern, LV_EVENT_DRAW_MAIN,
+                        reinterpret_cast<void *>(static_cast<uintptr_t>(test.pattern())));
+  }
+  if (test.is_moving()) {
+    view.fps = this->label_(this->base_, this->text_s, "", style::text(), C, 272);
+    lv_obj_set_style_bg_color(view.fps, style::bg(), 0);  // stays readable while the bar is behind it
+    lv_obj_set_style_bg_opa(view.fps, LV_OPA_COVER, 0);
+    lv_obj_set_hidden(view.fps, true);
+  }
+  this->refresh_pattern(test, true);
+}
+
+void Ui::set_fps(int fps) {
+  lv_obj_t *label = this->view_.fps;
+  if (label == nullptr)
+    return;
+  lv_obj_set_hidden(label, fps < 0);
+  lv_label_set_text_fmt(label, "%d fps", fps);
+  this->move_label_(label, this->text_s, C, 272);
+}
+
+void Ui::refresh_pattern(const DisplayTest &test, bool whole) {
+  if (this->tab_ != Tab::SCREEN)
+    return;
+  if (this->view_.pointer != nullptr) {
+    const float angle = 360.0f * test.place();
+    this->set_angles_(this->view_.pointer, angle - style::POINTER_DEG / 2.0f, angle + style::POINTER_DEG / 2.0f);
+    this->set_number_(std::lround(angle) % 360);
+  }
+  if (this->view_.bar != nullptr) {
+    // Comes in on one side and leaves on the other
+    const int at = this->px_(test.place() * (style::CANVAS + style::BAR_W) - style::BAR_W);
+    const bool sideways = test.pattern() == DisplayTest::Pattern::BAR_X;
+    lv_obj_set_pos(this->view_.bar, sideways ? at : 0, sideways ? 0 : at);
+  }
+  if (whole)
+    lv_obj_invalidate(this->base_);
 }
 
 /// The number is the louder of the two, in dB

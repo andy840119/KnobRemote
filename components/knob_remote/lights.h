@@ -24,6 +24,9 @@ class Lights {
   void set_light(light::LightState *state) { this->state_ = state; }
 #endif
 
+  /// Whether the second LED is to the right of the first one, looking at the front
+  void set_clockwise(bool clockwise) { this->clockwise_ = clockwise; }
+
   void start();
   void stop();
   void set_mode(Mode mode, uint32_t now);
@@ -33,7 +36,7 @@ class Lights {
   Mode mode() const { return this->mode_; }
   /// The LED that is on in ONE_BY_ONE, from 0
   size_t current() const { return this->current_; }
-  /// For the screen. The LEDs have another brightness.
+  /// Clockwise from the first LED, for the screen. The LEDs have another brightness.
   const std::vector<Color> &colors() const { return this->colors_; }
 
  protected:
@@ -52,6 +55,7 @@ class Lights {
   }
   light::LightState *state_{nullptr};
 #endif
+  bool clockwise_{true};
   Mode mode_{Mode::OFF};
   size_t current_{0};
   uint32_t moved_at_{0};

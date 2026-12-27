@@ -20,6 +20,23 @@ class Frame {
   void set_te_pin(InternalGPIOPin *pin) { this->te_pin_ = pin; }
   /// The screen reads the picture from the bottom, as it does when mirrored vertically
   void set_from_bottom(bool from_bottom) { this->from_bottom_ = from_bottom; }
+  bool is_from_bottom() const { return this->from_bottom_; }
+  /// Whether to wait for the refresh signal, for testing
+  void set_in_step(bool in_step) { this->in_step_ = in_step; }
+  bool is_in_step() const { return this->in_step_; }
+
+  /// About the pictures that were sent since the last reset, for testing
+  struct Statistics {
+    uint32_t pictures{0};
+    uint32_t torn{0};     ///< the screen was reading the rows while they were sent, so it showed two pictures at once
+    uint32_t longest{0};  ///< µs to send one
+  };
+  const Statistics &statistics() const { return this->statistics_; }
+  /// All pictures since the start
+  uint32_t sent() const { return this->sent_; }
+  void reset_statistics() { this->statistics_ = {}; }
+  /// µs between two pictures of the screen, or 0 without a refresh signal
+  uint32_t refresh_period() const;
 
   void setup(lvgl::LvglComponent *lvgl);
   void dump_config() const;
@@ -41,13 +58,17 @@ class Frame {
 
   void collect_(const lv_area_t &area, const uint8_t *pixels);
   void send_(lv_display_t *display);
-  void send_area_(lv_display_t *display, const lv_area_t &area);
-  void wait_for_beam_();
+  void send_part_(lv_display_t *display, const lv_area_t &part);
+  Beam beam_() const;
+  void wait_for_beam_(int first, int end);
 
   InternalGPIOPin *te_pin_{nullptr};
   Signal signal_;
   bool from_bottom_{false};
+  bool in_step_{true};
   bool reported_{false};
+  Statistics statistics_;
+  uint32_t sent_{0};
   int width_{0}, height_{0};
   size_t pixel_size_{0};
   uint8_t *picture_{nullptr};

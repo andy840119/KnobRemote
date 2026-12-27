@@ -39,6 +39,14 @@ class Beam {
     return static_cast<uint64_t>(free) * this->period_ / this->rows_ + 1 - passed;
   }
 
+  /// The number of the first picture that shows a row written at `time`, counted from the last signal. Rows with
+  /// different numbers are on the screen together with older ones.
+  int first_picture(int row, uint32_t time) const {
+    const int64_t read = static_cast<int64_t>(row) * this->period_ / this->rows_;
+    const int64_t late = static_cast<int32_t>(time - this->at_) - read;
+    return late <= 0 ? -static_cast<int>(-late / this->period_) : static_cast<int>((late - 1) / this->period_) + 1;
+  }
+
  protected:
   int rows_;
   uint32_t at_{0}, period_{0};

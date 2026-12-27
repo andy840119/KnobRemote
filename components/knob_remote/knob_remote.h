@@ -5,6 +5,7 @@
 #include <string>
 
 #include "device_test.h"
+#include "display_test.h"
 #include "frame.h"
 #include "gesture.h"
 #include "lights.h"
@@ -41,6 +42,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   void set_complete_pictures(InternalGPIOPin *te_pin, bool from_bottom) {
     this->complete_pictures_ = true;
     this->frame_.set_te_pin(te_pin);
+    this->from_bottom_ = from_bottom;
     this->frame_.set_from_bottom(from_bottom);
   }
   void set_pulses_per_step(int pulses) { this->pulses_per_step_ = pulses; }
@@ -64,8 +66,10 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   }
 #endif
 #ifdef USE_LIGHT
-  void set_light_ring(light::LightState *light) {
+  void set_backlight(light::LightState *light) { this->backlight_ = light; }
+  void set_light_ring(light::LightState *light, bool clockwise) {
     this->lights_.set_light(light);
+    this->lights_.set_clockwise(clockwise);
     this->has_lights_ = true;
   }
 #endif
@@ -111,6 +115,10 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   void on_test_command_(const std::string &command);
   void loop_test_(uint32_t now);
   bool on_show_command_(const std::string &command);
+  bool on_display_command_(const std::string &command);
+  void reset_display_options_();
+  void set_brightness_(int percent);
+  void loop_display_test_(uint32_t now);
   bool on_lights_command_(const std::string &command);
   bool on_motor_command_(const std::string &command);
   void on_gesture_(const char *kind, const char *detail, const char *text);
@@ -142,6 +150,17 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   Ui ui_;
   Frame frame_;
   bool complete_pictures_{false};
+  bool from_bottom_{false};
+  DisplayTest display_test_;
+  bool draw_whole_{false};
+#ifdef USE_LIGHT
+  light::LightState *backlight_{nullptr};
+#endif
+  int brightness_{100}, old_brightness_{100};  // percent
+  bool show_fps_{true};
+  int fps_{0};
+  uint32_t fps_at_{0}, fps_sent_{0};
+  HighFrequencyLoopRequester display_loop_;  // while the test of the screen is shown
   GestureRecognizer gestures_{this};
   DeviceTest test_;
   uint32_t test_shown_at_{0};

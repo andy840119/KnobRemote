@@ -55,6 +55,14 @@ int main() {
     printf("FAIL is_running\n");
     failures++;
   }
+  // The signal was at 1000000. A row in the middle is read half a period later.
+  const uint32_t middle = 1000000 + static_cast<uint32_t>(PERIOD) / 2;
+  if (beam.first_picture(ROWS / 2, middle - 10) != 0 || beam.first_picture(ROWS / 2, middle + 10) != 1 ||
+      beam.first_picture(0, middle) != 1 || beam.first_picture(0, 1000000 - 10) != 0 ||
+      beam.first_picture(ROWS / 2, middle + 16600 + 10) != 2) {
+    printf("FAIL first_picture\n");
+    failures++;
+  }
   printf("%d cases, %d failures, longest wait %.1f ms\n", cases, failures, longest / 1000);
   return failures != 0;
 }

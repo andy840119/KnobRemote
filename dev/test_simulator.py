@@ -93,7 +93,7 @@ async def run(program, shots):
     check("the page is served", (await web("/"))[0], 200)
     first = await state()
     check("the test starts with the device", [event[2:4] for event in first["events"]], [["reset", ""]])
-    tabs = ["knob", "touch", "vibration", "speaker", "microphone", "lights"]
+    tabs = ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights"]
     check("it starts with the knob, and has every test", (first["tab"], first["tabs"]), ("knob", tabs))
     check("another address is refused", (await web("/api/config"))[0], 404)
 
@@ -132,6 +132,32 @@ async def run(program, shots):
     check("press-swipe", kinds[-3:], [("hold", ""), ("press_swipe", "up"), ("hold_release", "")])
 
     # ---- The other tests
+    await web("/api/test", b"show display")
+    await web("/api/test", b"display speed knob")
+    before = (await state())["display"]
+    check("the screen test starts with the indicator", (before["pattern"], before["speed"]), ("indicator", "knob"))
+    await turn(8)
+    now = (await state())["display"]
+    check("the knob moves the pattern", (now["place"] - before["place"]) % 1000 in range(266, 268), True)
+    await shot("display-indicator")
+    for pattern in ("bar_x", "bar_y", "checker", "lines", "gradient", "red"):
+        await web("/api/test", f"display pattern {pattern}".encode())
+        check(f"pattern {pattern}", (await state())["display"]["pattern"], pattern)
+        await shot(f"display-{pattern}")
+    await web("/api/test", b"display from_bottom 0")
+    check("an option changes", (await state())["display"]["from_bottom"], False)
+    await web("/api/test", b"display pattern indicator")
+    await web("/api/test", b"display speed fast")
+    first_place = (await state())["display"]
+    check("the pattern moves by itself", (await state())["display"]["pictures"] > first_place["pictures"] + 5, True)
+    await web("/api/test", b"display limit 10")
+    await web("/api/test", b"display brightness 40")
+    await web("/api/test", b"display brightness 0")
+    await settle(2.2)
+    now = (await state())["display"]
+    check("the pictures per second are limited", now["fps"] in range(8, 13), True)
+    check("the brightness changes, but not to nothing", now["brightness"], 40)
+    await shot("display-fps")
     await web("/api/test", b"show vibration")
     await web("/api/test", b"vibrate_short")
     await shot("vibration")
@@ -154,7 +180,7 @@ async def run(program, shots):
     check("an unknown test changes nothing", (await state())["tab"], "lights")
     await web("/api/test", b"show knob")
     now = await state()
-    check("back to the knob", (now["tab"], now["position"], "microphone" in now, "lights" in now), ("knob", 2, False, False))
+    check("back to the knob", (now["tab"], now["position"], "microphone" in now, "lights" in now), ("knob", 10, False, False))
 
     # ---- Count again
     await web("/api/test", b"reset")

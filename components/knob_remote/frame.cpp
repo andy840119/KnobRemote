@@ -79,58 +79,94 @@ void Frame::collect_(const lv_area_t &area, const uint8_t *pixels) {
   this->areas_.push_back(area);
 }
 
+/// Goes over the picture once, in the direction in which the screen reads it, and sends all areas in the same rows
+/// together. One area after the other would go back to rows that the screen may be reading by then.
 void Frame::send_(lv_display_t *display) {
-  // In the order in which the screen reads them
-  std::sort(this->areas_.begin(), this->areas_.end(), [this](const lv_area_t &a, const lv_area_t &b) {
-    return this->from_bottom_ ? a.y2 > b.y2 : a.y1 < b.y1;
-  });
-  this->wait_for_beam_();
-  for (const lv_area_t &area : this->areas_)
-    this->send_area_(display, area);
-  this->areas_.clear();
-}
-
-/// In chunks, in the same direction as the screen reads. The copy is needed because an area can be narrower than
-/// the picture, and because the display driver sends from internal memory without a detour.
-void Frame::send_area_(lv_display_t *display, const lv_area_t &area) {
-  const size_t length = lv_area_get_width(&area) * this->pixel_size_;
-  const int rows = lv_area_get_height(&area);
-  for (int done = 0; done < rows; done += CHUNK_ROWS) {
-    const int count = std::min(CHUNK_ROWS, rows - done);
-    lv_area_t chunk = area;
-    chunk.y1 = this->from_bottom_ ? area.y2 + 1 - done - count : area.y1 + done;
-    chunk.y2 = chunk.y1 + count - 1;
-    for (int i = 0; i < count; i++) {
-      memcpy(this->chunk_ + i * length,
-             this->picture_ + ((chunk.y1 + i) * this->width_ + chunk.x1) * this->pixel_size_, length);
-    }
-    lvgl::LvglComponent::static_flush_cb(display, &chunk, this->chunk_);
-  }
-}
-
-void Frame::wait_for_beam_() {
-  if (this->te_pin_ == nullptr || this->areas_.empty())
+  if (this->areas_.empty())
     return;
   int top = this->height_, bottom = 0;
   for (const lv_area_t &area : this->areas_) {
     top = std::min<int>(top, area.y1);
     bottom = std::max<int>(bottom, area.y2 + 1);
   }
-  const int first = this->from_bottom_ ? this->height_ - bottom : top;
-  const int end = this->from_bottom_ ? this->height_ - top : bottom;
+  // Rows in the order of the screen
+  auto in_order = [this](int row) { return this->from_bottom_ ? this->height_ - 1 - row : row; };
+  const int one = in_order(top), other = in_order(bottom - 1);
+  this->wait_for_beam_(std::min(one, other), std::max(one, other) + 1);
+
+  const Beam beam = this->beam_();
+  const uint32_t start = micros();
+  const bool check = beam.is_running(start);
+  int picture = 0;
+  bool torn = false, first = true;
+  const int first_band = top / CHUNK_ROWS, last_band = (bottom - 1) / CHUNK_ROWS;
+  for (int i = 0; i <= last_band - first_band; i++) {
+    const int band = this->from_bottom_ ? last_band - i : first_band + i;
+    for (const lv_area_t &area : this->areas_) {
+      lv_area_t part = area;
+      part.y1 = std::max<int>(area.y1, band * CHUNK_ROWS);
+      part.y2 = std::min<int>(area.y2, (band + 1) * CHUNK_ROWS - 1);
+      if (part.y1 > part.y2)
+        continue;
+      const uint32_t before = micros();
+      this->send_part_(display, part);
+      const uint32_t after = micros();
+      for (const int row : {part.y1, part.y2}) {
+        for (const uint32_t time : {before, after}) {
+          const int shown_in = check ? beam.first_picture(in_order(row), time) : 0;
+          picture = first ? shown_in : picture;
+          first = false;
+          torn |= shown_in != picture;
+        }
+      }
+    }
+  }
+  this->areas_.clear();
+  this->sent_++;
+  this->statistics_.pictures++;
+  this->statistics_.torn += torn;
+  this->statistics_.longest = std::max<uint32_t>(this->statistics_.longest, micros() - start);
+}
+
+/// The copy is needed because an area can be narrower than the picture, and because the display driver sends from
+/// internal memory without a detour.
+void Frame::send_part_(lv_display_t *display, const lv_area_t &part) {
+  const size_t length = lv_area_get_width(&part) * this->pixel_size_;
+  for (int y = part.y1; y <= part.y2; y++) {
+    memcpy(this->chunk_ + (y - part.y1) * length,
+           this->picture_ + (y * this->width_ + part.x1) * this->pixel_size_, length);
+  }
+  lvgl::LvglComponent::static_flush_cb(display, &part, this->chunk_);
+}
+
+Beam Frame::beam_() const {
   Beam beam(this->height_);
   uint32_t at;
   do {  // the interrupt can come between the two
     at = this->signal_.at;
     beam.set(at, this->signal_.period);
   } while (at != this->signal_.at);
-  const uint32_t start = micros();
-  if (!beam.is_running(start))
+  return beam;
+}
+
+uint32_t Frame::refresh_period() const {
+  return this->beam_().is_running(micros()) ? this->signal_.period : 0;
+}
+
+void Frame::wait_for_beam_(int first, int end) {
+  if (this->te_pin_ == nullptr || !this->in_step_)
     return;
-  const uint32_t wait = beam.wait(first, end, start);
-  if (wait > 2000)
-    delay(wait / 1000 - 1);  // lets other tasks work
-  while (micros() - start < wait) {
+  // Another task can make the wait too long, so look again afterwards
+  for (int tries = 0; tries < 3; tries++) {
+    const Beam beam = this->beam_();
+    const uint32_t start = micros();
+    const uint32_t wait = beam.is_running(start) ? beam.wait(first, end, start) : 0;
+    if (wait == 0)
+      return;
+    if (wait > 2000)
+      delay(wait / 1000 - 1);  // lets other tasks work
+    while (micros() - start < wait) {
+    }
   }
 }
 

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "device_test.h"
+#include "display_test.h"
 #include "lights.h"
 #include "microphones.h"
 #include "style.h"
@@ -43,6 +44,11 @@ class Ui {
   // These change the screen of their own test, and do nothing while another one is shown
   void refresh_knob(const DeviceTest &test);
   void refresh_finger(const DeviceTest &test);
+  /// Another pattern, and then its moving part. `whole` draws the complete screen again and not only what changed.
+  void show_pattern(const DisplayTest &test);
+  void refresh_pattern(const DisplayTest &test, bool whole);
+  /// Pictures per second, at the bottom of a moving pattern. Hidden when negative.
+  void set_fps(int fps);
   void refresh_microphones(const Microphones &microphones);
   void refresh_lights(const Lights &lights);
   /// The text in the middle, for touch, vibration and speaker
@@ -66,6 +72,7 @@ class Ui {
   int offset_x_{0}, offset_y_{0};
   lv_obj_t *base_{nullptr};
 
+  static void draw_pattern(lv_event_t *event);
   void set_number_(int number);
   void set_sides_(int left, int right);
 
@@ -73,7 +80,7 @@ class Ui {
   /// The parts of the screen that is shown. The ones that it does not have are nullptr.
   struct View {
     lv_obj_t *message{nullptr}, *number{nullptr}, *left{nullptr}, *right{nullptr};
-    lv_obj_t *pointer{nullptr}, *finger{nullptr};
+    lv_obj_t *pointer{nullptr}, *finger{nullptr}, *bar{nullptr}, *fps{nullptr};
     lv_obj_t *meters[2]{};
     std::vector<lv_obj_t *> lights;
   } view_;

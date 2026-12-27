@@ -22,12 +22,14 @@ def AUTO_LOAD():
 
 
 CONF_AMPLIFIER_PIN = "amplifier_pin"
+CONF_BACKLIGHT = "backlight"
 CONF_BATTERY = "battery"
 CONF_COMPLETE_PICTURES = "complete_pictures"
 CONF_FONTS = "fonts"
 CONF_FROM_BOTTOM = "from_bottom"
 CONF_KNOB = "knob"
 CONF_LIGHT_RING = "light_ring"
+CONF_LIGHT_RING_CLOCKWISE = "light_ring_clockwise"
 CONF_LVGL_ID = "lvgl_id"
 CONF_MOTOR = "motor"
 CONF_NUMBER_XL = "number_xl"
@@ -107,8 +109,12 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_AMPLIFIER_PIN): cv.All(cv.only_on_esp32, pins.gpio_output_pin_schema),
             # Two microphones in stereo. They only run while their test is shown.
             cv.Optional(CONF_MICROPHONE): cv.All(cv.only_on_esp32, cv.use_id(microphone.Microphone)),
+            # The light of the screen. Its brightness can be changed while the screen is tested.
+            cv.Optional(CONF_BACKLIGHT): cv.All(cv.only_on_esp32, cv.use_id(light.LightState)),
             # Addressable LEDs. They are only used while their test is shown.
             cv.Optional(CONF_LIGHT_RING): cv.All(cv.only_on_esp32, cv.use_id(light.AddressableLightState)),
+            # The direction in which the LEDs are numbered, looking at the front
+            cv.Optional(CONF_LIGHT_RING_CLOCKWISE, default=True): cv.boolean,
             # Accepted, but not used yet
             cv.Optional(CONF_BATTERY, default=False): cv.boolean,
         }
@@ -151,8 +157,11 @@ async def to_code(config):
         cg.add(var.set_speaker(await cg.get_variable(config[CONF_SPEAKER]), amplifier, config[CONF_SOUND]))
     if CONF_MICROPHONE in config:
         cg.add(var.set_microphone(await cg.get_variable(config[CONF_MICROPHONE])))
+    if CONF_BACKLIGHT in config:
+        cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT])))
     if CONF_LIGHT_RING in config:
-        cg.add(var.set_light_ring(await cg.get_variable(config[CONF_LIGHT_RING])))
+        ring = await cg.get_variable(config[CONF_LIGHT_RING])
+        cg.add(var.set_light_ring(ring, config[CONF_LIGHT_RING_CLOCKWISE]))
     if (pictures := config.get(CONF_COMPLETE_PICTURES)) is not None:
         te_pin = cg.nullptr
         if CONF_TE_PIN in pictures:

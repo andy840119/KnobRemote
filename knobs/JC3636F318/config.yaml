@@ -174,7 +174,9 @@ knob_remote:                      # This component
   speaker: codec_speaker
   amplifier_pin: GPIO49           # On only while a sound plays
   microphone: codec_microphones
+  backlight: backlight
   light_ring: light_ring
+  light_ring_clockwise: false     # Tried on the board
   vibration: ${enable_vibration}
   battery: ${enable_battery}      # Not used yet
   complete_pictures:

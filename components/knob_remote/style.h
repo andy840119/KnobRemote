@@ -17,6 +17,7 @@ static constexpr int POINTER_DEG = 8;
 
 // Test screens
 static constexpr int METER_DEG = 160;    ///< length of the meter of each microphone
+static constexpr int BAR_W = 36;         ///< of the bars that move over the screen
 static constexpr int LIGHT_R = 158;      ///< from the middle of the screen to each LED
 static constexpr int LIGHT_SIZE_R = 15;
 
@@ -28,7 +29,7 @@ inline lv_color_t track() { return lv_color_hex(0x264564); }
 inline lv_color_t finger() { return lv_color_hex(0x3698FA); }
 
 // Traditional Chinese only for now. Every character has to be in the text font.
-static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "震動", "喇叭", "麥克風", "燈環"};  // as Tab
+static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環"};  // as Tab
 static constexpr const char *TEXT_LEFT = "左";
 static constexpr const char *TEXT_RIGHT = "右";
 static constexpr const char *TEXT_ON_PAGE = "在網頁上操作";

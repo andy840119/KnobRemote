@@ -57,6 +57,7 @@ th + th, td + td { text-align: right; }
 button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 #log { height: 330px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+input[type=range] { width: 100%; max-width: 400px; accent-color: var(--accent); }
 .end { justify-content: flex-end; margin-top: 16px; }
 </style>
 </head>
@@ -81,6 +82,25 @@ button[aria-pressed=true] { border-color: var(--accent); background: var(--accen
     </div>
     <div data-tab="touch" hidden>
       <p class="muted small">在裝置上碰、按住或滑動。藍點應該跟著手指，下面會出現認出的手勢。</p>
+    </div>
+    <div data-tab="display" hidden>
+      <h3>畫面</h3>
+      <div class="actions" id="patterns"></div>
+      <p class="muted small" id="pattern-note"></p>
+      <div id="speed-area">
+        <h3>移動</h3><div class="actions" id="speeds"></div>
+        <h3>fps 上限</h3><div class="actions" id="limits"></div>
+      </div>
+      <h3><label for="brightness">亮度</label> <span id="brightness-value"></span></h3>
+      <input type="range" id="brightness" min="1" max="100">
+      <div id="sending">
+        <h3>送圖方式</h3>
+        <p class="muted small">看到閃爍或線條時，一次改一項，看會不會消失。離開這個測試時，亮度和這些設定都會恢復原狀。</p>
+        <div class="actions" id="display-options"></div>
+        <h3>裝置量到的數字</h3>
+        <table><tbody id="display-numbers"></tbody></table>
+        <p class="muted small">「可能撕裂」是裝置用時間推算的：螢幕讀到一半時，畫面剛好被改掉。如果是 0 但仍看到線條，原因就不是撕裂。</p>
+      </div>
     </div>
     <div data-tab="vibration" hidden>
       <div class="actions"><button id="vibrate-short">短震動</button><button id="vibrate-long">長震動</button></div>
@@ -148,7 +168,7 @@ const text = (x, y, size, fill, value) => svg("text", { x, y, "font-size": size,
 // ---------------------------------------------------------------- Test
 
 const DIRECTIONS = { left: "左", right: "右", up: "上", down: "下" };
-const TABS = { knob: "旋鈕", touch: "觸控", vibration: "震動", speaker: "喇叭", microphone: "麥克風", lights: "燈環" };
+const TABS = { knob: "旋鈕", touch: "觸控", display: "螢幕", vibration: "震動", speaker: "喇叭", microphone: "麥克風", lights: "燈環" };
 /** Which entries the log of a tab shows. The other tabs have no log. */
 const LOGS = { knob: ["reset", "line", "step", "lost"], touch: ["touch", "tap", "hold", "hold_release", "swipe", "press_swipe"] };
 const test = { state: null, seen: 0, log: [], message: "" };  // log: { us, kind, text }; without us: a remark
@@ -294,6 +314,59 @@ function watchLevels(microphone) {
 
 const LIGHTS = { red: ["紅色", "#f00"], green: ["綠色", "#0f0"], blue: ["藍色", "#00f"], white: ["白色", "#fff"], one_by_one: ["逐顆", "#fff"], off: ["關閉", null] };
 
+// ---------------------------------------------------------------- Screen
+
+const PATTERNS = {
+  indicator: ["轉動的指標", "和旋鈕畫面相同的指標和數字。看指標的邊緣有沒有閃爍的線條。"],
+  bar_x: ["直條左右移動", "直條應該一直是完整的一條。中間錯開就是撕裂。"],
+  bar_y: ["橫條上下移動", "橫條的高度應該不變，上下邊緣不該閃爍。"],
+  checker: ["棋盤格", "每一格應該一樣大，邊緣清楚。"],
+  lines: ["細線", "上半是橫線，下半是直線，每條 1 px。不該有缺線、雜點或跳動。"],
+  gradient: ["漸層", "由上到下是紅、綠、藍、灰，由暗到亮。有一點階梯是正常的，因為螢幕是 16 位元色。"],
+  red: ["紅色", "找顏色不對的點。"], green: ["綠色", "找顏色不對的點。"], blue: ["藍色", "找顏色不對的點。"],
+  white: ["白色", "找暗點，並看亮度是否均勻。"], black: ["黑色", "找亮點，並看邊緣是否漏光。"],
+};
+const SPEEDS = { knob: "跟著旋鈕", slow: "慢", normal: "中", fast: "快" };
+const LIMITS = { l0: "不限制", l30: "30", l20: "20", l10: "10", l5: "5" };  // not only digits, or JavaScript sorts them
+const OPTIONS = { show_fps: "在裝置上顯示 fps", in_step: "等螢幕的更新訊號", from_bottom: "從下往上送", whole: "每次重畫整個畫面" };
+/** Sends only the newest value, because moving the slider gives more of them than the device can take */
+const brightness = { wanted: null, sending: false, changedAt: -Infinity };
+async function sendBrightness() {
+  brightness.wanted = $("brightness").value;
+  brightness.changedAt = performance.now();
+  $("brightness-value").textContent = `${brightness.wanted}%`;
+  if (brightness.sending) return;  // the loop below also sends this one
+  brightness.sending = true;
+  for (let sent = null; sent !== brightness.wanted;) {
+    sent = brightness.wanted;
+    await sendTest(`display brightness ${sent}`);
+  }
+  brightness.sending = false;
+}
+const firsts = (table) => Object.fromEntries(Object.entries(table).map(([key, [name]]) => [key, name]));
+function drawDisplay(d) {
+  if (!d) return;
+  choices("patterns", firsts(PATTERNS), d.pattern, (key) => sendTest(`display pattern ${key}`));
+  $("pattern-note").textContent = PATTERNS[d.pattern][1];
+  $("speed-area").hidden = !["indicator", "bar_x", "bar_y"].includes(d.pattern);
+  choices("speeds", SPEEDS, d.speed, (key) => sendTest(`display speed ${key}`));
+  choices("limits", LIMITS, `l${d.limit}`, (key) => sendTest(`display limit ${key.slice(1)}`));
+  // Not right after a change, because the device has to report the new value first
+  if (!brightness.sending && performance.now() - brightness.changedAt > 1000) $("brightness").value = d.brightness;
+  $("brightness-value").textContent = `${$("brightness").value}%`;
+  $("sending").hidden = d.pictures === undefined;
+  if (d.pictures === undefined) return;
+  choices("display-options", OPTIONS, Object.keys(OPTIONS).filter((key) => d[key]),
+    (key) => sendTest(`display ${key} ${test.state.display[key] ? 0 : 1}`));
+  const percent = d.pictures ? ` (${(d.torn / d.pictures * 100).toFixed(1)}%)` : "";
+  $("display-numbers").replaceChildren(...[
+    ["螢幕更新", d.refresh_us ? `每 ${(d.refresh_us / 1000).toFixed(1)} ms` : "沒有更新訊號"],
+    ["目前 fps（每秒送出的畫面）", d.fps],
+    ["送一張最久", `${(d.longest_us / 1000).toFixed(1)} ms`],
+    ["可能撕裂的畫面", d.refresh_us ? `${d.torn} / ${d.pictures}${percent}` : "無法推算"],
+  ].map(tableRow));
+}
+
 // ---------------------------------------------------------------- Page
 
 const WHITE = "#fff", GREY = "#b4bac2", BLUE = "#3698fa", TRACK = "#264564";
@@ -305,6 +378,13 @@ const SCREENS = {
       text(C, 162, 96, WHITE, String(s.position)), text(C - 60, 236, 24, WHITE, `左 ${s.left}`), text(C + 60, 236, 24, WHITE, `右 ${s.right}`)];
   },
   touch: (s) => [s.touch && svg("circle", { cx: s.touch[0], cy: s.touch[1], r: 20, fill: BLUE })],
+  display({ display: { pattern, place } }) {
+    const at = place / 1000, degrees = at * 360;
+    if (pattern === "indicator") return [svg("circle", { cx: C, cy: C, r: 162, fill: "none", stroke: TRACK, "stroke-width": 32 }),
+      arc(degrees - 4, degrees + 4, 178, 46, WHITE), text(C, 162, 96, WHITE, String(Math.round(degrees) % 360))];
+    if (LIGHTS[pattern] || pattern === "black") return [svg("circle", { cx: C, cy: C, r: 180, fill: LIGHTS[pattern]?.[1] ?? "#000" })];
+    return [text(C, C, 24, WHITE, PATTERNS[pattern][0])];
+  },
   vibration: () => [],
   speaker: (s) => [s.sound === "playing" && text(C, C, 24, WHITE, "播放中")],
   microphone({ microphone: m }) {
@@ -324,7 +404,7 @@ const SCREENS = {
 function drawTestScreen(s) {
   return svg("svg", { viewBox: "-6 -6 372 372", class: "screen", role: "img", "aria-label": "裝置的畫面" },
     svg("circle", { cx: C, cy: C, r: 184, fill: "#000", stroke: "#6b737d", "stroke-width": 2 }),
-    ...(s ? [...SCREENS[s.tab](s), text(C, 82, 24, GREY, TABS[s.tab])] : []));
+    ...(s ? [...SCREENS[s.tab](s), s.tab !== "display" && text(C, 82, 24, GREY, TABS[s.tab])] : []));
 }
 const tableRow = (cells) => h("tr", {}, cells.map((cell) => h("td", {}, String(cell))));
 /** Buttons are made once and then only updated, or one could be replaced between pressing and releasing it */
@@ -334,7 +414,7 @@ function choices(id, names, chosen, choose, role) {
     box.dataset.shown = keys.join();
     box.replaceChildren(...keys.map((key) => h("button", { "data-key": key, role, onclick: () => choose(key) }, names[key])));
   }
-  for (const button of box.children) button.setAttribute(role ? "aria-selected" : "aria-pressed", button.dataset.key === chosen);
+  for (const button of box.children) button.setAttribute(role ? "aria-selected" : "aria-pressed", [].concat(chosen).includes(button.dataset.key));
 }
 function drawTest() {
   const s = test.state;
@@ -355,13 +435,15 @@ function drawTest() {
   });
   $("contacts").replaceChildren(...Object.keys(MODES).map((mode) => tableRow(contactRow(mode))));
 
+  drawDisplay(s.display);
+
   $("sound").disabled = s.sound === "playing";
   $("sound-message").textContent = s.sound === "failed" ? "測試音沒有播放完成，請看裝置的 log。" : "";
 
   $("levels").replaceChildren(...[["左", levels.left], ["右", levels.right]].map(([name, level]) =>
     tableRow([name, ...["now", "min", "max"].map((key) => level ? `${level[key]} dB` : "–")])));
   $("microphone-message").textContent = s.microphone?.state === "failed" ? "麥克風沒有送來資料，請看裝置的 log。" : "";
-  choices("light-modes", Object.fromEntries(Object.entries(LIGHTS).map(([mode, [name]]) => [mode, name])), s.lights?.mode, (mode) => sendTest(`lights ${mode}`));
+  choices("light-modes", firsts(LIGHTS), s.lights?.mode, (mode) => sendTest(`lights ${mode}`));
 
   // Only when something changed, or an open list would close
   const motor = JSON.stringify(s.motor);
@@ -394,6 +476,7 @@ function saveFile(name, content, type) {
   URL.revokeObjectURL(a.href);
 }
 
+$("brightness").oninput = sendBrightness;
 $("reset").onclick = () => sendTest("reset");
 $("vibrate-short").onclick = () => sendTest("vibrate_short");
 $("vibrate-long").onclick = () => sendTest("vibrate_long");
