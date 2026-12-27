@@ -35,10 +35,10 @@
 
 <!-- patterns-of control/sensor/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [卡片](../../ui-library/container-card/README.md) `container-card` |
-| 中間 | [讀數](../../ui-library/middle-reading/README.md) `middle-reading` |
+| 容器 | [卡片](../../ui-library/container/card/README.md) `container-card` |
+| 中間 | [讀數](../../ui-library/middle/reading/README.md) `middle-reading` |
 
 <!-- end -->
 

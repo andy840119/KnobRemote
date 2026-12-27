@@ -37,7 +37,7 @@
 
 所有全螢幕 UI 都相同，不管外圈是哪一種樣式。
 
-<img src="../../design/device/ui-library/container-overlay/enter-frames.svg" width="660" alt="外圈進場的四個瞬間：0、50、100、150 ms">
+<img src="../../design/device/ui-library/container/overlay/enter-frames.svg" width="660" alt="外圈進場的四個瞬間：0、50、100、150 ms">
 
 | 部分 | 進場 | 退場 |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 
 「連線中」時播放，直到連上。
 
-<img src="../../design/device/ui-library/ring-waiting/animated.svg" width="160" alt="等待，實際速度">
+<img src="../../design/device/ui-library/ring/waiting/animated.svg" width="160" alt="等待，實際速度">
 
 外圈有 36 條長條。最高的帶頭，後面 8 條逐漸變矮，順時針繞圈，2.4 秒一圈，速度固定。
 
@@ -78,7 +78,7 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 
 倒數計時的時間到時播放，直到使用者停止。
 
-<img src="../../design/device/ui-library/ring-alert/animated.svg" width="160" alt="提醒，實際速度">
+<img src="../../design/device/ui-library/ring/alert/animated.svg" width="160" alt="提醒，實際速度">
 
 外圈的 60 條刻度一起閃爍，亮 0.5 秒、暗 0.5 秒。中間的內容不閃。
 

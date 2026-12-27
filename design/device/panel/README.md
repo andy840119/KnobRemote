@@ -4,14 +4,14 @@
 
 <table>
 <tr>
-<td align="center"><img src="lights.svg" width="160" alt="Lights panel，燈光開啟"><br>Lights panel，燈光開啟</td>
-<td align="center"><img src="lights-off.svg" width="160" alt="Lights panel，燈光關閉"><br>Lights panel，燈光關閉</td>
-<td align="center"><img src="lights-knob-ux.svg" width="160" alt="Lights panel，Knob UX，目前的 control 是亮度"><br>Lights panel，Knob UX，目前的 control 是亮度</td>
+<td align="center" width="186"><img src="lights.svg" width="160" alt="Lights panel，燈光開啟"><br>Lights panel，燈光開啟</td>
+<td align="center" width="186"><img src="lights-off.svg" width="160" alt="Lights panel，燈光關閉"><br>Lights panel，燈光關閉</td>
+<td align="center" width="186"><img src="lights-knob-ux.svg" width="160" alt="Lights panel，Knob UX，目前的 control 是亮度"><br>Lights panel，Knob UX，目前的 control 是亮度</td>
 </tr>
 <tr>
-<td align="center"><img src="lights-knob-ux-center.svg" width="160" alt="Lights panel，Knob UX，目前的 control 是開關"><br>Lights panel，Knob UX，目前的 control 是開關</td>
-<td align="center"><img src="climate.svg" width="160" alt="Climate panel"><br>Climate panel</td>
-<td align="center"><img src="ceiling-light-remote.svg" width="160" alt="吸頂燈遙控器 panel，共兩個 panel"><br>吸頂燈遙控器 panel，共兩個 panel</td>
+<td align="center" width="186"><img src="lights-knob-ux-center.svg" width="160" alt="Lights panel，Knob UX，目前的 control 是開關"><br>Lights panel，Knob UX，目前的 control 是開關</td>
+<td align="center" width="186"><img src="climate.svg" width="160" alt="Climate panel"><br>Climate panel</td>
+<td align="center" width="186"><img src="ceiling-light-remote.svg" width="160" alt="吸頂燈遙控器 panel，共兩個 panel"><br>吸頂燈遙控器 panel，共兩個 panel</td>
 </tr>
 </table>
 
@@ -32,11 +32,11 @@
 
 <!-- patterns-of panel/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [Panel](../ui-library/container-panel/README.md) `container-panel` |
-| 下方 | [回 Home](../ui-library/bottom-home/README.md) `bottom-home` |
-| Panel 裡 | [區塊](../ui-library/panel-segment/README.md) `panel-segment`、[中心](../ui-library/panel-center/README.md) `panel-center` |
+| 外圈 | [Page](../ui-library/ring/page/README.md) `ring-page` |
+| 外圈下方 | [按鈕](../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
+| Panel | [整個 panel](../ui-library/panel/layout/README.md) `panel-layout`、[區塊](../ui-library/panel/segment/README.md) `panel-segment`、[中心](../ui-library/panel/center/README.md) `panel-center` |
 
 <!-- end -->
 

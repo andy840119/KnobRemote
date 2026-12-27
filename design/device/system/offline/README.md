@@ -4,8 +4,8 @@
 
 <table>
 <tr>
-<td align="center"><img src="home.svg" width="160" alt="Home，已斷線"><br>Home，已斷線</td>
-<td align="center"><img src="panel.svg" width="160" alt="Panel，已斷線"><br>Panel，已斷線</td>
+<td align="center" width="186"><img src="home.svg" width="160" alt="Home，已斷線"><br>Home，已斷線</td>
+<td align="center" width="186"><img src="panel.svg" width="160" alt="Panel，已斷線"><br>Panel，已斷線</td>
 </tr>
 </table>
 
@@ -16,12 +16,12 @@
 
 <!-- patterns-of system/offline/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [Panel](../../ui-library/container-panel/README.md) `container-panel` |
-| 中間 | [狀態](../../ui-library/middle-status/README.md) `middle-status` |
-| 下方 | [回 Home](../../ui-library/bottom-home/README.md) `bottom-home`、[第幾個 page](../../ui-library/bottom-pages/README.md) `bottom-pages` |
-| Panel 裡 | [區塊](../../ui-library/panel-segment/README.md) `panel-segment`、[中心](../../ui-library/panel-center/README.md) `panel-center` |
+| 外圈 | [Page](../../ui-library/ring/page/README.md) `ring-page` |
+| 外圈下方 | [按鈕](../../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
+| 中間 | [狀態](../../ui-library/middle/status/README.md) `middle-status` |
+| Panel | [整個 panel](../../ui-library/panel/layout/README.md) `panel-layout`、[區塊](../../ui-library/panel/segment/README.md) `panel-segment`、[中心](../../ui-library/panel/center/README.md) `panel-center` |
 
 <!-- end -->
 

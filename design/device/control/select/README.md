@@ -53,8 +53,8 @@
 ## 第一個和最後一個選項
 
 <table><tr>
-<td align="center"><img src="first.svg" width="160" alt="第一個選項"><br>第一個：上面是背景色</td>
-<td align="center"><img src="last.svg" width="160" alt="最後一個選項"><br>最後一個：下面是背景色</td>
+<td align="center" width="186"><img src="first.svg" width="160" alt="第一個選項"><br>第一個：上面是背景色</td>
+<td align="center" width="186"><img src="last.svg" width="160" alt="最後一個選項"><br>最後一個：下面是背景色</td>
 </tr></table>
 
 到底之後繼續轉，不會繞回另一端，目前的刻度變紅一下。
@@ -75,12 +75,12 @@
 
 <!-- patterns-of control/select/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
-| 外圈 | [選項](../../ui-library/ring-options/README.md) `ring-options` |
-| 中間 | [選項](../../ui-library/middle-options/README.md) `middle-options` |
-| 下方 | [OK](../../ui-library/bottom-ok/README.md) `bottom-ok`、[返回和打勾](../../ui-library/bottom-apply/README.md) `bottom-apply` |
+| 容器 | [全螢幕 UI](../../ui-library/container/overlay/README.md) `container-overlay` |
+| 外圈 | [Page](../../ui-library/ring/page/README.md) `ring-page` |
+| 外圈下方 | [按鈕](../../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
+| 中間 | [選項](../../ui-library/middle/options/README.md) `middle-options`、[打勾](../../ui-library/middle/check/README.md) `middle-check` |
 
 <!-- end -->
 

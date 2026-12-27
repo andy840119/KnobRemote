@@ -11,6 +11,7 @@
 <path d="M68.1 89.4A144 144 0 0 1 291.9 89.4" fill="none" stroke="#000000" stroke-width="68"/>
 <path d="M69.8 84.2A146 146 0 0 1 290.2 84.2" fill="none" stroke="#2d113b" stroke-width="64"/>
 <path transform="translate(162.0 16.0) scale(1.5)" d="M20.84 2.18L16.91 2.96L19.65 6.5L21.62 6.1L20.84 2.18M13.97 3.54L12 3.93L14.75 7.46L16.71 7.07L13.97 3.54M9.07 4.5L7.1 4.91L9.85 8.44L11.81 8.05L9.07 4.5M4.16 5.5L3.18 5.69A2 2 0 0 0 1.61 8.04L2 10L6.9 9.03L4.16 5.5M2 10V20C2 21.11 2.9 22 4 22H20C21.11 22 22 21.11 22 20V10H2Z" fill="#cc6cfb"/>
+<path d="M254.2 303.4A144 144 0 0 1 105.8 303.4" fill="none" stroke="#000000" stroke-width="68"/>
 <path d="M250.8 307.7A146 146 0 0 1 109.2 307.7" fill="none" stroke="#24282d" stroke-width="64"/>
 <path transform="translate(162.0 308.0) scale(1.5)" d="M12,3L20,9V21H15V14H9V21H4V9L12,3Z" fill="#ffffff"/>
 <circle cx="180" cy="180" r="106" fill="#121416"/>
@@ -58,6 +59,7 @@
 <path d="M68.1 89.4A144 144 0 0 1 291.9 89.4" fill="none" stroke="#000000" stroke-width="68"/>
 <path d="M69.8 84.2A146 146 0 0 1 290.2 84.2" fill="none" stroke="#2d113b" stroke-width="64"/>
 <path transform="translate(162.0 16.0) scale(1.5)" d="M20.84 2.18L16.91 2.96L19.65 6.5L21.62 6.1L20.84 2.18M13.97 3.54L12 3.93L14.75 7.46L16.71 7.07L13.97 3.54M9.07 4.5L7.1 4.91L9.85 8.44L11.81 8.05L9.07 4.5M4.16 5.5L3.18 5.69A2 2 0 0 0 1.61 8.04L2 10L6.9 9.03L4.16 5.5M2 10V20C2 21.11 2.9 22 4 22H20C21.11 22 22 21.11 22 20V10H2Z" fill="#cc6cfb"/>
+<path d="M254.2 303.4A144 144 0 0 1 105.8 303.4" fill="none" stroke="#000000" stroke-width="68"/>
 <path d="M250.8 307.7A146 146 0 0 1 109.2 307.7" fill="none" stroke="#24282d" stroke-width="64"/>
 <path transform="translate(162.0 308.0) scale(1.5)" d="M12,3L20,9V21H15V14H9V21H4V9L12,3Z" fill="#ffffff"/>
 <circle cx="180" cy="180" r="106" fill="#121416"/>

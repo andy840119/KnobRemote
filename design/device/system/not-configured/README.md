@@ -4,7 +4,7 @@
 
 <table>
 <tr>
-<td align="center"><img src="full-screen.svg" width="160" alt="還沒有任何 page"><br>還沒有任何 page</td>
+<td align="center" width="186"><img src="full-screen.svg" width="160" alt="還沒有任何 page"><br>還沒有任何 page</td>
 </tr>
 </table>
 
@@ -14,10 +14,10 @@
 
 <!-- patterns-of system/not-configured/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
-| 中間 | [狀態](../../ui-library/middle-status/README.md) `middle-status` |
+| 容器 | [全螢幕 UI](../../ui-library/container/overlay/README.md) `container-overlay` |
+| 中間 | [狀態](../../ui-library/middle/status/README.md) `middle-status` |
 
 <!-- end -->
 

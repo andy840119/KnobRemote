@@ -42,11 +42,11 @@ Switch 沒有這個選項，也沒有 OK、返回和打勾。
 
 <!-- patterns-of control/switch/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
-| 外圈 | [觸發](../../ui-library/ring-trigger/README.md) `ring-trigger` |
-| 中間 | [大圖示](../../ui-library/middle-icon/README.md) `middle-icon` |
+| 容器 | [全螢幕 UI](../../ui-library/container/overlay/README.md) `container-overlay` |
+| 外圈 | [觸發](../../ui-library/ring/trigger/README.md) `ring-trigger` |
+| 中間 | [大圖示](../../ui-library/middle/icon/README.md) `middle-icon` |
 
 <!-- end -->
 

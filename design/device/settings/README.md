@@ -4,12 +4,12 @@
 
 <table>
 <tr>
-<td align="center"><img src="list.svg" width="160" alt="設定與小工具，亮度"><br>設定與小工具，亮度</td>
-<td align="center"><img src="list-sound.svg" width="160" alt="設定與小工具，聲音"><br>設定與小工具，聲音</td>
-<td align="center"><img src="list-countdown.svg" width="160" alt="設定與小工具，倒數"><br>設定與小工具，倒數</td>
+<td align="center" width="186"><img src="list.svg" width="160" alt="設定與小工具，亮度"><br>設定與小工具，亮度</td>
+<td align="center" width="186"><img src="list-sound.svg" width="160" alt="設定與小工具，聲音"><br>設定與小工具，聲音</td>
+<td align="center" width="186"><img src="list-countdown.svg" width="160" alt="設定與小工具，倒數"><br>設定與小工具，倒數</td>
 </tr>
 <tr>
-<td align="center"><img src="brightness.svg" width="160" alt="螢幕亮度"><br>螢幕亮度</td>
+<td align="center" width="186"><img src="brightness.svg" width="160" alt="螢幕亮度"><br>螢幕亮度</td>
 </tr>
 </table>
 
@@ -21,12 +21,12 @@
 
 <!-- patterns-of settings/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../ui-library/container-overlay/README.md) `container-overlay` |
-| 外圈 | [量](../ui-library/ring-level/README.md) `ring-level`、[選項](../ui-library/ring-options/README.md) `ring-options` |
-| 中間 | [數值](../ui-library/middle-value/README.md) `middle-value`、[選項](../ui-library/middle-options/README.md) `middle-options` |
-| 下方 | [OK](../ui-library/bottom-ok/README.md) `bottom-ok`、[收起](../ui-library/bottom-close/README.md) `bottom-close` |
+| 容器 | [全螢幕 UI](../ui-library/container/overlay/README.md) `container-overlay` |
+| 外圈 | [量](../ui-library/ring/level/README.md) `ring-level`、[Page](../ui-library/ring/page/README.md) `ring-page` |
+| 外圈下方 | [按鈕](../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
+| 中間 | [數值](../ui-library/middle/value/README.md) `middle-value`、[選項](../ui-library/middle/options/README.md) `middle-options` |
 
 <!-- end -->
 

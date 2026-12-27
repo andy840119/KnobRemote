@@ -4,16 +4,16 @@
 
 <table>
 <tr>
-<td align="center"><img src="light.svg" width="160" alt="燈光"><br>燈光</td>
-<td align="center"><img src="light-off.svg" width="160" alt="燈光關閉"><br>燈光關閉</td>
-<td align="center"><img src="climate.svg" width="160" alt="冷氣"><br>冷氣</td>
-<td align="center"><img src="button.svg" width="160" alt="情境"><br>情境</td>
+<td align="center" width="186"><img src="light.svg" width="160" alt="燈光"><br>燈光</td>
+<td align="center" width="186"><img src="light-off.svg" width="160" alt="燈光關閉"><br>燈光關閉</td>
+<td align="center" width="186"><img src="climate.svg" width="160" alt="冷氣"><br>冷氣</td>
+<td align="center" width="186"><img src="button.svg" width="160" alt="情境"><br>情境</td>
 </tr>
 <tr>
-<td align="center"><img src="light-icon-left.svg" width="160" alt="燈光，圖示在左"><br>燈光，圖示在左</td>
-<td align="center"><img src="light-off-icon-left.svg" width="160" alt="燈光關閉，圖示在左"><br>燈光關閉，圖示在左</td>
-<td align="center"><img src="climate-icon-left.svg" width="160" alt="冷氣，圖示在左"><br>冷氣，圖示在左</td>
-<td align="center"><img src="button-icon-left.svg" width="160" alt="情境，圖示在左"><br>情境，圖示在左</td>
+<td align="center" width="186"><img src="light-icon-left.svg" width="160" alt="燈光，圖示在左"><br>燈光，圖示在左</td>
+<td align="center" width="186"><img src="light-off-icon-left.svg" width="160" alt="燈光關閉，圖示在左"><br>燈光關閉，圖示在左</td>
+<td align="center" width="186"><img src="climate-icon-left.svg" width="160" alt="冷氣，圖示在左"><br>冷氣，圖示在左</td>
+<td align="center" width="186"><img src="button-icon-left.svg" width="160" alt="情境，圖示在左"><br>情境，圖示在左</td>
 </tr>
 </table>
 
@@ -31,10 +31,10 @@
 
 <!-- patterns-of home/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [Info card](../ui-library/container-info-card/README.md) `container-info-card` |
-| 下方 | [第幾個 page](../ui-library/bottom-pages/README.md) `bottom-pages` |
+| 容器 | [Info card](../ui-library/container/info-card/README.md) `container-info-card` |
+| 外圈 | [Page](../ui-library/ring/page/README.md) `ring-page` |
 
 <!-- end -->
 

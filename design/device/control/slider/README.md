@@ -53,21 +53,21 @@
 ## 不同的數值
 
 <table><tr>
-<td align="center"><img src="low.svg" width="160" alt="亮度低"><br>亮度低，底色也暗</td>
-<td align="center"><img src="temperature.svg" width="160" alt="目標溫度"><br>目標溫度，底色固定</td>
-<td align="center"><img src="color-temperature.svg" width="160" alt="色溫"><br>色溫，外圈和底色是冷暖色</td>
+<td align="center" width="186"><img src="low.svg" width="160" alt="亮度低"><br>亮度低，底色也暗</td>
+<td align="center" width="186"><img src="temperature.svg" width="160" alt="目標溫度"><br>目標溫度，底色固定</td>
+<td align="center" width="186"><img src="color-temperature.svg" width="160" alt="色溫"><br>色溫，外圈和底色是冷暖色</td>
 </tr></table>
 
 ## 使用的共用元件
 
 <!-- patterns-of control/slider/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
-| 外圈 | [量](../../ui-library/ring-level/README.md) `ring-level`、[光譜](../../ui-library/ring-spectrum/README.md) `ring-spectrum` |
-| 中間 | [數值](../../ui-library/middle-value/README.md) `middle-value` |
-| 下方 | [OK](../../ui-library/bottom-ok/README.md) `bottom-ok`、[返回和打勾](../../ui-library/bottom-apply/README.md) `bottom-apply` |
+| 容器 | [全螢幕 UI](../../ui-library/container/overlay/README.md) `container-overlay` |
+| 外圈 | [量](../../ui-library/ring/level/README.md) `ring-level`、[光譜](../../ui-library/ring/spectrum/README.md) `ring-spectrum` |
+| 外圈下方 | [按鈕](../../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
+| 中間 | [數值](../../ui-library/middle/value/README.md) `middle-value`、[打勾](../../ui-library/middle/check/README.md) `middle-check` |
 
 <!-- end -->
 

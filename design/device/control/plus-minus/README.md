@@ -34,12 +34,12 @@
 
 <!-- patterns-of control/plus-minus/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
-| 外圈 | [方向](../../ui-library/ring-direction/README.md) `ring-direction` |
-| 中間 | [大圖示](../../ui-library/middle-icon/README.md) `middle-icon` |
-| 下方 | [OK](../../ui-library/bottom-ok/README.md) `bottom-ok` |
+| 容器 | [全螢幕 UI](../../ui-library/container/overlay/README.md) `container-overlay` |
+| 外圈 | [方向](../../ui-library/ring/direction/README.md) `ring-direction` |
+| 外圈下方 | [按鈕](../../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
+| 中間 | [大圖示](../../ui-library/middle/icon/README.md) `middle-icon` |
 
 <!-- end -->
 

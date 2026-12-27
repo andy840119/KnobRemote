@@ -13,16 +13,16 @@ These are design drawings, not photos of a device. The screens are shown in Trad
 
 <table>
 <tr>
-<td align="center"><img src="design/device/home/light.svg" width="160" alt="Home: one card per device"><br>Home: one card per device</td>
-<td align="center"><img src="design/device/panel/lights.svg" width="160" alt="Panel: all controls of a device"><br>Panel: all controls of a device</td>
-<td align="center"><img src="design/device/control/slider/full-screen.svg" width="160" alt="Turn the knob to dim a light"><br>Turn the knob to dim a light</td>
-<td align="center"><img src="design/device/control/select/full-screen.svg" width="160" alt="Pick the mode of the air conditioner"><br>Pick the mode of the air conditioner</td>
+<td align="center" width="186"><img src="design/device/home/light.svg" width="160" alt="Home: one card per device"><br>Home: one card per device</td>
+<td align="center" width="186"><img src="design/device/panel/lights.svg" width="160" alt="Panel: all controls of a device"><br>Panel: all controls of a device</td>
+<td align="center" width="186"><img src="design/device/control/slider/full-screen.svg" width="160" alt="Turn the knob to dim a light"><br>Turn the knob to dim a light</td>
+<td align="center" width="186"><img src="design/device/control/select/full-screen.svg" width="160" alt="Pick the mode of the air conditioner"><br>Pick the mode of the air conditioner</td>
 </tr>
 <tr>
-<td align="center"><img src="design/device/control/color/full-screen.svg" width="160" alt="Choose a colour"><br>Choose a colour</td>
-<td align="center"><img src="design/device/panel/climate.svg" width="160" alt="Climate panel"><br>Climate panel</td>
-<td align="center"><img src="design/device/control/weather/full-screen.svg" width="160" alt="Weather, one day at a time"><br>Weather, one day at a time</td>
-<td align="center"><img src="design/device/apps/countdown/running.svg" width="160" alt="Countdown timer"><br>Countdown timer</td>
+<td align="center" width="186"><img src="design/device/control/color/full-screen.svg" width="160" alt="Choose a colour"><br>Choose a colour</td>
+<td align="center" width="186"><img src="design/device/panel/climate.svg" width="160" alt="Climate panel"><br>Climate panel</td>
+<td align="center" width="186"><img src="design/device/control/weather/full-screen.svg" width="160" alt="Weather, one day at a time"><br>Weather, one day at a time</td>
+<td align="center" width="186"><img src="design/device/apps/countdown/running.svg" width="160" alt="Countdown timer"><br>Countdown timer</td>
 </tr>
 </table>
 

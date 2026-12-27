@@ -4,8 +4,8 @@
 
 <table>
 <tr>
-<td align="center"><img src="../../ui-library/ring-waiting/animated.svg" width="160" alt="實際速度"><br>實際速度</td>
-<td align="center"><img src="full-screen.svg" width="160" alt="其中一個瞬間"><br>其中一個瞬間</td>
+<td align="center" width="186"><img src="../../ui-library/ring/waiting/animated.svg" width="160" alt="實際速度"><br>實際速度</td>
+<td align="center" width="186"><img src="full-screen.svg" width="160" alt="其中一個瞬間"><br>其中一個瞬間</td>
 </tr>
 </table>
 
@@ -15,11 +15,11 @@
 
 <!-- patterns-of system/connecting/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
-| 外圈 | [等待](../../ui-library/ring-waiting/README.md) `ring-waiting` |
-| 中間 | [狀態](../../ui-library/middle-status/README.md) `middle-status` |
+| 容器 | [全螢幕 UI](../../ui-library/container/overlay/README.md) `container-overlay` |
+| 外圈 | [等待](../../ui-library/ring/waiting/README.md) `ring-waiting` |
+| 中間 | [狀態](../../ui-library/middle/status/README.md) `middle-status` |
 
 <!-- end -->
 

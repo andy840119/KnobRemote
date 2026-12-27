@@ -55,12 +55,12 @@
 
 <!-- patterns-of control/color/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
-| 外圈 | [光譜](../../ui-library/ring-spectrum/README.md) `ring-spectrum` |
-| 中間 | [色塊](../../ui-library/middle-color/README.md) `middle-color` |
-| 下方 | [OK](../../ui-library/bottom-ok/README.md) `bottom-ok`、[返回和打勾](../../ui-library/bottom-apply/README.md) `bottom-apply` |
+| 容器 | [全螢幕 UI](../../ui-library/container/overlay/README.md) `container-overlay` |
+| 外圈 | [光譜](../../ui-library/ring/spectrum/README.md) `ring-spectrum` |
+| 外圈下方 | [按鈕](../../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
+| 中間 | [色塊](../../ui-library/middle/color/README.md) `middle-color`、[打勾](../../ui-library/middle/check/README.md) `middle-check` |
 
 <!-- end -->
 

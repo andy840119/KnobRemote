@@ -40,9 +40,9 @@
 <img src="date-arrows.svg" width="660" alt="選到的數字上下的箭頭：亮、暗、往右轉一格、往左轉一格">
 
 <table><tr>
-<td align="center"><img src="date.svg" width="160" alt="Date"><br>Date</td>
-<td align="center"><img src="time.svg" width="160" alt="Time"><br>Time</td>
-<td align="center"><img src="datetime.svg" width="160" alt="Datetime"><br>Datetime</td>
+<td align="center" width="186"><img src="date.svg" width="160" alt="Date"><br>Date</td>
+<td align="center" width="186"><img src="time.svg" width="160" alt="Time"><br>Time</td>
+<td align="center" width="186"><img src="datetime.svg" width="160" alt="Datetime"><br>Datetime</td>
 </tr></table>
 
 ## Immediately-Apply
@@ -53,12 +53,12 @@
 
 <!-- patterns-of control/date-time/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [全螢幕 UI](../../ui-library/container-overlay/README.md) `container-overlay` |
-| 外圈 | [刻度](../../ui-library/ring-ticks/README.md) `ring-ticks` |
-| 中間 | [欄位](../../ui-library/middle-fields/README.md) `middle-fields` |
-| 下方 | [返回和打勾](../../ui-library/bottom-apply/README.md) `bottom-apply` |
+| 容器 | [全螢幕 UI](../../ui-library/container/overlay/README.md) `container-overlay` |
+| 外圈 | [刻度](../../ui-library/ring/ticks/README.md) `ring-ticks` |
+| 外圈下方 | [按鈕](../../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
+| 中間 | [欄位](../../ui-library/middle/fields/README.md) `middle-fields`、[打勾](../../ui-library/middle/check/README.md) `middle-check` |
 
 <!-- end -->
 

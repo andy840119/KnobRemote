@@ -20,13 +20,13 @@
 
 <table>
 <tr>
-<td align="center"><a href="home/README.md"><img src="home/light.svg" width="160" alt="Home"></a><br><a href="home/README.md">Home</a></td>
-<td align="center"><a href="panel/README.md"><img src="panel/lights.svg" width="160" alt="Panel"></a><br><a href="panel/README.md">Panel</a></td>
-<td align="center"><a href="settings/README.md"><img src="settings/list.svg" width="160" alt="設定"></a><br><a href="settings/README.md">設定</a></td>
-<td align="center"><a href="apps/README.md"><img src="apps/countdown/running.svg" width="160" alt="小工具"></a><br><a href="apps/README.md">小工具</a></td>
+<td align="center" width="186"><a href="home/README.md"><img src="home/light.svg" width="160" alt="Home"></a><br><a href="home/README.md">Home</a></td>
+<td align="center" width="186"><a href="panel/README.md"><img src="panel/lights.svg" width="160" alt="Panel"></a><br><a href="panel/README.md">Panel</a></td>
+<td align="center" width="186"><a href="settings/README.md"><img src="settings/list.svg" width="160" alt="設定"></a><br><a href="settings/README.md">設定</a></td>
+<td align="center" width="186"><a href="apps/README.md"><img src="apps/countdown/running.svg" width="160" alt="小工具"></a><br><a href="apps/README.md">小工具</a></td>
 </tr>
 <tr>
-<td align="center"><a href="system/README.md"><img src="system/offline/home.svg" width="160" alt="裝置狀態"></a><br><a href="system/README.md">裝置狀態</a></td>
+<td align="center" width="186"><a href="system/README.md"><img src="system/offline/home.svg" width="160" alt="裝置狀態"></a><br><a href="system/README.md">裝置狀態</a></td>
 </tr>
 </table>
 
@@ -38,15 +38,15 @@
 
 <table>
 <tr>
-<td align="center"><a href="control/slider/README.md"><img src="control/slider/full-screen.svg" width="160" alt="Slider"></a><br><a href="control/slider/README.md">Slider</a></td>
-<td align="center"><a href="control/select/README.md"><img src="control/select/full-screen.svg" width="160" alt="Select、Text-select"></a><br><a href="control/select/README.md">Select、Text-select</a></td>
-<td align="center"><a href="control/color/README.md"><img src="control/color/full-screen.svg" width="160" alt="Color"></a><br><a href="control/color/README.md">Color</a></td>
-<td align="center"><a href="control/date-time/README.md"><img src="control/date-time/date.svg" width="160" alt="Date、Time、Datetime"></a><br><a href="control/date-time/README.md">Date、Time、Datetime</a></td>
+<td align="center" width="186"><a href="control/slider/README.md"><img src="control/slider/full-screen.svg" width="160" alt="Slider"></a><br><a href="control/slider/README.md">Slider</a></td>
+<td align="center" width="186"><a href="control/select/README.md"><img src="control/select/full-screen.svg" width="160" alt="Select、Text-select"></a><br><a href="control/select/README.md">Select、Text-select</a></td>
+<td align="center" width="186"><a href="control/color/README.md"><img src="control/color/full-screen.svg" width="160" alt="Color"></a><br><a href="control/color/README.md">Color</a></td>
+<td align="center" width="186"><a href="control/date-time/README.md"><img src="control/date-time/date.svg" width="160" alt="Date、Time、Datetime"></a><br><a href="control/date-time/README.md">Date、Time、Datetime</a></td>
 </tr>
 <tr>
-<td align="center"><a href="control/switch/README.md"><img src="control/switch/on.svg" width="160" alt="Switch"></a><br><a href="control/switch/README.md">Switch</a></td>
-<td align="center"><a href="control/button/README.md"><img src="control/button/trigger.svg" width="160" alt="Button"></a><br><a href="control/button/README.md">Button</a></td>
-<td align="center"><a href="control/plus-minus/README.md"><img src="control/plus-minus/full-screen.svg" width="160" alt="Plus / Minus Slider"></a><br><a href="control/plus-minus/README.md">Plus / Minus Slider</a></td>
+<td align="center" width="186"><a href="control/switch/README.md"><img src="control/switch/on.svg" width="160" alt="Switch"></a><br><a href="control/switch/README.md">Switch</a></td>
+<td align="center" width="186"><a href="control/button/README.md"><img src="control/button/trigger.svg" width="160" alt="Button"></a><br><a href="control/button/README.md">Button</a></td>
+<td align="center" width="186"><a href="control/plus-minus/README.md"><img src="control/plus-minus/full-screen.svg" width="160" alt="Plus / Minus Slider"></a><br><a href="control/plus-minus/README.md">Plus / Minus Slider</a></td>
 </tr>
 </table>
 
@@ -54,13 +54,13 @@
 
 <table>
 <tr>
-<td align="center"><a href="control/sensor/README.md"><img src="control/sensor/full-screen.svg" width="160" alt="Sensor"></a><br><a href="control/sensor/README.md">Sensor</a></td>
-<td align="center"><a href="control/binary-sensor/README.md"><img src="control/binary-sensor/full-screen.svg" width="160" alt="Binary Sensor"></a><br><a href="control/binary-sensor/README.md">Binary Sensor</a></td>
-<td align="center"><a href="control/event/README.md"><img src="control/event/full-screen.svg" width="160" alt="Event"></a><br><a href="control/event/README.md">Event</a></td>
-<td align="center"><a href="control/device-tracker/README.md"><img src="control/device-tracker/full-screen.svg" width="160" alt="Device tracker"></a><br><a href="control/device-tracker/README.md">Device tracker</a></td>
+<td align="center" width="186"><a href="control/sensor/README.md"><img src="control/sensor/full-screen.svg" width="160" alt="Sensor"></a><br><a href="control/sensor/README.md">Sensor</a></td>
+<td align="center" width="186"><a href="control/binary-sensor/README.md"><img src="control/binary-sensor/full-screen.svg" width="160" alt="Binary Sensor"></a><br><a href="control/binary-sensor/README.md">Binary Sensor</a></td>
+<td align="center" width="186"><a href="control/event/README.md"><img src="control/event/full-screen.svg" width="160" alt="Event"></a><br><a href="control/event/README.md">Event</a></td>
+<td align="center" width="186"><a href="control/device-tracker/README.md"><img src="control/device-tracker/full-screen.svg" width="160" alt="Device tracker"></a><br><a href="control/device-tracker/README.md">Device tracker</a></td>
 </tr>
 <tr>
-<td align="center"><a href="control/weather/README.md"><img src="control/weather/full-screen.svg" width="160" alt="Weather"></a><br><a href="control/weather/README.md">Weather</a></td>
+<td align="center" width="186"><a href="control/weather/README.md"><img src="control/weather/full-screen.svg" width="160" alt="Weather"></a><br><a href="control/weather/README.md">Weather</a></td>
 </tr>
 </table>
 
@@ -72,9 +72,9 @@
 | [constants/](constants/README.md) | 尺寸、文字大小和顏色 |
 | [light-theme/](light-theme/README.md) | 淺色的畫面 |
 
-全螢幕 UI 由外圈、中間、下方組成：
+全螢幕 UI 由外圈、中間和按鈕組成：
 
-<img src="ui-library/parts.svg" width="660" alt="外圈、中間、下方，以及組合後的樣子">
+<img src="ui-library/parts.svg" width="660" alt="外圈、中間、按鈕，以及組合後的樣子">
 
 - **OK 和返回：** 位置和形狀跟 panel 的 back button 相同，在每個畫面都一樣。
 - **打勾：** 不勾選 Immediately-Apply 時，數值改變後出現在右下角，點中間任何地方都會套用。內容的大小和位置不變。

@@ -52,11 +52,11 @@ HA 的天氣狀態對應的名稱、圖示和色相，在 [build.py](../../sourc
 
 <!-- patterns-of control/weather/ -->
 
-| 位置 | 共用元件 |
+| 分類 | 共用元件 |
 | --- | --- |
-| 容器 | [卡片](../../ui-library/container-card/README.md) `container-card` |
-| 中間 | [讀數](../../ui-library/middle-reading/README.md) `middle-reading` |
-| 下方 | [第幾天](../../ui-library/bottom-days/README.md) `bottom-days` |
+| 容器 | [卡片](../../ui-library/container/card/README.md) `container-card` |
+| 外圈 | [Page](../../ui-library/ring/page/README.md) `ring-page` |
+| 中間 | [讀數](../../ui-library/middle/reading/README.md) `middle-reading` |
 
 <!-- end -->
 
