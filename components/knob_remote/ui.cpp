@@ -107,42 +107,138 @@ void Ui::to_design_(int x, int y, float &design_x, float &design_y) const {
   design_y = static_cast<float>(y - this->offset_y_) * style::CANVAS / this->size_;
 }
 
-// ---------------- Test ----------------
+// ---------------- Tests ----------------
 
-void Ui::show_test(const DeviceTest &test, const std::string &url) {
-  auto &view = this->test_view_;
-  this->circle_line_(this->base_, style::ARC_R, style::ARC_W, style::track());
-  view.pointer = this->arc_(this->base_, 0, 1, style::ARC_R, style::POINTER_W, style::text());
-  this->label_(this->base_, this->text_s, style::TEXT_TEST, style::muted(), C, 82);
-  view.position = this->label_(this->base_, this->number_xl, "", style::text(), C, 162);
-  view.left = this->label_(this->base_, this->text_s, "", style::text(), C - 60, 236);
-  view.right = this->label_(this->base_, this->text_s, "", style::text(), C + 60, 236);
+void Ui::show_tab(Tab tab, const std::string &url) {
+  lv_obj_clean(this->base_);
+  this->tab_ = tab;
+  this->view_ = {};
+  View &view = this->view_;
+
+  if (tab == Tab::KNOB) {
+    this->circle_line_(this->base_, style::ARC_R, style::ARC_W, style::track());
+    view.pointer = this->arc_(this->base_, 0, 1, style::ARC_R, style::POINTER_W, style::text());
+  } else if (tab == Tab::MICROPHONE) {
+    // One meter on each side. Both fill from the bottom.
+    for (const int middle : {270, 90})
+      this->arc_(this->base_, middle - style::METER_DEG / 2.0f, middle + style::METER_DEG / 2.0f, style::ARC_R,
+                 style::ARC_W, style::track());
+    for (lv_obj_t *&meter : view.meters) {
+      meter = this->arc_(this->base_, 0, 1, style::ARC_R, style::ARC_W, style::finger());
+      lv_obj_set_hidden(meter, true);
+    }
+  }
+
+  this->label_(this->base_, this->text_s, style::TEXT_TABS[static_cast<uint8_t>(tab)], style::muted(), C, 82);
   this->label_(this->base_, this->text_s, url.c_str(), style::muted(), C, 272, 212);
-  view.finger = this->circle_(this->base_, C, C, 20, style::finger());
-  this->refresh_test(test);
-  this->refresh_test_finger(test);
+
+  if (tab == Tab::KNOB || tab == Tab::MICROPHONE) {
+    view.left = this->label_(this->base_, this->text_s, "", style::text(), C - 60, 236);
+    view.right = this->label_(this->base_, this->text_s, "", style::text(), C + 60, 236);
+  }
+  if (tab == Tab::KNOB || tab == Tab::MICROPHONE || tab == Tab::LIGHTS)
+    view.number = this->label_(this->base_, this->number_xl, "", style::text(), C, 162);
+  if (tab != Tab::KNOB) {
+    const char *text = tab == Tab::TOUCH ? style::TEXT_TOUCH : tab == Tab::LIGHTS ? "" : style::TEXT_ON_PAGE;
+    view.message = this->label_(this->base_, this->text_s, text, style::text(), C, C);
+  }
+  if (tab == Tab::TOUCH) {
+    view.finger = this->circle_(this->base_, C, C, 20, style::finger());
+    lv_obj_set_hidden(view.finger, true);
+  }
 }
 
-void Ui::refresh_test(const DeviceTest &test) {
-  auto &view = this->test_view_;
+void Ui::set_message(Tab tab, const char *text) {
+  if (tab != this->tab_ || this->view_.message == nullptr)
+    return;
+  lv_label_set_text(this->view_.message, text);
+  this->move_label_(this->view_.message, this->text_s, C, C);
+}
+
+void Ui::set_number_(int number) {
+  lv_label_set_text_fmt(this->view_.number, "%d", number);
+  this->move_label_(this->view_.number, this->number_xl, C, 162);
+}
+
+void Ui::set_sides_(int left, int right) {
+  lv_label_set_text_fmt(this->view_.left, "%s %d", style::TEXT_LEFT, left);
+  lv_label_set_text_fmt(this->view_.right, "%s %d", style::TEXT_RIGHT, right);
+  this->move_label_(this->view_.left, this->text_s, C - 60, 236);
+  this->move_label_(this->view_.right, this->text_s, C + 60, 236);
+}
+
+/// The pointer goes around with the knob
+void Ui::refresh_knob(const DeviceTest &test) {
+  if (this->tab_ != Tab::KNOB)
+    return;
   const int steps = test.steps_per_turn();
   const float angle = 360.0f * ((test.position() % steps + steps) % steps) / steps;
-  this->set_angles_(view.pointer, angle - style::POINTER_DEG / 2.0f, angle + style::POINTER_DEG / 2.0f);
-  lv_label_set_text_fmt(view.position, "%d", test.position());
-  lv_label_set_text_fmt(view.left, "左 %d", test.steps_left());
-  lv_label_set_text_fmt(view.right, "右 %d", test.steps_right());
-  this->move_label_(view.position, this->number_xl, C, 162);
-  this->move_label_(view.left, this->text_s, C - 60, 236);
-  this->move_label_(view.right, this->text_s, C + 60, 236);
+  this->set_angles_(this->view_.pointer, angle - style::POINTER_DEG / 2.0f, angle + style::POINTER_DEG / 2.0f);
+  this->set_number_(test.position());
+  this->set_sides_(test.steps_left(), test.steps_right());
 }
 
-/// On its own, so that only the place of the finger is drawn again and it can follow without delay
-void Ui::refresh_test_finger(const DeviceTest &test) {
-  auto &view = this->test_view_;
-  lv_obj_set_hidden(view.finger, !test.touch().down);
+/// A dot follows the finger. Only its place is drawn again, so it can follow without delay.
+void Ui::refresh_finger(const DeviceTest &test) {
+  if (this->tab_ != Tab::TOUCH)
+    return;
+  lv_obj_t *finger = this->view_.finger;
+  lv_obj_set_hidden(finger, !test.touch().down);
   float x, y;
   this->to_design_(test.touch().x, test.touch().y, x, y);
-  lv_obj_align(view.finger, LV_ALIGN_CENTER, this->px_(x - C), this->px_(y - C));
+  lv_obj_align(finger, LV_ALIGN_CENTER, this->px_(x - C), this->px_(y - C));
+}
+
+/// The number is the louder of the two, in dB
+void Ui::refresh_microphones(const Microphones &microphones) {
+  if (this->tab_ != Tab::MICROPHONE)
+    return;
+  const bool running = microphones.state() == Microphones::State::RUNNING;
+  lv_obj_set_hidden(this->view_.number, !running);
+  lv_obj_set_hidden(this->view_.left, !running);
+  lv_obj_set_hidden(this->view_.right, !running);
+  this->set_message(Tab::MICROPHONE, running ? ""
+                                     : microphones.state() == Microphones::State::FAILED ? style::TEXT_MIC_FAILED
+                                                                                         : style::TEXT_MIC_STARTING);
+  const float left = microphones.level(0), right = microphones.level(1);
+  if (running) {
+    this->set_number_(std::lround(std::max(left, right)));
+    this->set_sides_(std::lround(left), std::lround(right));
+  }
+  for (int i = 0; i < 2; i++) {
+    const float part = 1.0f - microphones.level(i) / Microphones::SILENCE_DB;
+    const float length = running ? part * style::METER_DEG : 0;
+    lv_obj_set_hidden(this->view_.meters[i], length < 1);
+    const float half = style::METER_DEG / 2.0f;
+    if (i == 0) {
+      this->set_angles_(this->view_.meters[i], 270 - half, 270 - half + length);
+    } else {
+      this->set_angles_(this->view_.meters[i], 90 + half - length, 90 + half);
+    }
+  }
+}
+
+/// Shows the first LED at the top and the others clockwise, to compare with the real ring
+void Ui::refresh_lights(const Lights &lights) {
+  if (this->tab_ != Tab::LIGHTS)
+    return;
+  const auto &colors = lights.colors();
+  std::vector<lv_obj_t *> &circles = this->view_.lights;
+  while (circles.size() < colors.size()) {
+    const float angle = 6.2831853f * circles.size() / colors.size();
+    circles.push_back(this->circle_(this->base_, C + style::LIGHT_R * std::sin(angle),
+                                    C - style::LIGHT_R * std::cos(angle), style::LIGHT_SIZE_R, style::track()));
+  }
+  for (size_t i = 0; i < colors.size(); i++) {
+    const Color &color = colors[i];
+    const bool on = color.r != 0 || color.g != 0 || color.b != 0;
+    lv_obj_set_style_bg_color(circles[i], on ? lv_color_make(color.r, color.g, color.b) : style::track(), 0);
+  }
+  const bool one = lights.mode() == Lights::Mode::ONE_BY_ONE;
+  lv_obj_set_hidden(this->view_.number, !one);
+  if (one)
+    this->set_number_(lights.current() + 1);
+  this->set_message(Tab::LIGHTS, style::TEXT_LIGHTS[static_cast<uint8_t>(lights.mode())]);
 }
 
 }  // namespace esphome::knob_remote

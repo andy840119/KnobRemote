@@ -1,6 +1,6 @@
 # JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
 #
-# HARDWARE TEST: shows what the knob, touch screen and vibration motor do. Pages and controls come later.
+# HARDWARE TEST: one test for each part of the board, chosen on the web page. Pages and controls come later.
 # The pins and driver chips come from a hardware test config for this board.
 #
 # Variables:
@@ -104,19 +104,28 @@ light:
     output: backlight_pwm
     restore_mode: ALWAYS_ON
 
-  # There is also a ring of 12 WS2812 LEDs on GPIO61, shared with the BOOT button. It is not set up
-  # here because the spec does not use it.
+  - platform: esp32_rmt_led_strip # Ring of 12 WS2812. Only for the test, the spec does not use it
+    id: light_ring
+    pin:
+      number: GPIO61              # Shared with the BOOT button
+      ignore_strapping_warning: true
+    num_leds: 12
+    chipset: WS2812
+    channel_colors: GRB
+    restore_mode: ALWAYS_OFF
 
 # ---------------- Sound ----------------
 
 # The ES8389 drives the speaker and the headphone jack. Plugging in headphones disconnects the speaker.
-# Not set up: its two microphones (data on GPIO47).
+# The speaker and the two microphones take turns, because they share the clock lines.
 audio_dac:
   - platform: es8389              # Also in this repository
     id: codec
     i2c_id: i2c_audio
     sample_rate: 48000
     bits_per_sample: 32bit        # With 16 bit at 48 kHz, thinG-OS had loud noise on this board
+    microphone: codec_microphones
+    mic_gain: 30.5dB              # From the example of the manufacturer
 
 speaker:
   - platform: i2s_audio
@@ -126,6 +135,16 @@ speaker:
     i2s_dout_pin: GPIO45
     audio_dac: codec
     sample_rate: 48000            # The same as for the codec. Convert other sounds to 48 kHz first
+    bits_per_sample: 32bit
+    channel: stereo
+
+microphone:
+  - platform: i2s_audio
+    id: codec_microphones
+    i2s_audio_id: i2s_codec
+    adc_type: external
+    i2s_din_pin: GPIO47
+    sample_rate: 48000            # The same as for the codec
     bits_per_sample: 32bit
     channel: stereo
 
@@ -154,6 +173,8 @@ knob_remote:                      # This component
   sound: ${enable_sound}
   speaker: codec_speaker
   amplifier_pin: GPIO49           # On only while a sound plays
+  microphone: codec_microphones
+  light_ring: light_ring
   vibration: ${enable_vibration}
   battery: ${enable_battery}      # Not used yet
   complete_pictures:

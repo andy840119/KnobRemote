@@ -7,8 +7,11 @@
 #include "device_test.h"
 #include "frame.h"
 #include "gesture.h"
+#include "lights.h"
+#include "microphones.h"
 #include "motor.h"
 #include "sound.h"
+#include "tab.h"
 #include "ui.h"
 #include "web.h"
 
@@ -25,8 +28,8 @@
 
 namespace esphome::knob_remote {
 
-/// Connects the knob, the touch screen and the vibration motor to a test, which starts with the device and is
-/// shown on the screen and on the web page. Pages and controls are not part of this yet.
+/// Connects the parts of the device to tests, which start with the device. The web page has a section for each test,
+/// and the device shows the same one. Pages and controls are not part of this yet.
 class KnobRemote final : public Component, public touchscreen::TouchListener, public GestureListener {
  public:
   void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
@@ -52,6 +55,18 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
     this->sound_ = std::make_unique<Sound>(speaker);
     this->sound_->set_amplifier(amplifier);
     this->has_sound_ = use;
+  }
+#endif
+#ifdef USE_MICROPHONE
+  void set_microphone(microphone::Microphone *microphone) {
+    this->microphones_.set_microphone(microphone);
+    this->has_microphone_ = true;
+  }
+#endif
+#ifdef USE_LIGHT
+  void set_light_ring(light::LightState *light) {
+    this->lights_.set_light(light);
+    this->has_lights_ = true;
   }
 #endif
   void set_text_s_font(font::Font *font, int size, font::Font *second = nullptr) {
@@ -91,9 +106,14 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   void save_motor_();
 
   // Test
+  bool has_tab_(Tab tab) const;
+  void show_tab_(Tab tab);
   void on_test_command_(const std::string &command);
   void loop_test_(uint32_t now);
+  bool on_show_command_(const std::string &command);
+  bool on_lights_command_(const std::string &command);
   bool on_motor_command_(const std::string &command);
+  void on_gesture_(const char *kind, const char *detail, const char *text);
   std::string test_json_() const;
 
   lvgl::LvglComponent *lvgl_{nullptr};
@@ -107,8 +127,16 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   esphome::Trigger<bool> vibrate_trigger_;
 #ifdef USE_SPEAKER
   std::unique_ptr<Sound> sound_;
-  bool has_sound_{false};
 #endif
+#ifdef USE_HOST
+  // The simulator shows every screen
+  bool has_sound_{true}, has_microphone_{true}, has_lights_{true};
+#else
+  bool has_sound_{false}, has_microphone_{false}, has_lights_{false};
+#endif
+  Microphones microphones_;
+  Lights lights_;
+  Tab tab_{Tab::KNOB};
 
   Web web_;
   Ui ui_;

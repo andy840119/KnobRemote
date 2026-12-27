@@ -1,5 +1,5 @@
 // The register values and their order come from the ES8389 driver of Espressif's esp_codec_dev 1.6.2, changed to
-// ESPHome's I2C and reduced to the speaker without MCLK:
+// ESPHome's I2C and reduced to the use without MCLK:
 //
 // SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD
 // SPDX-License-Identifier: Apache-2.0
@@ -24,6 +24,9 @@ static constexpr uint8_t DAC_FORMAT = 0x40;  // bits 0 and 1: mute
 static constexpr uint8_t DAC_VOLUME_LEFT = 0x46;
 static constexpr uint8_t DAC_VOLUME_RIGHT = 0x47;
 static constexpr uint8_t POWER = 0x69;
+static constexpr uint8_t MIC_GAIN_LEFT = 0x72;
+static constexpr uint8_t MIC_GAIN_RIGHT = 0x73;
+static constexpr uint8_t MIC_INPUT = 1 << 4;  // both microphones are on their first input
 
 static constexpr uint8_t DAC_MUTE = 0x03;
 static constexpr uint8_t FORMAT_MASK = 0xFC;  // word length and I2S format
@@ -85,7 +88,9 @@ bool ES8389::configure_() {
       {CLOCK_SOURCE, 0x40}, {0xF0, 0x12},
   };
   const uint8_t word = this->bits_per_sample_ == 32 ? WORD_32 : WORD_16;
-  return this->write_all_(START) && this->configure_clock_() && this->update_(ADC_FORMAT, FORMAT_MASK, word) &&
+  return this->write_all_(START) && this->write_byte(MIC_GAIN_LEFT, MIC_INPUT | this->mic_gain_) &&
+         this->write_byte(MIC_GAIN_RIGHT, MIC_INPUT | this->mic_gain_) && this->configure_clock_() &&
+         this->update_(ADC_FORMAT, FORMAT_MASK, word) &&
          this->update_(DAC_FORMAT, FORMAT_MASK, word) && this->update_(I2S_FORMAT, 0xE0, 0x00);
 }
 
@@ -112,20 +117,31 @@ void ES8389::dump_config() {
     ESP_LOGE(TAG, "  Failed");
 }
 
-// ---------------- Speaker ----------------
+// ---------------- Speaker and microphones ----------------
 
-/// The clock of the codec stops with the I2S clock, so its converters are started again for every sound
-void ES8389::on_audio_started() {
+/// The clock of the codec stops with the I2S clock, so its converters are started again every time
+bool ES8389::start_converters_() {
   static constexpr Register RESTART[] = {{CLOCK_ON, 0x00}, {RESET, 0x7E}, {0x4D, 0x00}};
   static constexpr Register POWER_UP[] = {{0x61, 0xD9},     {0x64, 0x8F}, {0x10, 0xE4}, {RESET, 0x01},
                                           {CLOCK_ON, 0xC3}, {0x24, 0x6A}, {0x25, 0x0A}};
-  if (this->is_failed())
-    return;
-  const bool ok = this->update_(DAC_FORMAT, DAC_MUTE, DAC_MUTE) && this->write_all_(RESTART) &&
+  return this->update_(DAC_FORMAT, DAC_MUTE, DAC_MUTE) && this->write_all_(RESTART) &&
                   this->update_(POWER, 0x20, 0x20) && this->write_all_(POWER_UP) && this->set_mute_(this->is_muted_);
-  if (!ok)
+}
+
+void ES8389::on_audio_started() {
+  if (!this->is_failed() && !this->start_converters_())
     ESP_LOGW(TAG, "Starting the speaker failed");
 }
+
+#ifdef USE_MICROPHONE
+/// Unlike a speaker, a microphone does not tell the codec that its clock runs
+void ES8389::loop() {
+  const bool running = this->microphone_ != nullptr && this->microphone_->is_running();
+  if (running && !this->microphone_running_ && !this->start_converters_())
+    ESP_LOGW(TAG, "Starting the microphones failed");
+  this->microphone_running_ = running;
+}
+#endif
 
 bool ES8389::set_volume(float volume) {
   this->volume_ = clamp(volume, 0.0f, 1.0f);

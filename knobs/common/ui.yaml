@@ -12,12 +12,12 @@ font:
     size: 24
     bpp: 4
     glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
-  # Only the characters of the test screen
+  # Only the characters of the test screens, see components/knob_remote/style.h
   - file: "gfonts://Noto Sans TC@600"
     id: knob_chinese_24
     size: 24
     bpp: 2
-    glyphs: "裝置測試左右"
+    glyphs: "旋鈕觸控震動喇叭麥克風燈環左右在網頁上操作碰一下螢幕短按住放開往滑長檢查馬達中完成播失敗啟沒有訊號關閉紅色綠藍白"
   - file: "gfonts://Barlow@600"
     id: knob_number_xl
     size: 96

@@ -31,17 +31,30 @@ h1 { font-size: 15px; margin: 0; padding: 12px 20px; background: var(--card); bo
 h2 { font-size: 15px; margin: 0 0 8px; }
 h3 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); }
 
-main { padding: 20px; max-width: 1240px; margin: auto; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } }
+main { padding: 20px; max-width: 1240px; margin: auto; display: grid; grid-template-columns: 150px 300px minmax(0, 1fr); gap: 16px; align-items: start; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
 label.field { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
 select { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .screen { display: block; width: 100%; max-width: 400px; margin: auto; }
 .screen text { font-weight: 600; font-family: Barlow, system-ui, "Noto Sans TC", sans-serif; text-anchor: middle; dominant-baseline: central; }
+#tabs { display: grid; gap: 4px; padding: 8px; }
+#tabs button { border: 0; padding: 10px 12px; text-align: left; white-space: nowrap; }
+#tabs button[aria-selected=true] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+@media (max-width: 1000px) {
+  main { grid-template-columns: 150px minmax(0, 1fr); }
+  #panel { grid-column: 2; }
+}
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  #tabs { display: flex; overflow-x: auto; }
+  #panel { grid-column: auto; }
+}
 #motor { margin-top: 20px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
-td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
-td + td { text-align: right; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+th { font-size: 13px; color: var(--muted); }
+th + th, td + td { text-align: right; }
+button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
 #log { height: 330px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .end { justify-content: flex-end; margin-top: 16px; }
@@ -50,31 +63,56 @@ td + td { text-align: right; }
 <body>
 <h1>KnobRemote 裝置測試</h1>
 <main>
+  <div id="tabs" class="card" role="tablist" aria-orientation="vertical" aria-label="測試項目"></div>
   <section class="card">
     <div id="dial"></div>
     <p id="test-message" class="bad small" role="status"></p>
-    <p id="sound-message" class="bad small" role="status"></p>
-    <div id="motor" hidden></div>
+    <p class="muted small">裝置會顯示和這裡相同的測試。</p>
   </section>
-  <section class="card">
-    <h2>旋鈕</h2>
-    <p class="muted small">按「重新計數」，往同一個方向慢慢轉 10 格。正常時該方向是 10，另一個方向是 0。</p>
-    <table><tbody id="counts"></tbody></table>
-    <div class="actions">
-      <button id="reset">重新計數</button>
-      <span id="vibrate" class="actions" hidden><button id="vibrate-short">短震動</button><button id="vibrate-long">長震動</button></span>
-      <button id="sound" hidden>播放測試音</button>
+  <section class="card" id="panel" role="tabpanel">
+    <div data-tab="knob" hidden>
+      <p class="muted small">按「重新計數」，往同一個方向慢慢轉 10 格。正常時該方向是 10，另一個方向是 0。</p>
+      <table><tbody id="counts"></tbody></table>
+      <div class="actions"><button id="reset">重新計數</button></div>
+      <h3>檢查抖動</h3>
+      <p class="muted small">選「完整轉一格」，慢慢轉 10 格。再選「只抖動」，輕輕抖 10 次，不要轉過去。如果兩列的數字明顯不同，程式就能分辨；如果一樣，就是開關本身的限制。</p>
+      <div class="actions" id="modes"></div>
+      <table><thead><tr><th>動作</th><th>算成幾格</th><th>接點閉合</th><th>閉合時間</th><th>放開時碰到另一邊</th></tr></thead><tbody id="contacts"></tbody></table>
     </div>
-    <h3>紀錄</h3>
-    <p class="muted small">最前面是和上一筆相隔的時間。訊號是旋鈕接點的原始變化，會彈跳是正常的。</p>
-    <pre id="log" tabindex="0"></pre>
-    <div class="actions end"><button id="download">下載紀錄</button></div>
+    <div data-tab="touch" hidden>
+      <p class="muted small">在裝置上碰、按住或滑動。藍點應該跟著手指，下面會出現認出的手勢。</p>
+    </div>
+    <div data-tab="vibration" hidden>
+      <div class="actions"><button id="vibrate-short">短震動</button><button id="vibrate-long">長震動</button></div>
+      <div id="motor" hidden></div>
+    </div>
+    <div data-tab="speaker" hidden>
+      <p class="muted small">會播放兩個音。插上耳機時，聲音只從耳機出來。</p>
+      <div class="actions"><button id="sound">播放測試音</button></div>
+      <p id="sound-message" class="small" role="status"></p>
+    </div>
+    <div data-tab="microphone" hidden>
+      <p class="muted small">對著裝置說話，再輕敲兩側。兩個麥克風的音量都應該跟著變大。數字越接近 0 越大聲。只量音量，不會錄音。</p>
+      <table><thead><tr><th>麥克風</th><th>現在</th><th>最小</th><th>最大</th></tr></thead><tbody id="levels"></tbody></table>
+      <div class="actions"><button id="levels-reset">重新量</button></div>
+      <p id="microphone-message" class="small" role="status"></p>
+    </div>
+    <div data-tab="lights" hidden>
+      <p class="muted small">先看每個顏色是不是全部亮、顏色對不對。再選「逐顆」，確認第 1 顆的位置，以及是不是順時針。畫面假設第 1 顆在最上面。</p>
+      <div class="actions" id="light-modes"></div>
+    </div>
+    <div id="log-area">
+      <h3>紀錄</h3>
+      <p class="muted small">最前面是和上一筆相隔的時間。<span id="log-note">訊號是旋鈕接點的原始變化，會彈跳是正常的。</span></p>
+      <pre id="log" tabindex="0"></pre>
+      <div class="actions end"><button id="download">下載紀錄</button></div>
+    </div>
   </section>
 </main>
 
 <script>
 "use strict";
-// Shows what the knob and the touch screen report, and sets up the vibration motor.
+// One section for each test, chosen in the list. The device decides which one is shown, so every open page and the device agree.
 // Plain JavaScript in one file, because the device serves it from its own flash.
 
 const $ = (id) => document.getElementById(id);
@@ -110,7 +148,10 @@ const text = (x, y, size, fill, value) => svg("text", { x, y, "font-size": size,
 // ---------------------------------------------------------------- Test
 
 const DIRECTIONS = { left: "左", right: "右", up: "上", down: "下" };
-const test = { state: null, seen: 0, last: undefined, log: [], message: "" };
+const TABS = { knob: "旋鈕", touch: "觸控", vibration: "震動", speaker: "喇叭", microphone: "麥克風", lights: "燈環" };
+/** Which entries the log of a tab shows. The other tabs have no log. */
+const LOGS = { knob: ["reset", "line", "step", "lost"], touch: ["touch", "tap", "hold", "hold_release", "swipe", "press_swipe"] };
+const test = { state: null, seen: 0, log: [], message: "" };  // log: { us, kind, text }; without us: a remark
 
 /** One line of the log. The device only sends keys and numbers. */
 function describe([, , kind, detail, value]) {
@@ -159,6 +200,7 @@ async function testCommand(command) {
 }
 /** Buttons use this, so that a lost connection is shown and not ignored */
 const sendTest = (command) => testCommand(command).catch(() => { test.message = "連不上裝置"; drawTest(); });
+const remark = (text) => test.log.push({ text });
 async function pollTest() {
   try {
     const state = await (await fetch("api/test")).json();
@@ -166,60 +208,184 @@ async function pollTest() {
     test.message = "";
     if (state.events.at(-1)[0] < test.seen) {
       // The device counts from 1 again
-      test.log.push("── 裝置重新啟動 ──");
+      remark("── 裝置重新啟動 ──");
       test.seen = 0;
-      test.last = undefined;
+      contacts.open = null;
     }
     const news = state.events.filter(([id]) => id > test.seen);
-    if (test.seen && news.length && news[0][0] > test.seen + 1) test.log.push("… 有一部分沒有收到 …");
+    if (test.seen && news.length && news[0][0] > test.seen + 1) remark("… 有一部分沒有收到 …");
     for (const event of news) {
-      // The time since the event before it, because bounces are only a few ms or less apart
-      const gap = test.last === undefined ? 0 : ((event[1] - test.last) >>> 0) / 1000;
-      test.log.push(`${("+" + gap.toFixed(gap < 100 ? 2 : 0)).padStart(9)} ms  ${describe(event)}`);
-      test.last = event[1];
+      test.log.push({ us: event[1], kind: event[2], text: describe(event) });
       test.seen = event[0];
+      watchContact(event);
     }
+    if (!news.length) endContact();
     test.log.splice(0, test.log.length - 2000);
+    watchLevels(state.microphone);
   } catch {
     test.message = "連不上裝置，正在重試";
   }
   drawTest();
   setTimeout(pollTest, 250);
 }
-function drawTestScreen(state) {
-  const steps = state?.steps_per_turn ?? 24, position = state?.position ?? 0, turn = ((position % steps + steps) % steps) * (360 / steps);
-  return svg("svg", { viewBox: "-6 -6 372 372", class: "screen", role: "img", "aria-label": "裝置收到的旋鈕和觸控位置" },
+/** The log as text, with the time since the line before it, because bounces are only a few ms or less apart */
+function logText(kinds) {
+  let last;
+  return test.log.filter(({ kind }) => !kind || !kinds || kinds.includes(kind)).map(({ us, text }) => {
+    if (us === undefined) return text;
+    const gap = last === undefined ? 0 : ((us - last) >>> 0) / 1000;
+    last = us;
+    return `${("+" + gap.toFixed(gap < 100 ? 2 : 0)).padStart(9)} ms  ${text}`;
+  }).join("\n");
+}
+
+// ---------------------------------------------------------------- Contacts of the knob
+
+// The knob closes a switch when it leaves its place, also when it does not reach the next one. This compares what
+// the lines do in both cases. A contact is everything from the first low line until both were high for QUIET_US.
+const QUIET_US = 15000;
+const MODES = { turn: "完整轉一格", shake: "只抖動" };
+const newContacts = () => ({ steps: 0, held: [], echoes: 0 });
+const contacts = { mode: null, open: null, low: [false, false], results: { turn: newContacts(), shake: newContacts() } };
+function watchContact([, us, kind, detail, value]) {
+  const result = contacts.results[contacts.mode];
+  if (kind === "step" && result) result.steps += Math.abs(value);
+  if (kind === "lost") contacts.open = null;
+  if (kind !== "line") return;
+  if (contacts.open && !contacts.low.includes(true) && ((us - contacts.open.last) >>> 0) > QUIET_US) endContact();
+  const low = detail === "low";
+  if (low && !contacts.open) contacts.open = { line: value, start: us, end: us, last: us, echo: false, mode: contacts.mode };
+  contacts.low[value] = low;
+  const open = contacts.open;
+  if (!open) return;
+  open.last = us;
+  if (value === open.line) open.end = us;
+  else if (low) open.echo = true;
+}
+function endContact() {
+  const open = contacts.open;
+  if (!open || contacts.low.includes(true)) return;
+  contacts.open = null;
+  const result = contacts.results[open.mode], held = ((open.end - open.start) >>> 0) / 1000;
+  if (!result || held < 1) return;  // shorter is only a bounce
+  result.held.push(held);
+  result.echoes += open.echo;
+}
+function contactRow(mode) {
+  const { steps, held, echoes } = contacts.results[mode];
+  const ms = (value) => value.toFixed(value < 10 ? 1 : 0);
+  return [MODES[mode], `${steps} 格`, `${held.length} 次`,
+    held.length ? `${ms(Math.min(...held))}–${ms(Math.max(...held))} ms` : "–", held.length ? `${echoes} 次` : "–"];
+}
+
+// ---------------------------------------------------------------- Microphones
+
+const levels = { left: null, right: null };
+function watchLevels(microphone) {
+  if (!microphone) levels.left = levels.right = null;
+  if (microphone?.state !== "running") return;
+  for (const side of ["left", "right"]) {
+    const now = microphone[side], old = levels[side] ?? { min: now, max: now };
+    levels[side] = { now, min: Math.min(old.min, now), max: Math.max(old.max, now) };
+  }
+}
+
+// ---------------------------------------------------------------- Lights
+
+const LIGHTS = { red: ["紅色", "#f00"], green: ["綠色", "#0f0"], blue: ["藍色", "#00f"], white: ["白色", "#fff"], one_by_one: ["逐顆", "#fff"], off: ["關閉", null] };
+
+// ---------------------------------------------------------------- Page
+
+const WHITE = "#fff", GREY = "#b4bac2", BLUE = "#3698fa", TRACK = "#264564";
+const mod = (value, n) => (value % n + n) % n;
+const SCREENS = {
+  knob(s) {
+    const turn = mod(s.position, s.steps_per_turn) * (360 / s.steps_per_turn);
+    return [svg("circle", { cx: C, cy: C, r: 162, fill: "none", stroke: TRACK, "stroke-width": 32 }), arc(turn - 4, turn + 4, 178, 46, WHITE),
+      text(C, 162, 96, WHITE, String(s.position)), text(C - 60, 236, 24, WHITE, `左 ${s.left}`), text(C + 60, 236, 24, WHITE, `右 ${s.right}`)];
+  },
+  touch: (s) => [s.touch && svg("circle", { cx: s.touch[0], cy: s.touch[1], r: 20, fill: BLUE })],
+  vibration: () => [],
+  speaker: (s) => [s.sound === "playing" && text(C, C, 24, WHITE, "播放中")],
+  microphone({ microphone: m }) {
+    const length = (level) => m.state === "running" ? 160 * (1 + level / 90) : 0, left = length(m.left), right = length(m.right);
+    return [arc(190, 350, 178, 32, TRACK), arc(10, 170, 178, 32, TRACK), left > 1 && arc(190, 190 + left, 178, 32, BLUE), right > 1 && arc(170 - right, 170, 178, 32, BLUE),
+      ...(m.state === "running" ? [text(C, 162, 96, WHITE, String(Math.max(m.left, m.right))), text(C - 60, 236, 24, WHITE, `左 ${m.left}`), text(C + 60, 236, 24, WHITE, `右 ${m.right}`)]
+        : [text(C, C, 24, WHITE, m.state === "failed" ? "沒有訊號" : "啟動中")])];
+  },
+  lights({ lights: { mode, count, current } }) {
+    const one = mode === "one_by_one";
+    return [...Array(count).keys()].map((i) => {
+      const [cx, cy] = polar((i * 360) / count, 158);
+      return svg("circle", { cx, cy, r: 15, fill: (!one || i === current - 1) && LIGHTS[mode][1] || TRACK });
+    }).concat(one ? text(C, 162, 96, WHITE, String(current)) : text(C, C, 24, WHITE, LIGHTS[mode][0]));
+  },
+};
+function drawTestScreen(s) {
+  return svg("svg", { viewBox: "-6 -6 372 372", class: "screen", role: "img", "aria-label": "裝置的畫面" },
     svg("circle", { cx: C, cy: C, r: 184, fill: "#000", stroke: "#6b737d", "stroke-width": 2 }),
-    svg("circle", { cx: C, cy: C, r: 162, fill: "none", stroke: "#264564", "stroke-width": 32 }),
-    arc(turn - 4, turn + 4, 178, 46, "#fff"), text(C, C - 6, 96, "#fff", String(position)), text(C, C + 62, 24, "#b4bac2", "目前位置"),
-    state?.touch && svg("circle", { cx: state.touch[0], cy: state.touch[1], r: 20, fill: "#3698fa" }));
+    ...(s ? [...SCREENS[s.tab](s), text(C, 82, 24, GREY, TABS[s.tab])] : []));
+}
+const tableRow = (cells) => h("tr", {}, cells.map((cell) => h("td", {}, String(cell))));
+/** Buttons are made once and then only updated, or one could be replaced between pressing and releasing it */
+function choices(id, names, chosen, choose, role) {
+  const box = $(id), keys = Object.keys(names);
+  if (box.dataset.shown !== keys.join()) {
+    box.dataset.shown = keys.join();
+    box.replaceChildren(...keys.map((key) => h("button", { "data-key": key, role, onclick: () => choose(key) }, names[key])));
+  }
+  for (const button of box.children) button.setAttribute(role ? "aria-selected" : "aria-pressed", button.dataset.key === chosen);
 }
 function drawTest() {
   const s = test.state;
-  $("dial").replaceChildren(drawTestScreen(s));
   $("test-message").textContent = test.message;
-  $("vibrate").hidden = !s?.vibration;
-  $("sound").hidden = !s?.sound;
-  $("sound").disabled = s?.sound === "playing";
-  $("sound-message").textContent = s?.sound === "failed" ? "測試音沒有播放完成，請看裝置的 log。" : "";
-  const row = (name, value) => h("tr", {}, h("td", {}, name), h("td", {}, String(value ?? 0)));
-  $("counts").replaceChildren(row("往右的格數", s?.right), row("往左的格數", s?.left),
-    row("目前位置", s?.position));
+  $("dial").replaceChildren(drawTestScreen(s));
+  if (!s) return;
+  choices("tabs", Object.fromEntries(s.tabs.map((tab) => [tab, TABS[tab]])), s.tab, (tab) => sendTest(`show ${tab}`), "tab");
+  $("panel").setAttribute("aria-label", TABS[s.tab]);
+  for (const part of document.querySelectorAll("[data-tab]")) part.hidden = part.dataset.tab !== s.tab;
+
+  $("counts").replaceChildren(...[["往右的格數", s.right], ["往左的格數", s.left], ["目前位置", s.position]].map(tableRow));
+  choices("modes", MODES, contacts.mode, (mode) => {
+    // Pressing the chosen one again stops
+    contacts.mode = contacts.mode === mode ? null : mode;
+    if (contacts.mode) contacts.results[mode] = newContacts();
+    remark(contacts.mode ? `── 開始：${MODES[mode]} ──` : "── 停止比較 ──");
+    drawTest();
+  });
+  $("contacts").replaceChildren(...Object.keys(MODES).map((mode) => tableRow(contactRow(mode))));
+
+  $("sound").disabled = s.sound === "playing";
+  $("sound-message").textContent = s.sound === "failed" ? "測試音沒有播放完成，請看裝置的 log。" : "";
+
+  $("levels").replaceChildren(...[["左", levels.left], ["右", levels.right]].map(([name, level]) =>
+    tableRow([name, ...["now", "min", "max"].map((key) => level ? `${level[key]} dB` : "–")])));
+  $("microphone-message").textContent = s.microphone?.state === "failed" ? "麥克風沒有送來資料，請看裝置的 log。" : "";
+  choices("light-modes", Object.fromEntries(Object.entries(LIGHTS).map(([mode, [name]]) => [mode, name])), s.lights?.mode, (mode) => sendTest(`lights ${mode}`));
+
   // Only when something changed, or an open list would close
-  const motor = JSON.stringify(s?.motor);
+  const motor = JSON.stringify(s.motor);
   if (motor && $("motor").dataset.shown !== motor) {
     $("motor").dataset.shown = motor;
     $("motor").hidden = false;
     $("motor").replaceChildren(...motorView(s.motor));
   }
+
+  $("log-area").hidden = !LOGS[s.tab];
+  $("log-note").hidden = s.tab !== "knob";
+  if (!LOGS[s.tab]) return;
   const log = $("log"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  log.textContent = test.log.join("\n") || "轉旋鈕或碰螢幕，這裡會出現紀錄。";
+  log.textContent = logText(LOGS[s.tab]) || "還沒有紀錄。";
   if (atEnd) log.scrollTop = log.scrollHeight;
 }
 function testReport() {
   const s = test.state;
   const counts = s ? `右 ${s.right}，左 ${s.left}` : "";
-  return [counts, ...test.log].join("\n") + "\n";
+  const compared = Object.keys(MODES).map((mode) => {
+    const [name, steps, closed, time, echoes] = contactRow(mode);
+    return `${name}：算成 ${steps}，接點閉合 ${closed}，閉合時間 ${time}，放開時碰到另一邊 ${echoes}`;
+  });
+  return [counts, ...compared, logText()].join("\n") + "\n";
 }
 
 function saveFile(name, content, type) {
@@ -232,6 +398,7 @@ $("reset").onclick = () => sendTest("reset");
 $("vibrate-short").onclick = () => sendTest("vibrate_short");
 $("vibrate-long").onclick = () => sendTest("vibrate_long");
 $("sound").onclick = () => sendTest("sound");
+$("levels-reset").onclick = () => { levels.left = levels.right = null; };
 $("download").onclick = () => saveFile("knobremote-test.txt", testReport(), "text/plain");
 pollTest();
 </script>

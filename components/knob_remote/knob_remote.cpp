@@ -32,9 +32,10 @@ void KnobRemote::setup() {
   if (this->sound_ != nullptr)
     this->sound_->setup();
 #endif
+  this->microphones_.setup();
 
   this->test_.start();
-  this->ui_.show_test(this->test_, App.get_name() + ".local");
+  this->show_tab_(Tab::KNOB);
   this->web_.set_test(this->test_json_());
   this->web_.set_on_test([this](const std::string &command) { this->on_test_command_(command); });
   this->web_.set_on_test_read([this]() { this->test_.keep_alive(); });
@@ -55,13 +56,27 @@ void KnobRemote::loop() {
   this->loop_test_(now);
   this->frame_.loop(now);
 #ifdef USE_SPEAKER
-  if (this->sound_ != nullptr)
-    this->test_changed_ |= this->sound_->loop(now);
+  if (this->sound_ != nullptr && this->sound_->loop(now)) {
+    if (this->sound_->state() == Sound::State::IDLE)
+      this->ui_.set_message(Tab::SPEAKER, style::TEXT_PLAYED);
+    if (this->sound_->state() == Sound::State::FAILED)
+      this->ui_.set_message(Tab::SPEAKER, style::TEXT_PLAY_FAILED);
+    this->test_changed_ = true;
+  }
 #endif
+  if (this->microphones_.loop(now)) {
+    this->ui_.refresh_microphones(this->microphones_);
+    this->test_changed_ = true;
+  }
+  if (this->tab_ == Tab::LIGHTS && this->lights_.loop(now)) {
+    this->ui_.refresh_lights(this->lights_);
+    this->test_changed_ = true;
+  }
   if (this->motor_ != nullptr && this->motor_->loop(now)) {
     ESP_LOGI(TAG, "Motor check: result %d, %d and %d Hz", static_cast<int>(this->motor_->result()),
              this->motor_->measured(0), this->motor_->measured(1));
     this->save_motor_();
+    this->ui_.set_message(Tab::VIBRATION, style::TEXT_MOTOR_CHECKED);
     this->test_changed_ = true;
   }
 }
@@ -99,20 +114,86 @@ static const char *direction_key(Direction direction) {
   return KEYS[static_cast<uint8_t>(direction)];
 }
 
+bool KnobRemote::has_tab_(Tab tab) const {
+  switch (tab) {
+    case Tab::VIBRATION:
+      return this->has_vibration_;
+    case Tab::SPEAKER:
+      return this->has_sound_;
+    case Tab::MICROPHONE:
+      return this->has_microphone_;
+    case Tab::LIGHTS:
+      return this->has_lights_;
+    default:
+      return true;
+  }
+}
+
+/// The microphones and the LEDs only run while their test is shown
+void KnobRemote::show_tab_(Tab tab) {
+  if (this->tab_ == Tab::MICROPHONE)
+    this->microphones_.stop();
+  if (this->tab_ == Tab::LIGHTS)
+    this->lights_.stop();
+  this->tab_ = tab;
+  this->ui_.show_tab(tab, App.get_name() + ".local");
+  if (tab == Tab::KNOB)
+    this->ui_.refresh_knob(this->test_);
+  if (tab == Tab::TOUCH)
+    this->ui_.refresh_finger(this->test_);
+  if (tab == Tab::MICROPHONE) {
+    this->microphones_.start(millis());
+    this->ui_.refresh_microphones(this->microphones_);
+  }
+  if (tab == Tab::LIGHTS) {
+    this->lights_.start();
+    this->ui_.refresh_lights(this->lights_);
+  }
+}
+
+/// "show touch", see TAB_KEYS
+bool KnobRemote::on_show_command_(const std::string &command) {
+  for (size_t i = 0; i < TABS; i++) {
+    const Tab tab = static_cast<Tab>(i);
+    if (command != std::string("show ") + TAB_KEYS[i] || !this->has_tab_(tab))
+      continue;
+    if (tab != this->tab_)
+      this->show_tab_(tab);
+    return true;
+  }
+  return false;
+}
+
+/// "lights red", see Lights::MODE_KEYS. Only while the test of the LEDs is shown.
+bool KnobRemote::on_lights_command_(const std::string &command) {
+  for (size_t i = 0; i < Lights::MODES; i++) {
+    if (this->tab_ != Tab::LIGHTS || command != std::string("lights ") + Lights::MODE_KEYS[i])
+      continue;
+    this->lights_.set_mode(static_cast<Lights::Mode>(i), millis());
+    this->ui_.refresh_lights(this->lights_);
+    return true;
+  }
+  return false;
+}
+
 void KnobRemote::on_test_command_(const std::string &command) {
   if (command == "reset") {
     this->test_.reset();
-    this->ui_.refresh_test(this->test_);
+    this->ui_.refresh_knob(this->test_);
   } else if (command == "vibrate_short" || command == "vibrate_long") {
     const bool strong = command == "vibrate_long";
     this->run_vibration_(strong);
     this->test_.event("vibrate", strong ? "long" : "short");
+    this->ui_.set_message(Tab::VIBRATION, style::TEXT_VIBRATION[strong]);
 #ifdef USE_SPEAKER
-  } else if (command == "sound" && this->has_sound_) {
+  } else if (command == "sound" && this->has_sound_ && this->tab_ == Tab::SPEAKER) {
+    // Not in the test of the microphones, because they use the same bus
     this->sound_->play(millis());
     this->test_.event("sound");
+    this->ui_.set_message(Tab::SPEAKER, style::TEXT_PLAYING);
 #endif
-  } else if (!this->on_motor_command_(command)) {
+  } else if (!this->on_show_command_(command) && !this->on_lights_command_(command) &&
+             !this->on_motor_command_(command)) {
     return;
   }
   this->test_changed_ = true;
@@ -124,6 +205,7 @@ bool KnobRemote::on_motor_command_(const std::string &command) {
     return false;
   if (command == "motor_check") {
     this->motor_->check(millis());
+    this->ui_.set_message(Tab::VIBRATION, style::TEXT_MOTOR_CHECK);
     return true;
   }
   const size_t space = command.find(' ');
@@ -153,7 +235,25 @@ bool KnobRemote::on_motor_command_(const std::string &command) {
 
 std::string KnobRemote::test_json_() const {
   return this->test_.to_json([this](JsonObject root) {
-    root["vibration"] = this->has_vibration_;
+    root["tab"] = TAB_KEYS[static_cast<uint8_t>(this->tab_)];
+    JsonArray tabs = root["tabs"].to<JsonArray>();
+    for (size_t i = 0; i < TABS; i++) {
+      if (this->has_tab_(static_cast<Tab>(i)))
+        tabs.add(TAB_KEYS[i]);
+    }
+    if (this->tab_ == Tab::MICROPHONE) {
+      static const char *const STATES[] = {"off", "starting", "running", "failed"};
+      JsonObject item = root["microphone"].to<JsonObject>();
+      item["state"] = STATES[static_cast<uint8_t>(this->microphones_.state())];
+      item["left"] = std::lround(this->microphones_.level(0));
+      item["right"] = std::lround(this->microphones_.level(1));
+    }
+    if (this->tab_ == Tab::LIGHTS) {
+      JsonObject item = root["lights"].to<JsonObject>();
+      item["mode"] = Lights::MODE_KEYS[static_cast<uint8_t>(this->lights_.mode())];
+      item["count"] = this->lights_.colors().size();
+      item["current"] = this->lights_.current() + 1;
+    }
 #ifdef USE_SPEAKER
     if (this->has_sound_) {
       static const char *const SOUNDS[] = {"idle", "playing", "playing", "playing", "failed"};
@@ -192,7 +292,7 @@ void KnobRemote::loop_test_(uint32_t now) {
 
 void KnobRemote::turn(int steps) {
   this->test_.turned(steps);
-  this->ui_.refresh_test(this->test_);
+  this->ui_.refresh_knob(this->test_);
   this->gestures_.knob_turned();
 }
 
@@ -203,7 +303,7 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
   if (point.state == touchscreen::STATE_RELEASING)
     return;
   this->test_.touched(point.x, point.y);
-  this->ui_.refresh_test_finger(this->test_);
+  this->ui_.refresh_finger(this->test_);
   this->fast_loop_.start();
   this->gestures_.touch(point.x, point.y, millis());
 }
@@ -212,17 +312,26 @@ void KnobRemote::release() {
   this->fast_loop_.stop();
   this->gestures_.release();
   this->test_.released();
-  this->ui_.refresh_test_finger(this->test_);
+  this->ui_.refresh_finger(this->test_);
 }
 
-void KnobRemote::on_tap(int x, int y) { this->test_.event("tap"); }
+void KnobRemote::on_gesture_(const char *kind, const char *detail, const char *text) {
+  this->test_.event(kind, detail);
+  this->ui_.set_message(Tab::TOUCH, text);
+}
 
-void KnobRemote::on_hold(int x, int y) { this->test_.event("hold"); }
+void KnobRemote::on_tap(int x, int y) { this->on_gesture_("tap", "", style::TEXT_TAP); }
 
-void KnobRemote::on_hold_release() { this->test_.event("hold_release"); }
+void KnobRemote::on_hold(int x, int y) { this->on_gesture_("hold", "", style::TEXT_HOLD); }
 
-void KnobRemote::on_swipe(Direction direction) { this->test_.event("swipe", direction_key(direction)); }
+void KnobRemote::on_hold_release() { this->on_gesture_("hold_release", "", style::TEXT_HOLD_RELEASE); }
 
-void KnobRemote::on_press_swipe(Direction direction) { this->test_.event("press_swipe", direction_key(direction)); }
+void KnobRemote::on_swipe(Direction direction) {
+  this->on_gesture_("swipe", direction_key(direction), style::TEXT_SWIPE[static_cast<uint8_t>(direction)]);
+}
+
+void KnobRemote::on_press_swipe(Direction direction) {
+  this->on_gesture_("press_swipe", direction_key(direction), style::TEXT_SWIPE[static_cast<uint8_t>(direction)]);
+}
 
 }  // namespace esphome::knob_remote

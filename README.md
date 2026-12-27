@@ -4,8 +4,8 @@
 control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
 and is set up from a web page on the device itself.
 
-> **Status: hardware test.** The firmware drives the screen, touch, knob and vibration motor of the first
-> board, and shows a test screen on the device and on its web page. Pages, controls and the connection to
+> **Status: hardware test.** The firmware drives the screen, touch, knob, vibration, sound and LEDs of the first
+> board, and shows a test for each part on the device and on its web page. Pages, controls and the connection to
 > Home Assistant are not included yet, so the pictures and the configuration below show the plan.
 
 To try it without a knob, see [`dev/`](dev/README.md).

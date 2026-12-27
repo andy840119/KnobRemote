@@ -93,11 +93,17 @@ async def run(program, shots):
     check("the page is served", (await web("/"))[0], 200)
     first = await state()
     check("the test starts with the device", [event[2:4] for event in first["events"]], [["reset", ""]])
+    tabs = ["knob", "touch", "vibration", "speaker", "microphone", "lights"]
+    check("it starts with the knob, and has every test", (first["tab"], first["tabs"]), ("knob", tabs))
     check("another address is refused", (await web("/api/config"))[0], 404)
 
     # ---- Knob, touch and vibration
     await turn(3)
     await turn(-1)
+    await settle()
+    await shot("knob")
+    await web("/api/test", b"show touch")
+    await shot("touch")
     await swipe(80, 0)
     await release()
     await tap(180, 180)
@@ -124,6 +130,31 @@ async def run(program, shots):
     await web("/api/test", b"oops")
     kinds = [(kind, detail) for _, _, kind, detail, _ in (await state())["events"] if kind != "touch"]
     check("press-swipe", kinds[-3:], [("hold", ""), ("press_swipe", "up"), ("hold_release", "")])
+
+    # ---- The other tests
+    await web("/api/test", b"show vibration")
+    await web("/api/test", b"vibrate_short")
+    await shot("vibration")
+    await web("/api/test", b"show speaker")
+    await shot("speaker")
+    check("the LEDs belong to their own test", "lights" in await state(), False)
+    await web("/api/test", b"show microphone")
+    now = await state()
+    await shot("microphone")
+    check("the microphones run", (now["tab"], now["microphone"]["state"]), ("microphone", "running"))
+    await web("/api/test", b"show lights")
+    await web("/api/test", b"lights green")
+    check("all LEDs in one colour", (await state())["lights"]["mode"], "green")
+    await shot("lights-green")
+    await web("/api/test", b"lights one_by_one")
+    await settle(0.6)
+    check("one LED after the other", (await state())["lights"]["current"], 2)
+    await shot("lights-one-by-one")
+    await web("/api/test", b"show nothing")
+    check("an unknown test changes nothing", (await state())["tab"], "lights")
+    await web("/api/test", b"show knob")
+    now = await state()
+    check("back to the knob", (now["tab"], now["position"], "microphone" in now, "lights" in now), ("knob", 2, False, False))
 
     # ---- Count again
     await web("/api/test", b"reset")

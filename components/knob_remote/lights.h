@@ -1,0 +1,57 @@
+#pragma once
+
+#include <cstdint>
+#include <vector>
+
+#include "esphome/core/color.h"
+#include "esphome/core/defines.h"
+
+#ifdef USE_LIGHT
+#include "esphome/components/light/addressable_light.h"
+#endif
+
+namespace esphome::knob_remote {
+
+/// Tests the ring of LEDs: all in one colour, or one after the other to find their order.
+/// It only takes over the light between start() and stop(). Without one (simulator) it only calculates.
+class Lights {
+ public:
+  enum class Mode : uint8_t { OFF, RED, GREEN, BLUE, WHITE, ONE_BY_ONE };
+  static constexpr const char *MODE_KEYS[] = {"off", "red", "green", "blue", "white", "one_by_one"};
+  static constexpr size_t MODES = 6;
+
+#ifdef USE_LIGHT
+  void set_light(light::LightState *state) { this->state_ = state; }
+#endif
+
+  void start();
+  void stop();
+  void set_mode(Mode mode, uint32_t now);
+  /// Returns true when the LEDs changed
+  bool loop(uint32_t now);
+
+  Mode mode() const { return this->mode_; }
+  /// The LED that is on in ONE_BY_ONE, from 0
+  size_t current() const { return this->current_; }
+  /// At full brightness, for the screen. The LEDs are darker.
+  const std::vector<Color> &colors() const { return this->colors_; }
+
+ protected:
+  static constexpr uint32_t STEP_MS = 700;
+  static constexpr uint8_t BRIGHTNESS = 48;  // of 255: bright enough to see, and little load on the battery
+
+  void show_();
+
+#ifdef USE_LIGHT
+  light::AddressableLight *strip_() const {
+    return static_cast<light::AddressableLight *>(this->state_->get_output());
+  }
+  light::LightState *state_{nullptr};
+#endif
+  Mode mode_{Mode::OFF};
+  size_t current_{0};
+  uint32_t moved_at_{0};
+  std::vector<Color> colors_;
+};
+
+}  // namespace esphome::knob_remote

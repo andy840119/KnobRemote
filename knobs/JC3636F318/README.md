@@ -7,7 +7,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | [`config.yaml`](config.yaml) | The preset (ESPHome package) for this board |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
-**Status:** hardware test, being checked on the board. The device shows a test screen, and its web page shows the same test.
+**Status:** hardware test, being checked on the board. The web page has a section for each part, and the device shows the same test.
 
 ## Installing over USB
 
@@ -33,10 +33,10 @@ board, not with the YAML. If it reports a chip mismatch, choose **Change board**
 | Vibration | DRV2605 (I2C, 0x5A), probably with a linear motor (LRA) |
 | Audio | ES8389 (I2C, 0x10) with an NS4150B amplifier. Driven by the [`es8389`](../../components/es8389) component of this repository |
 | Headphones | 3.5 mm jack on the same output. Plugging in disconnects the speaker |
-| Microphones | Two, on the ES8389. Not set up |
+| Microphones | Two, on the ES8389. They and the speaker take turns, because they share the clock lines |
 | SD card | Slot for a TF card. Not set up |
 | Battery | Voltage read by the ADC through a 15k / 10k divider |
-| LEDs | Ring of 12 WS2812. KnobRemote does not use it |
+| LEDs | Ring of 12 WS2812. Only used by its test |
 
 This information comes from a hardware test configuration for this board.
 
@@ -62,15 +62,17 @@ This information comes from a hardware test configuration for this board.
 The web page shows every change of the two knob lines, the steps made from them, and the touch gestures.
 Open the address at the bottom of the test screen.
 
-- **Knob:** 30 steps in one turn.
+- **Knob:** a short shake can count as a step, although the knob does not reach the next place. **檢查抖動** on the web
+  page compares the signals of a shake with those of a whole step, to find out whether they can be told apart.
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
-- **Sound:** **播放測試音** on the web page plays two notes. Not heard on a board yet.
+- **Microphones:** the web page shows how loud each one is. Not tried on a board yet.
+- **LEDs:** the colours, where the first LED is, and the direction. Not tried on a board yet.
 - **Battery:** the ADC of this chip cannot be calibrated yet, so the voltage is only a rough value.
 
 ## Knob signal
 
-Measured on the board: turning right pulls GPIO 2 low, turning left GPIO 3. When the step is complete, the
+Measured on the board: one turn has 30 steps. Turning right pulls GPIO 2 low, turning left GPIO 3. When the step is complete, the
 switch bounces and the other line goes low for about 0.1 to 0.3 ms. A pulse counter takes that for a step
 back, so the `knob_remote` sensor only counts a line that stays low. See
 [`knob_switch.h`](../../components/knob_remote/knob_switch.h).

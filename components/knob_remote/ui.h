@@ -3,9 +3,13 @@
 #include <lvgl.h>
 
 #include <string>
+#include <vector>
 
 #include "device_test.h"
+#include "lights.h"
+#include "microphones.h"
 #include "style.h"
+#include "tab.h"
 
 #include "esphome/components/font/font.h"
 
@@ -33,10 +37,16 @@ class Ui {
 
   void setup(lv_obj_t *screen, int width, int height);
 
-  /// The pointer goes around with the knob, a dot follows the finger. `url` is the address of the web page.
-  void show_test(const DeviceTest &test, const std::string &url);
-  void refresh_test(const DeviceTest &test);
-  void refresh_test_finger(const DeviceTest &test);
+  /// Replaces the screen with the one of a test. `url` is the address of the web page.
+  void show_tab(Tab tab, const std::string &url);
+
+  // These change the screen of their own test, and do nothing while another one is shown
+  void refresh_knob(const DeviceTest &test);
+  void refresh_finger(const DeviceTest &test);
+  void refresh_microphones(const Microphones &microphones);
+  void refresh_lights(const Lights &lights);
+  /// The text in the middle, for touch, vibration and speaker
+  void set_message(Tab tab, const char *text);
 
  protected:
   // Building blocks
@@ -56,9 +66,17 @@ class Ui {
   int offset_x_{0}, offset_y_{0};
   lv_obj_t *base_{nullptr};
 
-  struct {
-    lv_obj_t *pointer{nullptr}, *position{nullptr}, *left{nullptr}, *right{nullptr}, *finger{nullptr};
-  } test_view_;
+  void set_number_(int number);
+  void set_sides_(int left, int right);
+
+  Tab tab_{Tab::KNOB};
+  /// The parts of the screen that is shown. The ones that it does not have are nullptr.
+  struct View {
+    lv_obj_t *message{nullptr}, *number{nullptr}, *left{nullptr}, *right{nullptr};
+    lv_obj_t *pointer{nullptr}, *finger{nullptr};
+    lv_obj_t *meters[2]{};
+    std::vector<lv_obj_t *> lights;
+  } view_;
 };
 
 }  // namespace esphome::knob_remote

@@ -5,11 +5,11 @@ from pathlib import Path
 
 from esphome import automation, pins
 import esphome.codegen as cg
-from esphome.components import i2c, sensor, speaker, touchscreen, web_server_base
+from esphome.components import i2c, light, microphone, sensor, speaker, touchscreen, web_server_base
 from esphome.components.lvgl import defines as lvgl_defines, lv_validation
 from esphome.components.lvgl.lvcode import LvglComponent
 import esphome.config_validation as cv
-from esphome.const import CONF_ID, CONF_SIZE
+from esphome.const import CONF_ID, CONF_MICROPHONE, CONF_SIZE
 from esphome.core import CORE, HexInt
 
 CODEOWNERS = ["@andy840119"]
@@ -27,6 +27,7 @@ CONF_COMPLETE_PICTURES = "complete_pictures"
 CONF_FONTS = "fonts"
 CONF_FROM_BOTTOM = "from_bottom"
 CONF_KNOB = "knob"
+CONF_LIGHT_RING = "light_ring"
 CONF_LVGL_ID = "lvgl_id"
 CONF_MOTOR = "motor"
 CONF_NUMBER_XL = "number_xl"
@@ -104,6 +105,10 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_SOUND, default=False): cv.boolean,
             cv.Optional(CONF_SPEAKER): cv.All(cv.only_on_esp32, cv.use_id(speaker.Speaker)),
             cv.Optional(CONF_AMPLIFIER_PIN): cv.All(cv.only_on_esp32, pins.gpio_output_pin_schema),
+            # Two microphones in stereo. They only run while their test is shown.
+            cv.Optional(CONF_MICROPHONE): cv.All(cv.only_on_esp32, cv.use_id(microphone.Microphone)),
+            # Addressable LEDs. They are only used while their test is shown.
+            cv.Optional(CONF_LIGHT_RING): cv.All(cv.only_on_esp32, cv.use_id(light.AddressableLightState)),
             # Accepted, but not used yet
             cv.Optional(CONF_BATTERY, default=False): cv.boolean,
         }
@@ -144,6 +149,10 @@ async def to_code(config):
         if CONF_AMPLIFIER_PIN in config:
             amplifier = await cg.gpio_pin_expression(config[CONF_AMPLIFIER_PIN])
         cg.add(var.set_speaker(await cg.get_variable(config[CONF_SPEAKER]), amplifier, config[CONF_SOUND]))
+    if CONF_MICROPHONE in config:
+        cg.add(var.set_microphone(await cg.get_variable(config[CONF_MICROPHONE])))
+    if CONF_LIGHT_RING in config:
+        cg.add(var.set_light_ring(await cg.get_variable(config[CONF_LIGHT_RING])))
     if (pictures := config.get(CONF_COMPLETE_PICTURES)) is not None:
         te_pin = cg.nullptr
         if CONF_TE_PIN in pictures:
