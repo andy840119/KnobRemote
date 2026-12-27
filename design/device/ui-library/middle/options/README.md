@@ -29,7 +29,7 @@
 | 使用者 | 畫面 |
 | --- | --- |
 | [Select、Text-select](../../../control/select/README.md) | [Select 和 Text-select，勾選 Immediately-Apply](../../../control/select/full-screen.svg)、[Select，第一個選項](../../../control/select/first.svg)、[Select，最後一個選項](../../../control/select/last.svg)、[Select，選項超過 10 個](../../../control/select/many.svg)、[Select 和 Text-select，不勾選 Immediately-Apply](../../../control/select/apply.svg) |
-| [設定與小工具](../../../settings/README.md) | [設定與小工具，亮度](../../../settings/list.svg)、[設定與小工具，聲音](../../../settings/list-sound.svg)、[設定與小工具，倒數](../../../settings/list-countdown.svg) |
+| [設定與小工具](../../../settings/README.md) | [設定與小工具，亮度](../../../settings/list.svg)、[設定與小工具，聲音](../../../settings/list-sound.svg)、[設定與小工具，倒數](../../../settings/list-countdown.svg)、[設定與小工具，有電池](../../../settings/list-battery.svg) |
 
 <!-- end -->
 

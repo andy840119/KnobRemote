@@ -1044,10 +1044,40 @@ def option_row(items, at, move=None):
     return out
 
 
+LOW_BATTERY = 20  # percent
+INDICATOR_SIZE = 40
+INDICATOR_GAP = 14
+
+
+def battery_width(level, charging=False, percent=False):
+    """What the eye sees: the icon has empty space at its sides."""
+    return INDICATOR_SIZE * (0.8 if charging else 0.5) + (8 + text_width(f"{level}%", S) if percent else 0)
+
+
+@pattern("indicator-battery")
+def battery(left, y, level, charging=False, percent=False):
+    """level: 0 to 100, shown in steps of 10. Red when it is low, unless it is charging."""
+    step = round(level / 10) * 10
+    if charging:
+        name = f"battery-charging-{max(step, 10)}"
+    else:
+        name = "battery-outline" if step == 0 else "battery" if step == 100 else f"battery-{step}"
+    color = active(DANGER) if level <= LOW_BATTERY and not charging else T["text"]
+    # The charging icon has its battery further to the left.
+    out = icon(left + INDICATOR_SIZE * (0.375 if charging else 0.25), y, name, INDICATOR_SIZE, color)
+    if percent:
+        out += text(left + battery_width(level, charging) + 8, y, f"{level}%", S, color, "start")
+    return out
+
+
 @pattern("container-shade")
-def shade(page, color, content, ms=SHADE_MS):
-    """page: the drawing of the page below it. It stays visible, but dimmed."""
-    time = rect(C, SHADE_TOP / 2, 360, SHADE_TOP, color) + text(C, 62, "14:30", M, T["text"])
+def shade(page, color, content, ms=SHADE_MS, power=None):
+    """page: the drawing of the page below it. It stays visible, but dimmed.
+    power: the battery level and whether it is charging, for a device with a battery."""
+    left = C - (text_width("14:30", M) + (INDICATOR_GAP + battery_width(*power) if power else 0)) / 2
+    time = rect(C, SHADE_TOP / 2, 360, SHADE_TOP, color) + text(left, 62, "14:30", M, T["text"], "start")
+    if power:
+        time += battery(left + text_width("14:30", M) + INDICATOR_GAP, 62, *power)
     panel = rect(C, (SHADE_H + 4) / 2, 360, SHADE_H + 4, T["bg"]) + time + content
     return faded(page, 0.35) + moved(panel, 0, (SHADE_H + 4) * (ease_out(ms / SHADE_MS) - 1))
 
@@ -1061,12 +1091,12 @@ def page_below(draw):
     return out
 
 
-def settings(at, page=None, move=None, ms=SHADE_MS):
+def settings(at, page=None, move=None, ms=SHADE_MS, power=None):
     to, moment = move or (at, 0)
     hues = [row[1] for row in SETTINGS]
     ticks = ring_page(len(SETTINGS), to if moment else at, "top")
     content = option_row(SETTINGS, at, move) + ticks
-    return shade(page_below(page or lights_panel), inactive(hues[to if moment else at]), content, ms)
+    return shade(page_below(page or lights_panel), inactive(hues[to if moment else at]), content, ms, power)
 
 
 def shade_frame(ms):
@@ -1364,7 +1394,11 @@ def pattern_demos():
         "panel-center": ("Panel：中心", [(caption, placed(AREAS[0], control)) for caption, control in controls] + [
             ("目前的 control", placed(AREAS[0], (None, lambda: center_label(LIGHT, False, "lightbulb-off", "臥室燈", True))))]),
         "container-shade": ("容器：下拉欄", [
-            ("在 Home 上", settings(0, lambda: info_card(*CARD_B, 1))), ("在 panel 上", settings(0))]),
+            ("在 Home 上", settings(0, lambda: info_card(*CARD_B, 1))), ("在 panel 上", settings(0)),
+            ("有電池", settings(0, power=(80,)))]),
+        "indicator-battery": ("狀態圖示：電量", [
+            (caption, backdrop(hue) + battery(C - battery_width(*power) / 2, C, *power)) for caption, power in (
+                ("一般", (80,)), ("20% 以下", (15,)), ("充電中", (60, True)), ("加上數字", (80, False, True)))]),
         "container-card": ("容器：卡片", [("唯讀元件", reading("濕度", "water-percent", SENSOR, "58", "%")), ("天氣", weather(2))]),
     }
 
@@ -1438,9 +1472,9 @@ PATTERN_NAMES = {
     "middle-value": "數值", "middle-options": "選項", "middle-fields": "欄位", "middle-icon": "大圖示", "middle-color": "色塊",
     "middle-status": "狀態", "middle-reading": "讀數", "middle-check": "打勾",
     "panel-layout": "整個 panel", "panel-segment": "區塊", "panel-center": "中心",
-    "container-overlay": "全螢幕 UI", "container-shade": "下拉欄", "container-card": "卡片", "container-info-card": "Info card",
+    "container-overlay": "全螢幕 UI", "container-shade": "下拉欄", "indicator-battery": "電量", "container-card": "卡片", "container-info-card": "Info card",
 }
-CATEGORIES = {"container": "容器", "ring": "外圈", "ring-bottom": "外圈下方", "middle": "中間", "panel": "Panel"}
+CATEGORIES = {"container": "容器", "ring": "外圈", "ring-bottom": "外圈下方", "middle": "中間", "panel": "Panel", "indicator": "狀態圖示"}
 
 
 def folder_of(name):
@@ -1551,6 +1585,7 @@ SCREENS = {
     "settings/list": ("設定與小工具，亮度", lambda: settings(0)),
     "settings/list-sound": ("設定與小工具，聲音", lambda: settings(1)),
     "settings/list-countdown": ("設定與小工具，倒數", lambda: settings(2, lambda: info_card(*CARD_B, 1))),
+    "settings/list-battery": ("設定與小工具，有電池", lambda: settings(0, power=(80,))),
     "settings/brightness": ("螢幕亮度", lambda: brightness("螢幕亮度", 70)),
     "apps/countdown/set": ("倒數計時，設定時間", lambda: countdown("05:00", 5 / 60, "set")),
     "apps/countdown/running": ("倒數計時，倒數中", lambda: countdown("03:20", 200 / 300, "running")),

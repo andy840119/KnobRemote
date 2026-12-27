@@ -16,6 +16,7 @@
 | [container/](container/README.md) | 把上面的零件組成完整的畫面，並處理進場、退場和點擊 |
 | [panel/](panel/README.md) | 放 control 的 panel |
 | [carousel/](carousel/README.md) | 可以左右滑動切換的元件 |
+| [indicator/](indicator/README.md) | 裝置狀態的小圖示，例如電量，放在其他元件裡面 |
 
 程式裡的名稱是「分類-元件」，例如 `ring/level/` 是 `ring-level`。設計改了之後，可以依名稱找到要改的程式。
 
@@ -42,7 +43,7 @@
 | [Switch](../control/switch/README.md) | `container-overlay` | 關閉時 `ring-trigger`，開啟時整個填滿 | `middle-icon` | 沒有 |
 | 唯讀元件 | `container-card` | 沒有 | `middle-reading` | 沒有 |
 | [天氣](../control/weather/README.md) | `container-card` 加 `carousel-slide` | `ring-page`，在卡片裡 | `middle-reading` | 沒有 |
-| [設定與小工具](../settings/README.md) | `container-shade` | `ring-page`，在上方 | `middle-options`，左右排列 | 沒有 |
+| [設定與小工具](../settings/README.md) | `container-shade` | `ring-page`，在上方 | `middle-options`，左右排列 | 沒有。有電池時，上方加上 `indicator-battery` |
 | [倒數計時](../apps/countdown/README.md) | `container-overlay` | `ring-level`、`ring-progress` | `middle-value` | 開始、暫停 |
 | [時間到](../apps/countdown/README.md) | `container-overlay` | `ring-alert` | `middle-status` | 沒有 |
 | [連線中](../system/connecting/README.md) | `container-overlay` | `ring-waiting` | `middle-status` | 沒有 |

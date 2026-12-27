@@ -9,12 +9,14 @@
 <td align="center" width="186"><img src="list-countdown.svg" width="160" alt="設定與小工具，倒數"><br>設定與小工具，倒數</td>
 </tr>
 <tr>
+<td align="center" width="186"><img src="list-battery.svg" width="160" alt="設定與小工具，有電池"><br>設定與小工具，有電池</td>
 <td align="center" width="186"><img src="brightness.svg" width="160" alt="螢幕亮度"><br>螢幕亮度</td>
 </tr>
 </table>
 
 - **佔螢幕的 3/4：** 下面留著變暗的原畫面，看得出是下拉欄。點那裡或上滑會關閉。
 - **上方是時間：** 色塊跟著目前的項目換色，最上緣的刻度表示第幾個項目。
+- **有電池的裝置：** 時間旁邊加上[電量](../ui-library/indicator/battery/README.md)，20% 以下變紅。
 - **一次一個項目：** 中間只有大圖示和目前的數值，不顯示名稱。左右是前後的項目。
 - **沒有喇叭的裝置：** 不顯示「聲音」。
 
@@ -46,6 +48,7 @@
 | 外圈 | [量](../ui-library/ring/level/README.md) `ring-level`、[Page](../ui-library/ring/page/README.md) `ring-page` |
 | 外圈下方 | [按鈕](../ui-library/ring-bottom/button/README.md) `ring-bottom-button` |
 | 中間 | [數值](../ui-library/middle/value/README.md) `middle-value`、[選項](../ui-library/middle/options/README.md) `middle-options` |
+| 狀態圖示 | [電量](../ui-library/indicator/battery/README.md) `indicator-battery` |
 
 <!-- end -->
 
