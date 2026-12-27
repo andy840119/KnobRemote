@@ -4,18 +4,21 @@ Text is converted to outlines, so the drawings look the same on every computer.
 Only shapes that LVGL can draw are used: arcs, circles, rounded rectangles, labels and icons.
 
     pip install fonttools
-    python build.py --fonts <folder> --icons <folder>
+    python build.py                  draws everything and updates the documents
+    python build.py --out <folder>   draws into another folder, to compare versions with preview.py
 
-  --fonts  Barlow-SemiBold.ttf and NotoSansTC[wght].ttf from github.com/google/fonts (OFL)
-  --icons  the svg folder of the npm package @mdi/svg 7.4.47 (Apache 2.0)
+The first run downloads the fonts, Barlow and Noto Sans TC from github.com/google/fonts (OFL), and the
+icons, the npm package @mdi/svg 7.4.47 (Apache 2.0), into .assets next to this file.
 """
 import argparse
 import colorsys
 import math
 import os
 import re
+import tarfile
+import urllib.request
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from xml.sax.saxutils import quoteattr
 
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -1547,13 +1550,52 @@ def write(path, title, *screens, captions=()):
     file.write_text((svg + "</svg>\n").replace("><", ">\n<"), encoding="utf-8")
 
 
+ASSETS = Path(__file__).resolve().parent / ".assets"
+FONT_FILES = {
+    "Barlow-SemiBold.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/barlow/Barlow-SemiBold.ttf",
+    "NotoSansTC.ttf": "https://raw.githubusercontent.com/google/fonts/main/ofl/notosanstc/NotoSansTC%5Bwght%5D.ttf",
+}
+ICON_PACKAGE = "https://registry.npmjs.org/@mdi/svg/-/svg-7.4.47.tgz"
+
+
+def download(url, file):
+    """Only leaves the file behind when it is complete."""
+    print("Downloading", url)
+    part = file.with_name(file.name + ".part")
+    with urllib.request.urlopen(url) as answer:
+        part.write_bytes(answer.read())
+    part.replace(file)
+
+
+def get_assets():
+    """Downloads the fonts and icons that are missing."""
+    ASSETS.mkdir(exist_ok=True)
+    for name, url in FONT_FILES.items():
+        if not (ASSETS / name).exists():
+            download(url, ASSETS / name)
+    icons = ASSETS / "icons"
+    if not icons.exists():
+        package, unpacked = ASSETS / "icons.tgz", ASSETS / "icons.part"
+        download(ICON_PACKAGE, package)
+        unpacked.mkdir(exist_ok=True)
+        with tarfile.open(package) as archive:
+            for item in archive:
+                path = PurePosixPath(item.name)
+                if item.isfile() and path.suffix == ".svg":
+                    (unpacked / path.name).write_bytes(archive.extractfile(item).read())
+        unpacked.rename(icons)
+        package.unlink()
+    return ASSETS, icons
+
+
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
-    args.add_argument("--fonts", required=True)
-    args.add_argument("--icons", required=True)
+    args.add_argument("--out", type=Path, help="write the drawings here and leave the documents alone")
     args = args.parse_args()
-    FONTS.load(args.fonts)
-    ICONS = Path(args.icons)
+    fonts, ICONS = get_assets()
+    FONTS.load(fonts)
+    documents = not args.out
+    OUT = args.out or OUT
     for CURRENT, (title, draw) in SCREENS.items():
         write(CURRENT, title, draw())
     CURRENT = None
@@ -1571,4 +1613,5 @@ if __name__ == "__main__":
     for path in LIGHT_THEME:
         title, draw = SCREENS[path]
         write("light-theme/" + path.replace("/", "-"), title + "，淺色", draw())
-    fill_documents()
+    if documents:
+        fill_documents()

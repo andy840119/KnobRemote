@@ -81,6 +81,8 @@
 - **中間的底色：** 亮度、色溫和顏色會反映在底色上，其他用固定的暗色。
 - **唯讀元件：** 不用外圈，是蓋在 panel 上的圓形卡片。點卡片外面變暗的部分會關閉。
 
-## 重新產生
+## 修改和預覽
 
-SVG 由 [`source/build.py`](source/build.py) 產生，要改尺寸、顏色或文字時改這個檔案，使用方式寫在檔案開頭。直接修改 SVG，下次產生時會被蓋掉。
+SVG 由 [source/build.py](source/build.py) 產生。直接修改 SVG，下次產生時會被蓋掉。
+
+要改 style 時，先用 `source/preview.py` 叫出一種情境的圖，例如一個 control、一個 UI 元件或幾種組合，修改後再比較前後的差別。流程和所有情境見 [source/](source/README.md)。
