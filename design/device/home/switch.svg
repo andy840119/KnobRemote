@@ -29,21 +29,21 @@
 <animateTransform attributeName="transform" type="translate" values="360;360;0;0;360;360" keyTimes="0.0000;0.4000;0.5000;0.9000;1.0000;1.0000" calcMode="spline" keySplines="0 0 1 1;0.22 0.61 0.36 1;0 0 1 1;0.22 0.61 0.36 1;0 0 1 1" dur="3s" repeatCount="indefinite"/>
 </g>
 <g opacity="1">
-<circle cx="130.684" cy="336.41" r="6" fill="#3698fa"/>
-<circle cx="150.113" cy="341.254" r="3.5" fill="#b4bac2"/>
-<circle cx="169.988" cy="343.694" r="3.5" fill="#b4bac2"/>
-<circle cx="190.012" cy="343.694" r="3.5" fill="#b4bac2"/>
-<circle cx="209.887" cy="341.254" r="3.5" fill="#b4bac2"/>
-<circle cx="229.316" cy="336.41" r="3.5" fill="#b4bac2"/>
+<path d="M125.9 332.7A162 162 0 0 1 110.3 326.2" fill="none" stroke="#ffffff" stroke-width="32"/>
+<path d="M145.2 345.4A169 169 0 0 1 136.0 343.2" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M171.4 348.8A169 169 0 0 1 162.0 348.0" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M198.0 348.0A169 169 0 0 1 188.6 348.8" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M224.0 343.2A169 169 0 0 1 214.8 345.4" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M249.0 334.3A169 169 0 0 1 240.3 337.9" fill="none" stroke="#b4bac2" stroke-width="18"/>
 <animate attributeName="opacity" values="1;0;1" calcMode="discrete" keyTimes="0;0.4;0.9" dur="3s" repeatCount="indefinite"/>
 </g>
 <g opacity="0">
-<circle cx="130.684" cy="336.41" r="3.5" fill="#b4bac2"/>
-<circle cx="150.113" cy="341.254" r="6" fill="#3698fa"/>
-<circle cx="169.988" cy="343.694" r="3.5" fill="#b4bac2"/>
-<circle cx="190.012" cy="343.694" r="3.5" fill="#b4bac2"/>
-<circle cx="209.887" cy="341.254" r="3.5" fill="#b4bac2"/>
-<circle cx="229.316" cy="336.41" r="3.5" fill="#b4bac2"/>
+<path d="M119.7 337.9A169 169 0 0 1 111.0 334.3" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M150.5 339.3A162 162 0 0 1 134.0 335.3" fill="none" stroke="#ffffff" stroke-width="32"/>
+<path d="M171.4 348.8A169 169 0 0 1 162.0 348.0" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M198.0 348.0A169 169 0 0 1 188.6 348.8" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M224.0 343.2A169 169 0 0 1 214.8 345.4" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M249.0 334.3A169 169 0 0 1 240.3 337.9" fill="none" stroke="#b4bac2" stroke-width="18"/>
 <animate attributeName="opacity" values="0;1;0" calcMode="discrete" keyTimes="0;0.4;0.9" dur="3s" repeatCount="indefinite"/>
 </g>
 </g>

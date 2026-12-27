@@ -7,7 +7,6 @@
 <circle cx="180" cy="180" r="184" fill="#0b0c0e" stroke="#6b737d" stroke-width="2"/>
 <g clip-path="url(#screen)">
 <circle cx="180" cy="180" r="180" fill="#000000"/>
-<path d="M250.8 307.7A146 146 0 0 1 109.2 307.7" fill="none" stroke="#24282d" stroke-width="64"/>
 <path d="M104.8 305.1A146 146 0 1 1 255.2 305.1" fill="none" stroke="#121416" stroke-width="64"/>
 <path d="M250.8 307.7A146 146 0 0 1 109.2 307.7" fill="none" stroke="#24282d" stroke-width="64"/>
 <path transform="translate(162.0 308.0) scale(1.5)" d="M12,3L20,9V21H15V14H9V21H4V9L12,3Z" fill="#ffffff"/>
@@ -22,7 +21,6 @@
 <circle cx="180" cy="180" r="184" fill="#0b0c0e" stroke="#6b737d" stroke-width="2"/>
 <g clip-path="url(#screen)">
 <circle cx="180" cy="180" r="180" fill="#000000"/>
-<path d="M250.8 307.7A146 146 0 0 1 109.2 307.7" fill="none" stroke="#24282d" stroke-width="64"/>
 <path d="M104.8 305.1A146 146 0 1 1 255.2 305.1" fill="none" stroke="#121416" stroke-width="64"/>
 <path d="M68.1 89.4A144 144 0 0 1 291.9 89.4" fill="none" stroke="#000000" stroke-width="68"/>
 <path d="M69.8 84.2A146 146 0 0 1 290.2 84.2" fill="none" stroke="#3b3111" stroke-width="64"/>
@@ -38,7 +36,6 @@
 <circle cx="180" cy="180" r="184" fill="#0b0c0e" stroke="#6b737d" stroke-width="2"/>
 <g clip-path="url(#screen)">
 <circle cx="180" cy="180" r="180" fill="#000000"/>
-<path d="M250.8 307.7A146 146 0 0 1 109.2 307.7" fill="none" stroke="#24282d" stroke-width="64"/>
 <path d="M104.8 305.1A146 146 0 1 1 255.2 305.1" fill="none" stroke="#121416" stroke-width="64"/>
 <path d="M288.7 85.5A144 144 0 0 1 249.8 305.9" fill="none" stroke="#000000" stroke-width="68"/>
 <path d="M293.5 88.1A146 146 0 0 1 255.2 305.1" fill="none" stroke="#3b3111" stroke-width="64"/>
@@ -54,7 +51,6 @@
 <circle cx="180" cy="180" r="184" fill="#0b0c0e" stroke="#6b737d" stroke-width="2"/>
 <g clip-path="url(#screen)">
 <circle cx="180" cy="180" r="180" fill="#000000"/>
-<path d="M250.8 307.7A146 146 0 0 1 109.2 307.7" fill="none" stroke="#24282d" stroke-width="64"/>
 <path d="M104.8 305.1A146 146 0 1 1 255.2 305.1" fill="none" stroke="#121416" stroke-width="64"/>
 <path d="M105.8 56.6A144 144 0 0 1 254.2 56.6" fill="none" stroke="#000000" stroke-width="68"/>
 <path d="M109.2 52.3A146 146 0 0 1 250.8 52.3" fill="none" stroke="#3b3111" stroke-width="64"/>
@@ -70,7 +66,6 @@
 <circle cx="180" cy="180" r="184" fill="#0b0c0e" stroke="#6b737d" stroke-width="2"/>
 <g clip-path="url(#screen)">
 <circle cx="180" cy="180" r="180" fill="#000000"/>
-<path d="M250.8 307.7A146 146 0 0 1 109.2 307.7" fill="none" stroke="#24282d" stroke-width="64"/>
 <path d="M104.8 305.1A146 146 0 1 1 255.2 305.1" fill="none" stroke="#121416" stroke-width="64"/>
 <path d="M303.4 105.8A144 144 0 0 1 303.4 254.2" fill="none" stroke="#000000" stroke-width="68"/>
 <path d="M307.7 109.2A146 146 0 0 1 307.7 250.8" fill="none" stroke="#3b3111" stroke-width="64"/>

@@ -37,4 +37,15 @@
 
 Button 沒有這個選項，也沒有 OK、返回和打勾。避免重複觸發的規則見 [Button 的回饋](../../../spec/device/controls.md#button-的回饋)。
 
+## 使用的共用樣式
+
+<!-- patterns-of control/button.md -->
+
+| 位置 | 共用樣式 |
+| --- | --- |
+| 外圈 | [觸發](../overlay/ring-trigger.md) `ring-trigger` |
+| 下方 | 沒有 |
+
+<!-- end -->
+
 [回到所有畫面](../README.md)

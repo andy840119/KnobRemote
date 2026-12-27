@@ -57,12 +57,29 @@
 <td align="center" width="50%"><img src="select-last.svg" width="240" alt="最後一個選項"><br>最後一個：下面是背景色</td>
 </tr></table>
 
-到底之後繼續轉，不會繞回另一端。
+到底之後繼續轉，不會繞回另一端，目前的那一段變紅一下。
+
+## 選項超過 8 個
+
+<img src="select-many.svg" width="240" alt="選項超過 8 個時，外圈是刻度">
+
+外圈改用刻度，因為分段會太窄。中間的顯示方式相同。
 
 ## 切換選項的動畫
 
 <img src="select-frames.svg" width="100%" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
 
 時間和移動方式見 [animation.md](../../../spec/device/animation.md#切換選項)，顏色的規則見 [Select 的顏色](../../../spec/device/controls.md#select-的顏色)。
+
+## 使用的共用樣式
+
+<!-- patterns-of control/select.md -->
+
+| 位置 | 共用樣式 |
+| --- | --- |
+| 外圈 | [刻度](../overlay/ring-ticks.md) `ring-ticks`、[分段](../overlay/ring-segments.md) `ring-segments` |
+| 下方 | [OK](../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../overlay/bottom.md#bottom-apply) `bottom-apply` |
+
+<!-- end -->
 
 [回到所有畫面](../README.md)

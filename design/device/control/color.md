@@ -49,4 +49,15 @@
 
 中間整塊是選到的顏色，沒有數值。文字和打勾自動用黑色或白色。
 
+## 使用的共用樣式
+
+<!-- patterns-of control/color.md -->
+
+| 位置 | 共用樣式 |
+| --- | --- |
+| 外圈 | [光譜](../overlay/ring-spectrum.md) `ring-spectrum` |
+| 下方 | [OK](../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../overlay/bottom.md#bottom-apply) `bottom-apply` |
+
+<!-- end -->
+
 [回到所有畫面](../README.md)

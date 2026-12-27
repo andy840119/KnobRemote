@@ -30,4 +30,15 @@
 
 沒有這個選項，一律和「勾選」相同。
 
+## 使用的共用樣式
+
+<!-- patterns-of control/plus-minus.md -->
+
+| 位置 | 共用樣式 |
+| --- | --- |
+| 外圈 | [方向](../overlay/ring-direction.md) `ring-direction` |
+| 下方 | [OK](../overlay/bottom.md#bottom-ok) `bottom-ok` |
+
+<!-- end -->
+
 [回到所有畫面](../README.md)

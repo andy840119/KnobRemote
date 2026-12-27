@@ -58,4 +58,15 @@
 <td align="center" width="33%"><img src="slider-color-temperature.svg" width="240" alt="色溫"><br>色溫，外圈和底色是冷暖色</td>
 </tr></table>
 
+## 使用的共用樣式
+
+<!-- patterns-of control/slider.md -->
+
+| 位置 | 共用樣式 |
+| --- | --- |
+| 外圈 | [量](../overlay/ring-level.md) `ring-level`、[光譜](../overlay/ring-spectrum.md) `ring-spectrum` |
+| 下方 | [OK](../overlay/bottom.md#bottom-ok) `bottom-ok`、[返回和打勾](../overlay/bottom.md#bottom-apply) `bottom-apply` |
+
+<!-- end -->
+
 [回到所有畫面](../README.md)

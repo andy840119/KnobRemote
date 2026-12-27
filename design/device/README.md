@@ -39,7 +39,7 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 
 <img src="home/switch-frames.svg" width="100%" alt="切換 info card 的五個瞬間：0、30、60、120、300 ms">
 
-底部的圓點是 page 的位置。圓點使用 Home theme 的顏色，info card 使用 page 的顏色。
+底部的刻度是 page 的位置，白色的長刻度是目前的 page。
 
 ## Panel
 
@@ -60,7 +60,7 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 - Slider 的區塊依數值填滿，從逆時針那一端開始。填滿的顏色比「開啟」暗，交界的外緣有一小段亮線。
 - Plus / Minus Slider 看起來和 Button 一樣，多一個小的 ± 符號。
 - Knob UX 用白色粗框標示目前的 control。
-- 有多個 panel 時，back button 裡的圓點表示目前是第幾個。
+- 有多個 panel 時，back button 下緣的刻度表示目前是第幾個。只有一個時不顯示。
 
 ## 每種 control 的文件
 
@@ -75,6 +75,12 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 | [Button](control/button.md) | [Weather](control/weather.md) |
 | [Plus / Minus Slider](control/plus-minus.md) | |
 | [Date、Time、Datetime](control/date-time.md) | |
+
+## 全螢幕 UI 的共用樣式
+
+外圈和下方是所有畫面共用的樣式，改一個就會改到所有用到它的畫面。每種樣式的狀態、尺寸，以及被哪些 control 和畫面使用，見 [overlay/](overlay/README.md)。
+
+<img src="overlay/ring-ticks.svg" width="100%" alt="其中一種外圈：刻度">
 
 下面是全部的全螢幕 UI。
 
@@ -117,22 +123,25 @@ Info card 的項目可以在後台調整，這裡畫的是兩種預設的[排法
 </tr>
 <tr>
 <td align="center" width="33%"><img src="control/select-last.svg" width="240" alt="Select，最後一個選項"><br>Select，最後一個選項</td>
+<td align="center" width="33%"><img src="control/select-many.svg" width="240" alt="Select，選項超過 8 個"><br>Select，選項超過 8 個</td>
 <td align="center" width="33%"><img src="control/select-apply.svg" width="240" alt="Select 和 Text-select，不勾選（要按套用）"><br>Select 和 Text-select，不勾選（要按套用）</td>
-<td align="center" width="33%"><img src="control/color.svg" width="240" alt="Color"><br>Color</td>
 </tr>
 <tr>
+<td align="center" width="33%"><img src="control/color.svg" width="240" alt="Color"><br>Color</td>
 <td align="center" width="33%"><img src="control/color-apply.svg" width="240" alt="Color，不勾選（要按套用）"><br>Color，不勾選（要按套用）</td>
 <td align="center" width="33%"><img src="control/date.svg" width="240" alt="Date，選到月"><br>Date，選到月</td>
-<td align="center" width="33%"><img src="control/time.svg" width="240" alt="Time，選到小時"><br>Time，選到小時</td>
 </tr>
 <tr>
+<td align="center" width="33%"><img src="control/time.svg" width="240" alt="Time，選到小時"><br>Time，選到小時</td>
 <td align="center" width="33%"><img src="control/datetime.svg" width="240" alt="Datetime，選到分鐘"><br>Datetime，選到分鐘</td>
 </tr>
 </table>
 
-Text-select 和 Select 使用同一個畫面。每個選項有自己的顏色，中間的上下兩側是前後選項的顏色。第一個的上面和最後一個的下面是背景色，表示已經到底。切換時斜線上下移動：
+Text-select 和 Select 使用同一個畫面。選項超過 8 個時，外圈從分段改成刻度。每個選項有自己的顏色，中間的上下兩側是前後選項的顏色。第一個的上面和最後一個的下面是背景色，表示已經到底。切換時斜線上下移動：
 
 <img src="control/select-frames.svg" width="100%" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
+
+Date、Time 和 Datetime 的外圈是刻度，選到的數字上下有閃爍的箭頭，表示用旋鈕改變它。
 
 Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。中間整塊是選到的顏色，上面的文字自動用黑色或白色。
 
@@ -186,11 +195,13 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 </tr>
 </table>
 
-「連線中」和「尚未設定」規格裡還沒有寫，是這次補上的。
+四種狀態使用同一個設計：中間的圓形色塊放圖示和一句話，紅色需要注意，藍色正在進行或等待設定。「時間到」在上面的設定與小工具。
+
+斷線時不顯示數值，因為可能已經過期。連線中的外圈會轉動，見[實際速度](overlay/ring-waiting-animated.svg)。
 
 ## 淺色
 
-淺色先畫有代表性的 10 張，其餘用相同的規則換色。
+淺色先畫有代表性的 12 張，其餘用相同的規則換色。
 
 <table>
 <tr>
@@ -210,6 +221,8 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 </tr>
 <tr>
 <td align="center" width="33%"><img src="light-theme/settings-list.svg" width="240" alt="設定與小工具，亮度"><br>設定與小工具，亮度</td>
+<td align="center" width="33%"><img src="light-theme/control-date.svg" width="240" alt="Date，選到月"><br>Date，選到月</td>
+<td align="center" width="33%"><img src="light-theme/system-connecting.svg" width="240" alt="開機連線中"><br>開機連線中</td>
 </tr>
 </table>
 
@@ -227,10 +240,12 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 | 中心 control | 半徑 106 |
 | 目前的 control 的外框 | 寬 5 |
 | 全螢幕 UI 的外圈 | 外半徑 178，寬 32，從 211° 到 149°，共 298° |
+| 日期、時間的箭頭 | 寬 30，高 15，在選到的數字上下 |
+| 裝置狀態的色塊 | 半徑 106，和 panel 的中心相同 |
 | 外圈的指針 | 外半徑 178，寬 46，8°，比外圈多往內伸出 14，四周留一圈背景色 |
 | OK、返回 | 貼齊螢幕底部，位置和形狀與 back button 相同：外半徑 178，寬 64，角度 180°，寬度 60° |
 | 全螢幕 UI 的中間 | 半徑 140 |
-| 套用的打勾 | 大小 60，中心 (250, 240)，所有畫面都相同 |
+| 套用的打勾 | 大小 60，中心 (266, 246)，所有畫面都相同 |
 | Select 的斜線 | 在 X = 180 處的 Y 是 82 和 278（中間高度的 15% 和 85%），和水平線差 12° |
 | Select 的名稱 | 目前的在 Y 180，前後的在 Y 106 和 254 |
 | Plus / Minus 的符號 | 56，中心 (74, 180) 和 (286, 180) |
@@ -241,7 +256,7 @@ Color 的色相環把 0–360 的色相排在 298° 裡，底部留給按鈕。�
 | --- | --- | --- |
 | 24 | 名稱、OK 和返回、區塊的數值 | Noto Sans TC、Barlow |
 | 40 | 狀態、選項、設定的數值、大數字的單位 | Noto Sans TC、Barlow |
-| 32、44、48、72 | 日期和時間的數字 | Barlow |
+| 32、44、48、68 | 日期和時間的數字 | Barlow |
 | 64 | Panel 中心的數值、唯讀數值 | Barlow |
 | 96 | 主要數值 | Barlow |
 
