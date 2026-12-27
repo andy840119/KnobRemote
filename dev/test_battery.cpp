@@ -1,0 +1,40 @@
+// Checks what a supply voltage means.
+//
+//   g++ -std=c++20 -o /tmp/test_battery dev/test_battery.cpp && /tmp/test_battery
+
+#include <cstdio>
+
+#include "../components/knob_remote/battery.h"
+
+using esphome::knob_remote::Battery;
+
+int main() {
+  int failures = 0;
+  auto check = [&](float voltage, Battery::State state, int percent) {
+    Battery battery;
+    battery.set_voltage(voltage);
+    if (battery.state() == state && (percent < 0 || battery.percent() == percent))
+      return;
+    printf("FAIL %.2f V: state %d, %d %%\n", voltage, static_cast<int>(battery.state()), battery.percent());
+    failures++;
+  };
+  check(NAN, Battery::State::UNKNOWN, 0);
+  check(1.0f, Battery::State::IMPLAUSIBLE, -1);
+  check(3.2f, Battery::State::BATTERY, 0);
+  check(3.87f, Battery::State::BATTERY, 60);
+  check(4.2f, Battery::State::BATTERY, 100);
+  check(4.7f, Battery::State::USB, -1);
+  check(7.7f, Battery::State::IMPLAUSIBLE, -1);
+  int last = 0;
+  for (float voltage = 3.0f; voltage < 4.3f; voltage += 0.005f) {
+    Battery battery;
+    battery.set_voltage(voltage);
+    if (battery.percent() < last) {
+      printf("FAIL the charge falls at %.2f V\n", voltage);
+      failures++;
+    }
+    last = battery.percent();
+  }
+  printf("%d failures\n", failures);
+  return failures != 0;
+}

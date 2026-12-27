@@ -7,6 +7,7 @@
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
+| `test_battery.cpp` | Checks what a supply voltage means |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 
 ## Simulator

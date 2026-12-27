@@ -163,7 +163,7 @@ sensor:
     samples: 8
     update_interval: 10s
     filters:
-      - multiply: 2.5             # 15k / 10k divider. The ADC is not calibrated: a rough value only
+      - multiply: 2.5             # 15k / 10k divider, after the power switch. With USB it is the voltage of USB
 
 # ---------------- KnobRemote ----------------
 
@@ -179,6 +179,7 @@ knob_remote:                      # This component
   light_ring_top: 6               # The first LED is at the bottom
   vibration: ${enable_vibration}
   battery: ${enable_battery}      # Not used yet
+  battery_voltage: battery_voltage
   complete_pictures:
     te_pin: GPIO19                # From the JC3636F118, not confirmed on this board. The log tells if it works
     from_bottom: true             # Because of mirror_y

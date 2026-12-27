@@ -17,12 +17,12 @@ font:
     id: knob_chinese_24
     size: 24
     bpp: 2
-    glyphs: "旋鈕觸控震動喇叭麥克風燈環左右在網頁上操作碰一下螢幕短按住放開往滑長檢查馬達中完成播失敗啟沒有訊號關閉紅色綠藍白"
+    glyphs: "旋鈕觸控螢幕震動喇叭麥克風燈環電池左右在網頁上操作碰一下短按住放開往滑長檢查馬達中完成播失敗啟沒有訊號量測供讀數異常約關閉紅色綠藍白"
   - file: "gfonts://Barlow@600"
     id: knob_number_xl
     size: 96
     bpp: 4
-    glyphs: "0123456789-"
+    glyphs: "0123456789-."
 
 knob_remote:
   id: knob_ui

@@ -121,6 +121,12 @@ input[type=range] { width: 100%; max-width: 400px; accent-color: var(--accent); 
       <p class="muted small">先看每個顏色是不是全部亮、顏色對不對。再選「逐顆」：一顆亮白色，其他微微發藍光。亮的位置應該和畫面相同：第 1 顆在最上面，然後順時針。</p>
       <div class="actions" id="light-modes"></div>
     </div>
+    <div data-tab="battery" hidden>
+      <p class="muted small">插著 USB 時，量到的是 USB 的電壓（約 4.7 V），看不到電池。要測電池，請接上電池並拔掉 USB，數字應該在 3.3–4.2 V 之間。</p>
+      <table><tbody id="battery"></tbody></table>
+      <div class="actions"><button id="battery-reset">重新量</button></div>
+      <p class="muted small">電量是用電壓估算的，亮度或音量高時會偏低。這塊板子讀不到是否正在充電。</p>
+    </div>
     <div id="log-area">
       <h3>紀錄</h3>
       <p class="muted small">最前面是和上一筆相隔的時間。<span id="log-note">訊號是旋鈕接點的原始變化，會彈跳是正常的。</span></p>
@@ -168,7 +174,7 @@ const text = (x, y, size, fill, value) => svg("text", { x, y, "font-size": size,
 // ---------------------------------------------------------------- Test
 
 const DIRECTIONS = { left: "左", right: "右", up: "上", down: "下" };
-const TABS = { knob: "旋鈕", touch: "觸控", display: "螢幕", vibration: "震動", speaker: "喇叭", microphone: "麥克風", lights: "燈環" };
+const TABS = { knob: "旋鈕", touch: "觸控", display: "螢幕", vibration: "震動", speaker: "喇叭", microphone: "麥克風", lights: "燈環", battery: "電池" };
 /** Which entries the log of a tab shows. The other tabs have no log. */
 const LOGS = { knob: ["reset", "line", "step", "lost"], touch: ["touch", "tap", "hold", "hold_release", "swipe", "press_swipe"] };
 const test = { state: null, seen: 0, log: [], message: "" };  // log: { us, kind, text }; without us: a remark
@@ -242,6 +248,7 @@ async function pollTest() {
     if (!news.length) endContact();
     test.log.splice(0, test.log.length - 2000);
     watchLevels(state.microphone);
+    watchBattery(state.battery);
   } catch {
     test.message = "連不上裝置，正在重試";
   }
@@ -308,6 +315,18 @@ function watchLevels(microphone) {
     const now = microphone[side], old = levels[side] ?? { min: now, max: now };
     levels[side] = { now, min: Math.min(old.min, now), max: Math.max(old.max, now) };
   }
+}
+
+// ---------------------------------------------------------------- Battery
+
+const SUPPLIES = { unknown: "量測中", battery: "電池", usb: "USB", implausible: "讀數異常，請看裝置的 log 裡 adc 的 Calibration" };
+const volts = (mv) => mv === undefined ? "–" : `${(mv / 1000).toFixed(2)} V`;
+const supply = { min: undefined, max: undefined };
+function watchBattery(battery) {
+  if (!battery) supply.min = supply.max = undefined;
+  if (battery?.mv === undefined) return;
+  supply.min = Math.min(supply.min ?? battery.mv, battery.mv);
+  supply.max = Math.max(supply.max ?? battery.mv, battery.mv);
 }
 
 // ---------------------------------------------------------------- Lights
@@ -393,6 +412,11 @@ const SCREENS = {
       ...(m.state === "running" ? [text(C, 162, 96, WHITE, String(Math.max(m.left, m.right))), text(C - 60, 236, 24, WHITE, `左 ${m.left}`), text(C + 60, 236, 24, WHITE, `右 ${m.right}`)]
         : [text(C, C, 24, WHITE, m.state === "failed" ? "沒有訊號" : "啟動中")])];
   },
+  battery({ battery: { state, mv, percent } }) {
+    return [svg("circle", { cx: C, cy: C, r: 162, fill: "none", stroke: TRACK, "stroke-width": 32 }), percent > 0 && arc(0, percent * 3.59, 178, 32, BLUE),
+      mv !== undefined && text(C, 162, 96, WHITE, (mv / 1000).toFixed(2)),
+      text(C, 236, 24, WHITE, { unknown: "量測中", battery: `約 ${percent}%`, usb: "USB 供電", implausible: "讀數異常" }[state])];
+  },
   lights({ lights: { mode, count, current } }) {
     const one = mode === "one_by_one";
     return [...Array(count).keys()].map((i) => {
@@ -436,6 +460,10 @@ function drawTest() {
   $("contacts").replaceChildren(...Object.keys(MODES).map((mode) => tableRow(contactRow(mode))));
 
   drawDisplay(s.display);
+  if (s.battery) {
+    $("battery").replaceChildren(...[["目前的電源", SUPPLIES[s.battery.state]], ["電壓", volts(s.battery.mv)], ["最低", volts(supply.min)], ["最高", volts(supply.max)],
+      ["估計電量", s.battery.percent === undefined ? "–" : `約 ${s.battery.percent}%`]].map(tableRow));
+  }
 
   $("sound").disabled = s.sound === "playing";
   $("sound-message").textContent = s.sound === "failed" ? "測試音沒有播放完成，請看裝置的 log。" : "";
@@ -481,6 +509,7 @@ $("reset").onclick = () => sendTest("reset");
 $("vibrate-short").onclick = () => sendTest("vibrate_short");
 $("vibrate-long").onclick = () => sendTest("vibrate_long");
 $("sound").onclick = () => sendTest("sound");
+$("battery-reset").onclick = () => { supply.min = supply.max = undefined; };
 $("levels-reset").onclick = () => { levels.left = levels.right = null; };
 $("download").onclick = () => saveFile("knobremote-test.txt", testReport(), "text/plain");
 pollTest();

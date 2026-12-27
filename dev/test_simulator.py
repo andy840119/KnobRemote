@@ -93,7 +93,7 @@ async def run(program, shots):
     check("the page is served", (await web("/"))[0], 200)
     first = await state()
     check("the test starts with the device", [event[2:4] for event in first["events"]], [["reset", ""]])
-    tabs = ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights"]
+    tabs = ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery"]
     check("it starts with the knob, and has every test", (first["tab"], first["tabs"]), ("knob", tabs))
     check("another address is refused", (await web("/api/config"))[0], 404)
 
@@ -176,6 +176,10 @@ async def run(program, shots):
     await settle(0.6)
     check("one LED after the other", (await state())["lights"]["current"], 2)
     await shot("lights-one-by-one")
+    await web("/api/test", b"show battery")
+    check("the battery", (await state())["battery"], {"state": "battery", "mv": 3870, "percent": 60})
+    await shot("battery")
+    await web("/api/test", b"show lights")
     await web("/api/test", b"show nothing")
     check("an unknown test changes nothing", (await state())["tab"], "lights")
     await web("/api/test", b"show knob")

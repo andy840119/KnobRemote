@@ -26,6 +26,13 @@ void KnobRemote::setup() {
         this->turn(steps);
     });
   }
+  if (this->battery_voltage_ != nullptr) {
+    this->battery_voltage_->add_on_state_callback([this](float voltage) {
+      this->battery_.set_voltage(voltage);
+      this->ui_.refresh_battery(this->battery_);
+      this->test_changed_ = true;
+    });
+  }
 #endif
   this->load_motor_();
 #ifdef USE_SPEAKER
@@ -70,6 +77,10 @@ void KnobRemote::loop() {
   }
   if (this->tab_ == Tab::SCREEN)
     this->loop_display_test_(now);
+  if (this->tab_ == Tab::BATTERY && this->measure_battery_ && now - this->battery_measured_at_ >= 1000) {
+    this->battery_measured_at_ = now;
+    this->measure_battery_();
+  }
   if (this->tab_ == Tab::LIGHTS && this->lights_.loop(now)) {
     this->ui_.refresh_lights(this->lights_);
     this->test_changed_ = true;
@@ -126,6 +137,8 @@ bool KnobRemote::has_tab_(Tab tab) const {
       return this->has_microphone_;
     case Tab::LIGHTS:
       return this->has_lights_;
+    case Tab::BATTERY:
+      return this->has_battery_;
     default:
       return true;
   }
@@ -161,6 +174,12 @@ void KnobRemote::show_tab_(Tab tab) {
 #endif
     this->old_brightness_ = this->brightness_;
     this->ui_.show_pattern(this->display_test_);
+  }
+  if (tab == Tab::BATTERY) {
+#ifdef USE_HOST
+    this->battery_.set_voltage(3.87f);  // the simulator has no battery
+#endif
+    this->ui_.refresh_battery(this->battery_);
   }
   if (tab == Tab::MICROPHONE) {
     this->microphones_.start(millis());
@@ -372,6 +391,15 @@ std::string KnobRemote::test_json_() const {
       item["state"] = STATES[static_cast<uint8_t>(this->microphones_.state())];
       item["left"] = std::lround(this->microphones_.level(0));
       item["right"] = std::lround(this->microphones_.level(1));
+    }
+    if (this->tab_ == Tab::BATTERY) {
+      const Battery::State state = this->battery_.state();
+      JsonObject item = root["battery"].to<JsonObject>();
+      item["state"] = Battery::STATE_KEYS[static_cast<uint8_t>(state)];
+      if (state != Battery::State::UNKNOWN)
+        item["mv"] = std::lround(this->battery_.voltage() * 1000);
+      if (state == Battery::State::BATTERY)
+        item["percent"] = this->battery_.percent();
     }
     if (this->tab_ == Tab::LIGHTS) {
       JsonObject item = root["lights"].to<JsonObject>();

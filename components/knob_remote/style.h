@@ -29,7 +29,7 @@ inline lv_color_t track() { return lv_color_hex(0x264564); }
 inline lv_color_t finger() { return lv_color_hex(0x3698FA); }
 
 // Traditional Chinese only for now. Every character has to be in the text font.
-static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環"};  // as Tab
+static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環", "電池"};  // as Tab
 static constexpr const char *TEXT_LEFT = "左";
 static constexpr const char *TEXT_RIGHT = "右";
 static constexpr const char *TEXT_ON_PAGE = "在網頁上操作";
@@ -48,6 +48,8 @@ static constexpr const char *TEXT_PLAYED = "播放完成";
 static constexpr const char *TEXT_PLAY_FAILED = "播放失敗";
 static constexpr const char *TEXT_MIC_STARTING = "啟動中";
 static constexpr const char *TEXT_MIC_FAILED = "沒有訊號";
+static constexpr const char *TEXT_BATTERY[] = {"量測中", "", "USB 供電", "讀數異常"};  // as Battery::State
+static constexpr const char *TEXT_ABOUT = "約";
 static constexpr const char *TEXT_LIGHTS[] = {"關閉", "紅色", "綠色", "藍色", "白色", ""};  // as Lights::Mode
 
 }  // namespace esphome::knob_remote::style

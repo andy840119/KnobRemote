@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace esphome::knob_remote {
 
@@ -120,6 +121,9 @@ void Ui::show_tab(Tab tab, const std::string &url) {
   if (tab == Tab::KNOB) {
     this->circle_line_(this->base_, style::ARC_R, style::ARC_W, style::track());
     view.pointer = this->arc_(this->base_, 0, 1, style::ARC_R, style::POINTER_W, style::text());
+  } else if (tab == Tab::BATTERY) {
+    this->circle_line_(this->base_, style::ARC_R, style::ARC_W, style::track());
+    view.pointer = this->arc_(this->base_, 0, 1, style::ARC_R, style::ARC_W, style::finger());
   } else if (tab == Tab::MICROPHONE) {
     // One meter on each side. Both fill from the bottom.
     for (const int middle : {270, 90})
@@ -138,7 +142,7 @@ void Ui::show_tab(Tab tab, const std::string &url) {
     view.left = this->label_(this->base_, this->text_s, "", style::text(), C - 60, 236);
     view.right = this->label_(this->base_, this->text_s, "", style::text(), C + 60, 236);
   }
-  if (tab == Tab::KNOB || tab == Tab::MICROPHONE || tab == Tab::LIGHTS)
+  if (tab == Tab::KNOB || tab == Tab::MICROPHONE || tab == Tab::LIGHTS || tab == Tab::BATTERY)
     view.number = this->label_(this->base_, this->number_xl, "", style::text(), C, 162);
   if (tab != Tab::KNOB) {
     const char *text = tab == Tab::TOUCH ? style::TEXT_TOUCH : tab == Tab::LIGHTS ? "" : style::TEXT_ON_PAGE;
@@ -338,6 +342,31 @@ void Ui::refresh_microphones(const Microphones &microphones) {
       this->set_angles_(this->view_.meters[i], 90 + half - length, 90 + half);
     }
   }
+}
+
+/// The ring shows how full the battery is
+void Ui::refresh_battery(const Battery &battery) {
+  if (this->tab_ != Tab::BATTERY)
+    return;
+  View &view = this->view_;
+  const Battery::State state = battery.state();
+  const bool known = state != Battery::State::UNKNOWN, on_battery = state == Battery::State::BATTERY;
+  lv_obj_set_hidden(view.number, !known);
+  if (known) {
+    char text[16];
+    snprintf(text, sizeof(text), "%.2f", battery.voltage());
+    lv_label_set_text(view.number, text);
+    this->move_label_(view.number, this->number_xl, C, 162);
+  }
+  if (on_battery) {
+    lv_label_set_text_fmt(view.message, "%s %d%%", style::TEXT_ABOUT, battery.percent());
+  } else {
+    lv_label_set_text(view.message, style::TEXT_BATTERY[static_cast<uint8_t>(state)]);
+  }
+  this->move_label_(view.message, this->text_s, C, 236);
+  const float angle = battery.percent() * 3.59f;  // not 360, because an arc cannot end where it starts
+  lv_obj_set_hidden(view.pointer, !on_battery || angle < 1);
+  this->set_angles_(view.pointer, 0, angle);
 }
 
 /// Shows each LED where it is on the real ring

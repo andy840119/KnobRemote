@@ -1,9 +1,12 @@
 #pragma once
 
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <string>
+#include <type_traits>
 
+#include "battery.h"
 #include "device_test.h"
 #include "display_test.h"
 #include "frame.h"
@@ -36,6 +39,13 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
 #ifdef USE_SENSOR
   void set_knob(sensor::Sensor *knob) { this->knob_ = knob; }
+  /// The supply voltage. A sensor that measures now and then is asked more often while its test is shown.
+  template<typename T> void set_battery_voltage(T *sensor) {
+    this->battery_voltage_ = sensor;
+    if constexpr (std::is_base_of_v<PollingComponent, T>)
+      this->measure_battery_ = [sensor]() { sensor->update(); };
+    this->has_battery_ = true;
+  }
 #endif
   void set_touchscreen(touchscreen::Touchscreen *touchscreen) { touchscreen->register_listener(this); }
   /// Send complete pictures. `te_pin` is the refresh signal of the screen, or nullptr.
@@ -127,6 +137,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
   lvgl::LvglComponent *lvgl_{nullptr};
 #ifdef USE_SENSOR
   sensor::Sensor *knob_{nullptr};
+  sensor::Sensor *battery_voltage_{nullptr};
 #endif
   int pulses_per_step_{1};
   bool has_vibration_{false};
@@ -138,12 +149,15 @@ class KnobRemote final : public Component, public touchscreen::TouchListener, pu
 #endif
 #ifdef USE_HOST
   // The simulator shows every screen
-  bool has_sound_{true}, has_microphone_{true}, has_lights_{true};
+  bool has_sound_{true}, has_microphone_{true}, has_lights_{true}, has_battery_{true};
 #else
-  bool has_sound_{false}, has_microphone_{false}, has_lights_{false};
+  bool has_sound_{false}, has_microphone_{false}, has_lights_{false}, has_battery_{false};
 #endif
   Microphones microphones_;
   Lights lights_;
+  Battery battery_;
+  std::function<void()> measure_battery_;
+  uint32_t battery_measured_at_{0};
   Tab tab_{Tab::KNOB};
 
   Web web_;

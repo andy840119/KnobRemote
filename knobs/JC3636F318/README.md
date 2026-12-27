@@ -35,7 +35,7 @@ board, not with the YAML. If it reports a chip mismatch, choose **Change board**
 | Headphones | 3.5 mm jack on the same output. Plugging in disconnects the speaker |
 | Microphones | Two, on the ES8389. They and the speaker take turns, because they share the clock lines |
 | SD card | Slot for a TF card. Not set up |
-| Battery | Voltage read by the ADC through a 15k / 10k divider |
+| Battery | Voltage read by the ADC through a 15k / 10k divider, after the power switch. With USB plugged in it is that of USB, about 4.7 V. Whether the battery is charging cannot be read |
 | LEDs | Ring of 12 WS2812, clockwise, the first one at the bottom. Only used by its test |
 
 This information comes from a hardware test configuration for this board.
@@ -65,7 +65,7 @@ Open the address at the bottom of the test screen.
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
 - **Microphones:** the web page shows how loud each one is. Not tried on a board yet.
-- **Battery:** the ADC of this chip cannot be calibrated yet, so the voltage is only a rough value.
+- **Battery:** whether the voltage is right. The web page (**電池**) shows it, and a rough charge.
 
 ## Knob signal
 
