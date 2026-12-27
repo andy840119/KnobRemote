@@ -62,8 +62,8 @@ This information comes from a hardware test configuration for this board.
 The web page shows every change of the two knob lines, the steps made from them, and the touch gestures.
 Open the address at the bottom of the test screen.
 
-- **Knob:** a short shake can count as a step, although the knob does not reach the next place. **檢查抖動** on the web
-  page compares the signals of a shake with those of a whole step, to find out whether they can be told apart.
+- **Knob:** whether turning fast loses steps, since a step now needs the signal described below. **檢查抖動** on the web
+  page shows the signals of a shake and of a whole step.
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
 - **Microphones:** the web page shows how loud each one is. Not tried on a board yet.
@@ -72,10 +72,16 @@ Open the address at the bottom of the test screen.
 
 ## Knob signal
 
-Measured on the board: one turn has 30 steps. Turning right pulls GPIO 2 low, turning left GPIO 3. When the step is complete, the
-switch bounces and the other line goes low for about 0.1 to 0.3 ms. A pulse counter takes that for a step
-back, so the `knob_remote` sensor only counts a line that stays low. See
-[`knob_switch.h`](../../components/knob_remote/knob_switch.h).
+Measured on the board: one turn has 30 steps. Turning right pulls GPIO 2 low, turning left GPIO 3.
+
+| Movement | Own line | Other line |
+| --- | --- | --- |
+| Whole step | Low for 40 to 170 ms when turned slowly | Pulses 0.15 to 0.17 ms after the release, for about 0.1 ms |
+| Shake, back to the same place | Low for 40 to 310 ms | Nothing |
+
+So how long the line is low does not tell them apart, but the pulses do: the lever only springs back that fast when
+the knob reaches the next place. The `knob_remote` sensor counts a step when it sees them, using the pulse counters of
+the chip. See [`knob_switch.h`](../../components/knob_remote/knob_switch.h).
 
 ## Tearing
 

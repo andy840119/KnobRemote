@@ -75,7 +75,7 @@ button[aria-pressed=true] { border-color: var(--accent); background: var(--accen
       <table><tbody id="counts"></tbody></table>
       <div class="actions"><button id="reset">重新計數</button></div>
       <h3>檢查抖動</h3>
-      <p class="muted small">選「完整轉一格」，慢慢轉 10 格。再選「只抖動」，輕輕抖 10 次，不要轉過去。如果兩列的數字明顯不同，程式就能分辨；如果一樣，就是開關本身的限制。</p>
+      <p class="muted small">選「完整轉一格」，慢慢轉 10 格。再選「只抖動」，輕輕抖 10 次，不要轉過去。正常時，完整轉一格算成 10 格，只抖動算成 0 格。</p>
       <div class="actions" id="modes"></div>
       <table><thead><tr><th>動作</th><th>算成幾格</th><th>接點閉合</th><th>閉合時間</th><th>放開時碰到另一邊</th></tr></thead><tbody id="contacts"></tbody></table>
     </div>
@@ -98,7 +98,7 @@ button[aria-pressed=true] { border-color: var(--accent); background: var(--accen
       <p id="microphone-message" class="small" role="status"></p>
     </div>
     <div data-tab="lights" hidden>
-      <p class="muted small">先看每個顏色是不是全部亮、顏色對不對。再選「逐顆」，確認第 1 顆的位置，以及是不是順時針。畫面假設第 1 顆在最上面。</p>
+      <p class="muted small">先看每個顏色是不是全部亮、顏色對不對。再選「逐顆」：一顆亮白色，其他微微發藍光。確認第 1 顆的位置，以及是不是順時針。畫面假設第 1 顆在最上面。</p>
       <div class="actions" id="light-modes"></div>
     </div>
     <div id="log-area">
@@ -241,8 +241,8 @@ function logText(kinds) {
 
 // ---------------------------------------------------------------- Contacts of the knob
 
-// The knob closes a switch when it leaves its place, also when it does not reach the next one. This compares what
-// the lines do in both cases. A contact is everything from the first low line until both were high for QUIET_US.
+// The knob closes a switch when it leaves its place, also when it does not reach the next one. Only a whole step
+// also touches the other switch, see knob_switch.h. This shows both cases. A contact is everything from the first low line until both were high for QUIET_US.
 const QUIET_US = 15000;
 const MODES = { turn: "完整轉一格", shake: "只抖動" };
 const newContacts = () => ({ steps: 0, held: [], echoes: 0 });

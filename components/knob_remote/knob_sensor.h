@@ -6,6 +6,7 @@
 
 #include <atomic>
 
+#include <driver/pulse_cnt.h>
 #include <esp_timer.h>
 
 #include "knob_switch.h"
@@ -17,11 +18,12 @@ namespace esphome::knob_remote {
 
 /// Publishes the position of the knob: steps to the right minus steps to the left.
 /// A timer reads the lines, because drawing a screen can keep loop() busy for longer than a step takes.
+/// Pulse counters of the chip notice what is too short for the timer.
 class KnobSensor final : public sensor::Sensor, public Component {
  public:
   void set_pins(int right, int left) {
-    this->right_ = right;
-    this->left_ = left;
+    this->right_.pin = right;
+    this->left_.pin = left;
   }
   void setup() override;
   void loop() override;
@@ -29,9 +31,19 @@ class KnobSensor final : public sensor::Sensor, public Component {
   float get_setup_priority() const override { return setup_priority::DATA; }
 
  protected:
+  struct Line {
+    int pin{-1};
+    pcnt_unit_handle_t counter{nullptr};
+    int count{0};
+
+    bool setup();
+    bool is_low() const;
+    /// True when the line went low since the last call
+    bool has_pulsed();
+  };
   static void sample(void *arg);
 
-  int right_{-1}, left_{-1};
+  Line right_, left_;
   KnobSwitch switch_;  // only used by the timer
   std::atomic<int> position_{0};
   int published_{0};

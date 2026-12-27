@@ -167,6 +167,11 @@ async def run(program, shots):
     await shot("after-a-pause")
     await web("/api/test")
     check("the test does not end by itself", (await state())["position"], -2)
+
+    # ---- A full log is more than the 5 KB that ESPHome's own JSON functions can send
+    for _ in range(160):
+        await web("/api/test", b"vibrate_long")
+    check("a full log arrives", len((await state())["events"]), 150)
     return failures
 
 

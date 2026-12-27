@@ -107,34 +107,38 @@ void DeviceTest::event(const char *kind, const char *detail, int value) {
 }
 
 std::string DeviceTest::to_json(const std::function<void(JsonObject)> &add) const {
-  return json::build_json([this, &add](JsonObject root) {
-    add(root);
-    root["steps_per_turn"] = this->steps_per_turn_;
-    root["position"] = this->position_;
-    root["right"] = this->steps_right_;
-    root["left"] = this->steps_left_;
-    JsonArray lines = root["lines"].to<JsonArray>();
-    for (const Line &line : this->lines_) {
-      if (line.pin < 0)
-        continue;
-      JsonObject item = lines.add<JsonObject>();
-      item["pin"] = line.pin;
-    }
-    if (this->touch_.down) {
-      JsonArray touch = root["touch"].to<JsonArray>();
-      touch.add(this->touch_.x);
-      touch.add(this->touch_.y);
-    }
-    JsonArray events = root["events"].to<JsonArray>();
-    for (const Event &event : this->events_) {
-      JsonArray item = events.add<JsonArray>();
-      item.add(event.id);
-      item.add(event.us);
-      item.add(event.kind);
-      item.add(event.detail);
-      item.add(event.value);
-    }
-  });
+  // Not json::build_json(), because that cuts off everything after 5 KB, and the events need more
+  JsonDocument document(json::heap_json_allocator());
+  JsonObject root = document.to<JsonObject>();
+  add(root);
+  root["steps_per_turn"] = this->steps_per_turn_;
+  root["position"] = this->position_;
+  root["right"] = this->steps_right_;
+  root["left"] = this->steps_left_;
+  JsonArray lines = root["lines"].to<JsonArray>();
+  for (const Line &line : this->lines_) {
+    if (line.pin < 0)
+      continue;
+    JsonObject item = lines.add<JsonObject>();
+    item["pin"] = line.pin;
+  }
+  if (this->touch_.down) {
+    JsonArray touch = root["touch"].to<JsonArray>();
+    touch.add(this->touch_.x);
+    touch.add(this->touch_.y);
+  }
+  JsonArray events = root["events"].to<JsonArray>();
+  for (const Event &event : this->events_) {
+    JsonArray item = events.add<JsonArray>();
+    item.add(event.id);
+    item.add(event.us);
+    item.add(event.kind);
+    item.add(event.detail);
+    item.add(event.value);
+  }
+  std::string text;
+  serializeJson(document, text);
+  return text;
 }
 
 }  // namespace esphome::knob_remote

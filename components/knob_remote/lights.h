@@ -33,12 +33,16 @@ class Lights {
   Mode mode() const { return this->mode_; }
   /// The LED that is on in ONE_BY_ONE, from 0
   size_t current() const { return this->current_; }
-  /// At full brightness, for the screen. The LEDs are darker.
+  /// For the screen. The LEDs have another brightness.
   const std::vector<Color> &colors() const { return this->colors_; }
 
  protected:
   static constexpr uint32_t STEP_MS = 700;
-  static constexpr uint8_t BRIGHTNESS = 48;  // of 255: bright enough to see, and little load on the battery
+  // Of 255. All LEDs together are kept dark, to go easy on the battery. A single one can be bright, and the others
+  // glow a little, so that it is easy to see which one it is.
+  static constexpr uint8_t BRIGHTNESS = 48;
+  static constexpr uint8_t BRIGHTNESS_ONE = 255;
+  static constexpr uint8_t BRIGHTNESS_OTHERS = 10;
 
   void show_();
 
