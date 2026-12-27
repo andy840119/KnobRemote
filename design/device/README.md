@@ -63,6 +63,8 @@
 </tr>
 </table>
 
+OK 和返回貼齊螢幕底部，和 panel 的 back button 在同一個位置。
+
 不勾選 Immediately-Apply 時，外圈上的小圓點是還沒改變前的數值。
 
 ## 全螢幕 UI：Select、Color、Date、Time、Datetime
@@ -83,7 +85,7 @@
 </tr>
 </table>
 
-Text-select 和 Select 使用同一個畫面。
+Text-select 和 Select 使用同一個畫面。Color 的色相環把 0–360 的色相排在 270° 裡，底部留給按鈕。
 
 ## 全螢幕 UI：唯讀元件
 
@@ -172,8 +174,7 @@ Text-select 和 Select 使用同一個畫面。
 | 目前的 control 的外框 | 寬 5 |
 | 全螢幕 UI 的外圈 | 外半徑 176，寬 22，從 225° 到 135°，共 270° |
 | 外圈的把手 | 半徑 15，加上 5 px 的背景色外框 |
-| OK | 100 × 52，中心 Y 292 |
-| 返回 | 112 × 52，中心 Y 292 |
+| OK、返回 | 貼齊螢幕底部，位置和形狀與 back button 相同：外半徑 178，寬 64，角度 180°，寬度 60° |
 | 套用 | 148 × 60，中心 Y 202 |
 | Plus / Minus 的圓 | 半徑 56，中心 (114, 176) 和 (246, 176) |
 

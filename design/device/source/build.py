@@ -218,23 +218,17 @@ def faded(content, opacity):
 # ---------------------------------------------------------------- shared parts
 
 
-def button(y, label, fill, color, w=112, h=52, name=None):
-    out = pill(C, y, w, h, fill)
-    if name:
-        total = 28 + 6 + text_width(label, S)
-        left = C - total / 2
-        return out + icon(left + 14, y, name, 28, color) + text(left + 34, y, label, S, color, "start")
-    return out + text(C, y, label, S, color)
+def bottom_button(label):
+    """OK or Back: a segment at the bottom edge, with the shape and place of the panel's back button."""
+    return arc(151, 209, RING_R, RING_W, T["raised"]) + text(C, C + 146, label, S, T["text"])
 
 
 def ok():
-    return button(292, "OK", T["raised"], T["text"], w=100)
+    return bottom_button("OK")
 
 
 def apply_back(hue):
-    return button(202, "套用", fill(hue), ON_ACTIVE, w=148, h=60) + button(
-        292, "返回", T["raised"], T["text"], w=112
-    )
+    return pill(C, 202, 148, 60, fill(hue)) + text(C, 202, "套用", S, ON_ACTIVE) + bottom_button("返回")
 
 
 def dial(level, hue, before=None):
@@ -394,11 +388,14 @@ def warm_cool_ring(level):
 
 
 def color_screen(name, hue, applied=True):
-    out = "".join(
-        arc(h - 2.5, h + 2.9, ARC_R, ARC_W, hexa(colorsys.hls_to_rgb(h / 360, 0.55, 1))) for h in range(0, 360, 5)
-    )
+    # All hues from 0 to 360, squeezed into 270 degrees to leave room for the button.
+    shades = [hexa(colorsys.hls_to_rgb(h / 360, 0.55, 1)) for h in range(0, 361, 5)]
+    size = 270 / len(shades)
+    out = arc(225, 225.1, ARC_R, ARC_W, shades[0], True) + arc(494.9, 495, ARC_R, ARC_W, shades[-1], True)
+    for i, shade in enumerate(shades):
+        out += arc(225 + i * size, min(225 + (i + 1) * size + 0.4, 495), ARC_R, ARC_W, shade)
     here = hexa(colorsys.hls_to_rgb(hue / 360, 0.55, 1))
-    out += circle(*polar(hue, ARC_R - ARC_W / 2), 12, here, "#ffffff", 5)
+    out += circle(*polar(225 + 270 * hue / 360, ARC_R - ARC_W / 2), 12, here, "#ffffff", 5)
     if applied:
         return out + text(C, 72, name, S, T["muted"]) + circle(C, 168, 62, here) + ok()
     return out + text(C, 66, name, S, T["muted"]) + circle(C, 122, 36, here) + apply_back(hue)
