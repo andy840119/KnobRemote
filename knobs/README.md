@@ -8,13 +8,13 @@ Each board has its own folder, with everything about that board:
 | `config.yaml` | The preset, an [ESPHome package](https://esphome.io/components/packages/) that sets up the hardware |
 | Others | Optional reference files, for example `manual.pdf` |
 
-Include `config.yaml` and override only what you need. See [Usage](../README.md#usage).
+Include `config.yaml` and override only what you need. See [Usage](../README.md#usage-planned).
 
 ## Supported knobs
 
 | Board | Chip | Screen | Status |
 | --- | --- | --- | --- |
-| [JC3636F318](JC3636F318/README.md) | ESP32-S31 | 1.8" round, touch | Hardware test: screen, touch, knob and vibration |
+| [JC3636F318](JC3636F318/README.md) | ESP32-S31 | 1.8" round, touch | Hardware test: a test for each part, see its README |
 
 A round touch screen and a knob are both required. See
 [doc/hardware.md](../doc/hardware.md) (Traditional Chinese).

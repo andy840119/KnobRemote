@@ -116,10 +116,9 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_LIGHT_RING): cv.All(cv.only_on_esp32, cv.use_id(light.AddressableLightState)),
             # The LED at the top of the ring, counted from 0. The others follow clockwise.
             cv.Optional(CONF_LIGHT_RING_TOP, default=0): cv.int_range(min=0),
-            # The supply voltage of the device in V. It shows a test for the battery.
-            cv.Optional(CONF_BATTERY_VOLTAGE): cv.All(cv.only_on_esp32, cv.use_id(sensor.Sensor)),
-            # Accepted, but not used yet
+            # The supply voltage of the device in V. `battery: false` leaves it alone.
             cv.Optional(CONF_BATTERY, default=False): cv.boolean,
+            cv.Optional(CONF_BATTERY_VOLTAGE): cv.All(cv.only_on_esp32, cv.use_id(sensor.Sensor)),
         }
     ).extend(cv.COMPONENT_SCHEMA),
     _use_lvgl_widgets,
@@ -160,7 +159,7 @@ async def to_code(config):
         cg.add(var.set_speaker(await cg.get_variable(config[CONF_SPEAKER]), amplifier, config[CONF_SOUND]))
     if CONF_MICROPHONE in config:
         cg.add(var.set_microphone(await cg.get_variable(config[CONF_MICROPHONE])))
-    if CONF_BATTERY_VOLTAGE in config:
+    if config[CONF_BATTERY] and CONF_BATTERY_VOLTAGE in config:
         cg.add(var.set_battery_voltage(await cg.get_variable(config[CONF_BATTERY_VOLTAGE])))
     if CONF_BACKLIGHT in config:
         cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT])))

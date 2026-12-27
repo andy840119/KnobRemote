@@ -6,12 +6,12 @@
 # Variables:
 #   enable_sound       Use the speaker                (default: true)
 #   enable_vibration   Use the vibration motor        (default: true)
-#   enable_battery     Use the battery                (default: false, not used yet)
+#   enable_battery     Use the battery voltage        (default: true)
 
 defaults:
   enable_sound: true
   enable_vibration: true
-  enable_battery: false
+  enable_battery: true
 
 packages:
   ui: !include ../common/ui.yaml  # LVGL and fonts
@@ -177,7 +177,7 @@ knob_remote:                      # This component
   light_ring: light_ring
   light_ring_top: 6               # The first LED is at the bottom
   vibration: ${enable_vibration}
-  battery: ${enable_battery}      # Not used yet
+  battery: ${enable_battery}
   battery_voltage: battery_voltage
   complete_pictures:
     te_pin: GPIO19                # From the JC3636F118, not confirmed on this board. The log tells if it works

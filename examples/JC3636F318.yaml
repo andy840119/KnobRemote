@@ -28,7 +28,7 @@ packages:                         # ESPHome built-in: include YAML from outside 
       - path: knobs/JC3636F318/config.yaml
         vars:                     # variables listed at the top of the preset; all are optional
           enable_vibration: false # this knob sits next to the bed, so keep it quiet
-          # enable_battery: true
+          # enable_battery: false
 
 # Optional: change something without a variable. Your values win over the preset, and everything you
 # leave out keeps the preset's value.

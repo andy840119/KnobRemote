@@ -52,7 +52,7 @@ lv_obj_t *Ui::label_(lv_obj_t *parent, const Font &font, const char *text, lv_co
   lv_obj_set_style_text_color(label, color, 0);
   lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
   if (max_width > 0) {
-    lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_DOTS);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
     lv_obj_set_size(label, this->px_(max_width), font.font.line_height);
   }
   lv_label_set_text(label, text);

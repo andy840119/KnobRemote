@@ -61,7 +61,7 @@ class Ui {
   int px_(float design) const;  ///< from the design canvas to this screen
   void to_design_(int x, int y, float &design_x, float &design_y) const;
   lv_obj_t *layer_(lv_obj_t *parent);
-  /// x and y are the middle of the text. With max_width, long text ends in "...".
+  /// x and y are the middle of the text. With max_width, longer text scrolls.
   lv_obj_t *label_(lv_obj_t *parent, const Font &font, const char *text, lv_color_t color, float x, float y,
                    int max_width = 0);
   void move_label_(lv_obj_t *label, const Font &font, float x, float y);

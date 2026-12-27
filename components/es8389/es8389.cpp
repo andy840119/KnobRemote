@@ -3,6 +3,8 @@
 //
 // SPDX-FileCopyrightText: 2025 Espressif Systems (Shanghai) CO LTD
 // SPDX-License-Identifier: Apache-2.0
+//
+// The text of the license is in the file LICENSE of this folder.
 
 #include "es8389.h"
 
