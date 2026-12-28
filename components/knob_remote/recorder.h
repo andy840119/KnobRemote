@@ -18,7 +18,7 @@ class Recorder {
   enum class State : uint8_t { NONE, RUNNING, DONE, FAILED };
 
   /// `refresh_us` is the time between two pictures of the screen, or 0 when it is not known
-  void start(int seconds, uint32_t refresh_us);
+  void start(int seconds, uint32_t refresh_us, bool internal_draw_buffer);
   void stop();
   /// True when it has just ended
   bool loop();

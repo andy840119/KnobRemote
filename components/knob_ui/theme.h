@@ -2,8 +2,10 @@
 
 #include <lvgl.h>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
+#include <utility>
 
 // The look of every part: sizes, colours and what can be changed while the device runs. The numbers come from
 // design/device/constants/README.md. Sizes are px on the 360 x 360 design canvas, see spec/device/canvas.md. Angles
@@ -207,21 +209,17 @@ struct Palette {
       this->card = style::card();
       return;
     }
-    this->inactive = hsl(hue, 0.55f, 0.15f);
-    this->track = hsl(hue, 0.45f, 0.27f);
-    this->card = hsl(hue, 0.60f, 0.09f);
-    // Lighter until the contrast with black is at least 7:1, so that blue and purple can be read
-    for (float l = 0.55f; l < 1.0f; l += 0.005f) {
-      this->active = hsl(hue, 0.95f, l);
-      if ((luminance(this->active) + 0.05f) / 0.05f >= 7.0f)
-        break;
+    // Finding the colours takes long, and a picture needs the same few again and again
+    static std::array<std::pair<int, Palette>, 16> known;  // hue + 1, so that it starts without any
+    static size_t oldest = 0;
+    for (const auto &[key, palette] : known) {
+      if (key == hue + 1) {
+        *this = palette;
+        return;
+      }
     }
-    // Darker until the contrast with white text is at least 5:1
-    for (float l = 0.4f; l > 0; l -= 1 / 300.0f) {
-      this->level = hsl(hue, 0.8f, l);
-      if (1.05f / (luminance(this->level) + 0.05f) >= 5.0f)
-        break;
-    }
+    this->find_(hue);
+    known[oldest++ % known.size()] = {hue + 1, *this};
   }
 
   /// Without lines, neighbours on a panel take turns with these two backgrounds instead of `inactive`
@@ -245,6 +243,25 @@ struct Palette {
       return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
     };
     return 0.2126f * linear(color.red) + 0.7152f * linear(color.green) + 0.0722f * linear(color.blue);
+  }
+
+ private:
+  void find_(int hue) {
+    this->inactive = hsl(hue, 0.55f, 0.15f);
+    this->track = hsl(hue, 0.45f, 0.27f);
+    this->card = hsl(hue, 0.60f, 0.09f);
+    // Lighter until the contrast with black is at least 7:1, so that blue and purple can be read
+    for (float l = 0.55f; l < 1.0f; l += 0.005f) {
+      this->active = hsl(hue, 0.95f, l);
+      if ((luminance(this->active) + 0.05f) / 0.05f >= 7.0f)
+        break;
+    }
+    // Darker until the contrast with white text is at least 5:1
+    for (float l = 0.4f; l > 0; l -= 1 / 300.0f) {
+      this->level = hsl(hue, 0.8f, l);
+      if (1.05f / (luminance(this->level) + 0.05f) >= 5.0f)
+        break;
+    }
   }
 };
 

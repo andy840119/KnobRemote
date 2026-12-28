@@ -20,7 +20,7 @@ static constexpr const char *COMPILED_FOR = "speed";
 static constexpr const char *COMPILED_FOR = "debugging";
 #endif
 
-void Recorder::start(int seconds, uint32_t refresh_us) {
+void Recorder::start(int seconds, uint32_t refresh_us, bool internal_draw_buffer) {
   if (this->text_ == nullptr)
     this->text_ = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_EXTERNAL).allocate(CAPACITY);
   if (this->text_ == nullptr) {
@@ -31,8 +31,10 @@ void Recorder::start(int seconds, uint32_t refresh_us) {
   this->state_ = State::RUNNING;
   this->size_ = 0;
   this->length_ = std::clamp(seconds, 1, MAX_SECONDS) * 1000000;
-  this->write_("{\"version\":2,\"esphome\":\"%s\",\"cpu_mhz\":%u,\"compiled_for\":\"%s\",\"refresh_us\":%u,\n", ESPHOME_VERSION,
-               (unsigned) (arch_get_cpu_freq_hz() / 1000000), COMPILED_FOR, (unsigned) refresh_us);
+  this->write_("{\"version\":2,\"esphome\":\"%s\",\"cpu_mhz\":%u,\"compiled_for\":\"%s\",\"refresh_us\":%u,\"draw_buffer\":\"%s\",\n",
+               ESPHOME_VERSION,
+               (unsigned) (arch_get_cpu_freq_hz() / 1000000), COMPILED_FOR, (unsigned) refresh_us,
+               internal_draw_buffer ? "internal" : "psram");
   this->write_("\"columns\":{\"picture\":[\"at_us\",\"draw_us\",\"send_us\",\"wait_us\",\"other_us\",\"pixels\",\"idle_us\",\"blocked_us\"],"
                "\"cpu\":[\"at_us\",\"core_0\",\"core_1\"],\"touch\":[\"at_us\",\"x\",\"y\"]},\n\"rows\":[\n[\"start\",0,\"\",%d]",
                (int) (this->length_ / 1000000));
