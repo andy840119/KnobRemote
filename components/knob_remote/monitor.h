@@ -81,7 +81,8 @@ class Monitor {
   bool has_charts_() const { return this->shown_.chart || this->shown_.cpu; }
   Chart times_chart_() const;
   Chart cpu_chart_() const;
-  int cpu_row_() const;
+  int times_middle_() const;
+  int table_column_(int index) const;
   void restart_();
   void draw_frame_(const Target &target) const;
   void draw_numbers_(const Target &target) const;

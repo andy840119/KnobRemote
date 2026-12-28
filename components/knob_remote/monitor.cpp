@@ -25,14 +25,13 @@ static constexpr uint32_t CHART_US = 40000;  ///< the height of the chart
 static constexpr uint32_t SCREEN_US = 1000000 / 60;
 
 // px of the real screen, and from its middle. Everything has to stay in the circle.
-static constexpr int TOP = 34, BOTTOM = 180;
-static constexpr int RADIUS = 144;      ///< without the ring
-static constexpr float BUTTON = 0.65f;  ///< the part of the ring at the bottom: half its width for each px of height
+static constexpr int TOP = 34, BOTTOM = 160, CPU_BOTTOM = 118, HALF = 114;  ///< HALF: of the width
 static constexpr int CHART_TOP = 56, CHART_END = 92, CHART_WIDTH = 216;
 static constexpr int NEXT = 3;  ///< empty bars after the newest one
 static constexpr int MARK = 4;  ///< the height below the chart
-static constexpr int COLUMN = 44, ROW = 15;  ///< of the table
-static constexpr int TOTAL_ROW = 40, TABLE_ROW = 99, SENT_ROW = 144, CPU_ROW = 159;  ///< the top of the digits
+static constexpr int CPU_MIDDLE = 80, TIMES_MIDDLE = -33;  ///< of the two halves, when both are shown
+static constexpr int ROW = 15;
+static constexpr int TOTAL_ROW = 40, TABLE_ROW = 100, SENT_ROW = 145;  ///< the top of the digits
 static constexpr int CAP = 10;  ///< the height of the digits
 
 // RGB565. The web page explains them, see frames.ts.
@@ -190,10 +189,10 @@ void Monitor::loop(uint32_t now) {
 // ---------------- Drawing ----------------
 
 /// Side by side when both are shown
-Monitor::Chart Monitor::times_chart_() const { return {-CHART_WIDTH / 2, this->shown_.cpu ? 48 : BARS, 3}; }
+Monitor::Chart Monitor::times_chart_() const { return {-CHART_WIDTH / 2, this->shown_.cpu ? 50 : BARS, 3}; }
 
 Monitor::Chart Monitor::cpu_chart_() const {
-  const int bars = this->shown_.chart ? 32 : SAMPLES;
+  const int bars = this->shown_.chart ? 28 : SAMPLES;
   return {CHART_WIDTH / 2 - bars * 2, bars, 2};
 }
 
@@ -203,12 +202,8 @@ void Monitor::covered(int y, int &x1, int &x2) const {
   int half = 0;
   if (!this->has_charts_()) {
     half = y >= 8 && y < 26 ? 36 : 0;
-  } else if (down >= TOP && down < BOTTOM) {
-    auto chord = [&](float radius) {
-      const float rest = radius * radius - (down + 0.5f) * (down + 0.5f);
-      return rest > 0 ? std::sqrt(rest) : 0;
-    };
-    half = std::max(chord(RADIUS), std::min<float>(down * BUTTON, chord(BOTTOM)));
+  } else if (down >= TOP && down < (this->shown_.chart ? BOTTOM : CPU_BOTTOM)) {
+    half = HALF;
   }
   x1 -= half;
   x2 += half;
@@ -220,7 +215,7 @@ void Monitor::draw(uint16_t *picture, bool swapped, std::vector<Area> &changed) 
     this->draw_frame_(target);
     const int middle = this->size_ / 2;
     if (this->has_charts_()) {
-      target.send(-RADIUS, TOP, RADIUS, BOTTOM);
+      target.send(-HALF, TOP, HALF, BOTTOM);
     } else {
       target.send(-36, 8 - middle, 36, 26 - middle);
     }
@@ -258,17 +253,23 @@ void Monitor::draw_frame_(const Target &target) const {
     static constexpr const char *WORDS[] = {"draw", "send", "wait", "other"};
     static constexpr uint16_t COLORS[] = {DRAW, SEND, WAIT, OTHER};
     for (int i = 0; i < 4; i++)
-      target.text(COLUMN * i - COLUMN * 3 / 2, TABLE_ROW, WORDS[i], COLORS[i]);
+      target.text(this->table_column_(i), TABLE_ROW, WORDS[i], COLORS[i]);
   }
   if (this->shown_.cpu) {
     const Chart chart = this->cpu_chart_();
     target.fill(chart.left, CHART_TOP, chart.right(), CHART_END, DARK);
-    target.text(-46, this->cpu_row_(), "cpu", GREY, true);
+    if (this->shown_.chart)
+      target.text(CPU_MIDDLE, TOTAL_ROW, "cpu", GREY);
   }
 }
 
-/// The table is only there with the chart
-int Monitor::cpu_row_() const { return this->shown_.chart ? CPU_ROW : TABLE_ROW; }
+int Monitor::times_middle_() const { return this->shown_.chart && this->shown_.cpu ? TIMES_MIDDLE : 0; }
+
+/// The middle of a column
+int Monitor::table_column_(int index) const {
+  const int width = this->shown_.cpu ? 40 : 48;
+  return this->times_middle_() + width * index - width * 3 / 2;
+}
 
 static std::string format_ms(uint64_t us) {
   const uint32_t tenths = (us + 50) / 100;
@@ -306,38 +307,42 @@ void Monitor::draw_table_(const Target &target, const std::string &fps) const {
     pixels += bar.times.pixels;
   }
   const uint32_t count = std::max<uint32_t>(sum.pictures, 1);
-  auto row = [&](int half, int y, const std::string &text) {
-    target.fill(-half, y - 1, half, y + CAP + 3, BLACK);
-    target.text(0, y, text);
-    target.send(-half, y - 1, half, y + CAP + 3);
+  const int middle = this->times_middle_();
+  auto row = [&](int x, int half, int y, const std::string &text) {
+    target.fill(x - half, y - 2, x + half, y + CAP + 3, BLACK);
+    target.text(x, y, text);
+    target.send(x - half, y - 2, x + half, y + CAP + 3);
   };
-  row(120, TOTAL_ROW, fps + "   avg " + format_ms(sum.total() / count) + "   max " + format_ms(sum.longest) + " ms");
+  row(middle, 76, TOTAL_ROW, fps + "   max " + format_ms(sum.longest) + " ms");
   if (!this->shown_.chart)
     return;
-  const int averages = TABLE_ROW + ROW;
-  target.fill(-78, averages, 78, averages + 2 * ROW, BLACK);
-  int x = -COLUMN * 3 / 2;
+  const int averages = TABLE_ROW + ROW, half = this->shown_.cpu ? 80 : 96;
+  target.fill(middle - half, averages, middle + half, averages + 2 * ROW, BLACK);
+  int i = 0;
   for (const auto &[all, most] : {std::pair{sum.draw, longest.draw}, {sum.send, longest.send}, {sum.wait, longest.wait},
                                   {sum.other, longest.other}}) {
-    target.text(x, averages, format_ms(all / count));
-    target.text(x, averages + ROW, format_ms(most), GREY);
-    x += COLUMN;
+    target.text(this->table_column_(i), averages, format_ms(all / count));
+    target.text(this->table_column_(i++), averages + ROW, format_ms(most), GREY);
   }
-  target.send(-78, averages, 78, averages + 2 * ROW);
-  row(80, SENT_ROW, std::to_string(pixels * 2 / count / 1000) + " KB   slow " + std::to_string(slow) + "/" +
-                        std::to_string(sum.pictures));
+  target.send(middle - half, averages, middle + half, averages + 2 * ROW);
+  // The round screen has less space here
+  row(this->shown_.cpu ? -20 : 0, 70, SENT_ROW, std::to_string(pixels * 2 / count / 1000) + " KB  slow " +
+                                                    std::to_string(slow) + "/" + std::to_string(sum.pictures));
 }
 
+/// Below the chart, below each other or side by side
 void Monitor::draw_cpu_numbers_(const Target &target) const {
-  const int top = this->cpu_row_(), recent = std::min<uint32_t>(this->samples_, 5);  // half a second
-  target.fill(-14, top, 56, top + CAP + 1, BLACK);
+  const int recent = std::min<uint32_t>(this->samples_, 5);  // half a second
   for (int core = 0; core < this->cores_; core++) {
     int sum = 0;
     for (int i = 1; i <= recent; i++)
       sum += this->cpu_[(this->samples_ - i) % SAMPLES][core];
-    target.text(core * 36 - 14, top, (recent == 0 ? std::string("-") : std::to_string(sum / recent)) + "%", CPU[core], true);
+    const int x = this->shown_.chart ? CPU_MIDDLE : this->cores_ == 1 ? 0 : core * 80 - 40;
+    const int y = TABLE_ROW + (this->shown_.chart ? core * ROW : 0);
+    target.fill(x - 32, y, x + 32, y + CAP + 1, BLACK);
+    target.text(x, y, std::to_string(core) + ": " + (recent == 0 ? "-" : std::to_string(sum / recent)) + "%", CPU[core]);
+    target.send(x - 32, y, x + 32, y + CAP + 1);
   }
-  target.send(-14, top, 56, top + CAP + 1);
 }
 
 /// From the left to the right, and then over the oldest ones
