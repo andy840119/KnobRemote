@@ -46,19 +46,19 @@ LIGHT, CLIMATE, SCENE, FAN, SENSOR, HOME, DANGER = 45, 200, 280, 150, 175, 210, 
 NONE = None  # "no colour"
 
 # Style: hard edges. Bars have square ends, blocks run to the edge of the screen or of the ring,
-# and neighbours are separated by a thin gap. No rounded bars, round thumbs or pills.
+# and neighbours are separated by a thin line. No rounded bars, round thumbs or pills.
+LINE = 2  # px, everywhere
 
 # Panel ring and full-screen ring: outer radius, width
-RING_R, RING_W = 178, 64
-ARC_R, ARC_W = 178, 32
-INNER_R = 140  # blocks inside the full-screen ring end here
-# The full-screen ring fills everything the button at the bottom (151 to 209) leaves free.
-ARC_START, ARC_SWEEP = 211, 298
+RING_R, RING_W = 180, 66
+ARC_R, ARC_W = 180, 34
+INNER_R = ARC_R - ARC_W - LINE  # blocks inside the full-screen ring end here
+# The full-screen ring fills everything the button at the bottom (150 to 210) leaves free.
+ARC_START, ARC_SWEEP = 210, 300
 
-# The middle of a full-screen UI is a dark shade of the control's colour. These are the shares of the
-# vivid colour in it: the darkest one, the one at 100 % brightness, and the current item of a wheel.
-# Not checked on the real screen yet.
-CENTER_LOW, CENTER_HIGH, CENTER_ITEM = 0.08, 0.40, 0.30
+# The middle of a full-screen UI is black, only the items of a wheel have colours. These are the shares
+# of the vivid colour in them: its neighbours, and the current item.
+ITEM_LOW, ITEM_CURRENT = 0.08, 0.30
 
 
 def luminance(rgb):
@@ -127,7 +127,7 @@ def tint(color, share):
     return hexa([(a + (b - a) * share) / 255 for a, b in pairs])
 
 
-def center_color(hue, share=CENTER_LOW):
+def item_color(hue, share):
     return tint(T["muted"] if hue is NONE else fill(hue), share)
 
 
@@ -172,6 +172,21 @@ def arc(start, end, outer, width, color):
     return (
         f'<path d="M{x0:.1f} {y0:.1f}A{r:g} {r:g} 0 {big} 1 {x1:.1f} {y1:.1f}" '
         f'fill="none" stroke="{color}" stroke-width="{width:g}"/>'
+    )
+
+
+def block(start, end, outer, width, color, line_start=LINE / 2, line_end=LINE / 2):
+    """A part of a ring whose ends leave room for a line of the same width everywhere. The lines are how
+    many px of it are on this side of start and end. Below 0 the block is larger."""
+    inner = outer - width
+    big = int(end - start > 180)
+
+    def at(angle, r, px):
+        return "{:.1f} {:.1f}".format(*polar(angle + math.degrees(math.asin(px / r)), r))
+
+    return (
+        f'<path d="M{at(start, outer, line_start)}A{outer:g} {outer:g} 0 {big} 1 {at(end, outer, -line_end)}'
+        f'L{at(end, inner, -line_end)}A{inner:g} {inner:g} 0 {big} 0 {at(start, inner, line_start)}Z" fill="{color}"/>'
     )
 
 
@@ -298,7 +313,7 @@ def test_sides(left, right):
 
 
 def test_pointer(angle):
-    return arc(angle - 4, angle + 4, ARC_R, 46, T["text"])
+    return arc(angle - 5, angle + 5, ARC_R, 46 + LINE, T["bg"]) + arc(angle - 4, angle + 4, ARC_R, 46, T["text"])
 
 
 def test_knob():
@@ -396,7 +411,7 @@ def ring_arc(start, end, width, color):
 
 
 def disc(color):
-    """The middle of a full-screen UI."""
+    """The middle of a full-screen UI, with the line around it."""
     return circle(C, C, INNER_R, color)
 
 
@@ -404,12 +419,12 @@ ONLY = None  # draws one part of a full-screen UI: "ring", "middle" or "bottom"
 
 
 @pattern("container-overlay")
-def overlay(ring, color, content, bottom, check=""):
+def overlay(ring, content, bottom, check=""):
     """Puts a full-screen UI together. ring: what is behind the middle, and what is in front of it."""
     behind, front = ring
     if ONLY:
-        return {"ring": behind + disc(T["bg"]) + front, "middle": disc(color) + content + check, "bottom": bottom}[ONLY]
-    return behind + disc(color) + front + content + check + (moved(bottom, 0, SHIFT * 1.5) if SHIFT else bottom)
+        return {"ring": behind + disc(T["bg"]) + front, "middle": disc(T["bg"]) + content + check, "bottom": bottom}[ONLY]
+    return behind + disc(T["bg"]) + front + content + check + (moved(bottom, 0, SHIFT * 1.5) if SHIFT else bottom)
 
 
 def moved(content, x, y=0):
@@ -421,7 +436,7 @@ def pointer(level, limit=False, pad=0):
     It flashes red when the knob is turned past the end."""
     angle = min(max(ARC_START + pad + (ARC_SWEEP - 2 * pad) * level, ARC_START + 4), ARC_START + ARC_SWEEP - 4)
     color = active(DANGER) if limit else T["text"]
-    return ring_arc(angle - 5.6, angle + 5.6, 50, T["bg"]) + ring_arc(angle - 4, angle + 4, 46, color)
+    return ring_arc(angle - 5, angle + 5, 46 + LINE, T["bg"]) + ring_arc(angle - 4, angle + 4, 46, color)
 
 
 @pattern("ring-level")
@@ -501,17 +516,17 @@ def ring_page(pages, at, place="bottom", size=PAGE_MEDIUM, radius=ARC_R, first=N
 @pattern("ring-spin-direction")
 def ring_spin_direction(hue, turned=0):
     """turned: -1 for one step to the left, 1 for one step to the right."""
-    left = ring_arc(211, 359, ARC_W, active(hue) if turned < 0 else track(hue))
-    return left + ring_arc(361, 509, ARC_W, active(hue) if turned > 0 else track(hue)), ""
+    r = ARC_R + SHIFT
+    left = block(ARC_START, 360, r, ARC_W, active(hue) if turned < 0 else track(hue))
+    return left + block(360, ARC_START + ARC_SWEEP, r, ARC_W, active(hue) if turned > 0 else track(hue)), ""
 
 
 @pattern("ring-trigger")
-def ring_trigger(hue, reach=None):
-    """A thin ring while waiting. After the trigger, a solid ring runs outwards behind the content. At
-    reach 1 it is at the edge. It stays dark until then, so that the name on it is readable."""
-    if reach is None:
-        return ring_arc(0, 360, 16, track(hue))
-    return arc(0, 360, ARC_W + (ARC_R - ARC_W) * reach, ARC_W, active(hue) if reach == 1 else track(hue))
+def ring_trigger(hue, light=0):
+    """A thin ring while waiting. After the trigger the whole ring lights up and fades out. Nothing moves,
+    because the screen does not show that well. light: 1 is fully lit."""
+    out = ring_arc(0, 360, 16, track(hue))
+    return out + (faded(ring_arc(0, 360, ARC_W, active(hue)), light) if light else "")
 
 
 @pattern("ring-progress")
@@ -566,7 +581,9 @@ def ring_alert(hue, lit=True):
 @pattern("ring-bottom-button")
 def button_block(content, color=None):
     """The one button at the bottom. It has the shape and place of the panel's back button."""
-    return arc(149, 211, RING_R, RING_W + 4, T["bg"]) + arc(151, 209, RING_R, RING_W, color or T["raised"]) + content
+    edge = LINE / 2
+    around = block(150, 210, RING_R, RING_W + LINE, T["bg"], -edge, -edge)
+    return around + block(150, 210, RING_R, RING_W, color or T["raised"]) + content
 
 
 def text_button(label):
@@ -615,24 +632,27 @@ def middle_icon(icon_name, label, color, label_color, y=128, label_y=208, size=9
     return icon(C, y, icon_name, size, color) + text(C, label_y, label, M, label_color)
 
 
+COLOR_R = 106
+
+
 @pattern("middle-color")
 def middle_color(title, color):
-    """The chosen colour is a disc with the size of the centre of a panel."""
-    return text(C, 56, title, S, T["text"]) + circle(C, C, CENTER_R + 6, T["bg"]) + circle(C, C, CENTER_R, color)
+    """The chosen colour is a disc, small enough to leave room for the title above it."""
+    return text(C, 56, title, S, T["text"]) + circle(C, C, COLOR_R, color)
 
 
 @pattern("middle-status")
 def status(hue, icon_name, label):
     """The middle of a screen that tells what the device is doing. Red needs attention, blue is under
     way. It has the size of the centre of a panel, and one line of text."""
-    out = circle(C, C, CENTER_R + 6, T["bg"]) + circle(C, C, CENTER_R, fill(hue))
+    out = circle(C, C, CENTER_R + LINE, T["bg"]) + circle(C, C, CENTER_R, fill(hue))
     return out + icon(C, 146, icon_name, 72, ON_ACTIVE) + text(C, 216, label, M, ON_ACTIVE)
 
 
 @pattern("container-overlay")
-def backdrop(hue, color=None):
+def backdrop(color=None):
     """A full-screen UI whose middle reaches the edge of the screen."""
-    return circle(C, C, 180, color or center_color(hue))
+    return circle(C, C, 180, color or T["bg"])
 
 
 # ---------------------------------------------------------------- Home
@@ -728,15 +748,15 @@ def switch_animated():
 
 @pattern("panel-segment")
 def segment(angle, width, hue, icon_name, value=None, level=None, on=False, swatch=None, current=False, steps=False, accent=None, lines=None):
-    a, b = angle - width / 2 + 1, angle + width / 2 - 1
+    a, b = angle - width / 2, angle + width / 2
     fg = ON_ACTIVE if on else T["text"]
-    out = arc(a, b, RING_R, RING_W, fill(hue) if on else inactive(hue))
+    out = block(a, b, RING_R, RING_W, fill(hue) if on else inactive(hue))
     r = RING_R - RING_W / 2
     if level is not None:
         at = a + (b - a) * level
-        out += arc(a, at, RING_R, RING_W, level_fill(hue))
+        out += block(a, at, RING_R, RING_W, level_fill(hue), line_end=LINE / 2 if level == 1 else 0)
     x, y = polar(angle, r)
-    if value and abs(math.cos(math.radians(angle))) <= 0.7 and text_width(value, S) > RING_W + 2:
+    if value and abs(math.cos(math.radians(angle))) <= 0.7 and text_width(value, S) > RING_W:
         value = None  # too long for the side of the ring, so only the icon is left
     color = accent or (fg if on or level is not None else active(hue))
     if lines:
@@ -754,11 +774,11 @@ def segment(angle, width, hue, icon_name, value=None, level=None, on=False, swat
         out += icon(x, y - 17, icon_name, 32, color)
         out += circle(x, y + 18, 11, swatch, "#ffffff", 3) if swatch else text(x, y + 17, value, S, fg)
     if current:
-        out += outline(a, b, RING_R, RING_W, T["text"], 5)
+        out += outline(a + 0.4, b - 0.4, RING_R, RING_W, T["text"], 5)
     return out
 
 
-CENTER_R = 106
+CENTER_R = RING_R - RING_W - LINE
 STEPS_SIGN = (C + 62, 120)  # at the upper right of the icon
 
 
@@ -835,14 +855,12 @@ def remote_panel(shown=0):
 # ---------------------------------------------------------------- full-screen UI
 
 
-def slider(name, value, unit, level, hue, applied=True, before=None, ring=None, center=None, changed=True, limit=False):
-    """center: the colour of the middle, if it follows the value."""
-    return overlay(ring or ring_level(level, hue, before, limit), center or center_color(hue), middle_value(name, value, unit), bottom(applied), "" if applied or not changed else check_mark())
+def slider(name, value, unit, level, hue, applied=True, before=None, ring=None, changed=True, limit=False):
+    return overlay(ring or ring_level(level, hue, before, limit), middle_value(name, value, unit), bottom(applied), "" if applied or not changed else check_mark())
 
 
 def brightness(name, percent, applied=True, before=None, changed=True):
-    share = CENTER_LOW + (CENTER_HIGH - CENTER_LOW) * percent / 100
-    return slider(name, str(percent), "%", percent / 100, LIGHT, applied, before, None, center_color(LIGHT, share), changed)
+    return slider(name, str(percent), "%", percent / 100, LIGHT, applied, before, None, changed)
 
 
 def warm_cool(level):
@@ -857,16 +875,15 @@ WARM_COOL_SHADES = 60
 
 def color_temperature(name, value, level):
     ring = ring_spectrum([warm_cool(i / (WARM_COOL_SHADES - 1)) for i in range(WARM_COOL_SHADES)], level)
-    return slider(name, value, "K", level, LIGHT, ring=ring, center=tint(warm_cool(level), CENTER_HIGH))
+    return slider(name, value, "K", level, LIGHT, ring=ring)
 
 
 def color_screen(name, hue, applied=True, changed=True):
-    """The chosen colour, on its own dark shade."""
     # All hues from 0 to 360, squeezed into the ring.
     ring = ring_spectrum([hexa(colorsys.hls_to_rgb(h / 360, 0.55, 1)) for h in range(0, 361, 5)], hue / 360)
     here = hexa(colorsys.hls_to_rgb(hue / 360, 0.55, 1))
     # The check mark is partly on the disc, so it has an edge.
-    return overlay(ring, tint(here, CENTER_LOW), middle_color(name, here), bottom(applied), "" if applied or not changed else check_mark(T["bg"]))
+    return overlay(ring, middle_color(name, here), bottom(applied), "" if applied or not changed else check_mark(T["bg"]))
 
 
 # Select uses the wheel: the ring has one tick per item, and the
@@ -897,7 +914,7 @@ def wheel(items, at, below, item, checked=False, move=None):
         if y > 400:
             continue
         near = max(0, 1 - abs(i - back))
-        color = center_color(items[i][1], CENTER_LOW + (CENTER_ITEM - CENTER_LOW) * near) if i < n else T["bg"]
+        color = item_color(items[i][1], ITEM_LOW + (ITEM_CURRENT - ITEM_LOW) * near) if i < n else T["bg"]
         middle += f'<path d="M0 {y + WHEEL_SLANT:.1f}L360 {y - WHEEL_SLANT:.1f}V400H0Z" fill="{color}"/>'
     for i, (name, _) in enumerate(items):
         y = C + (i - front) * 74
@@ -907,7 +924,7 @@ def wheel(items, at, below, item, checked=False, move=None):
             # The check mark is at the right of the next name.
             middle += text(C, y, fit(name, S, 110 if checked and i > front else 170), S, T["muted"])
     content = f'<clipPath id="middle"><circle cx="{C}" cy="{C}" r="{INNER_R}"/></clipPath><g clip-path="url(#middle)">{middle}</g>'
-    return overlay(ring, T["bg"], content, below, check_mark() if checked else "")
+    return overlay(ring, content, below, check_mark() if checked else "")
 
 
 # Home Assistant only sends the names of the options, so the device picks the colours by order.
@@ -940,7 +957,7 @@ def plus_minus(name, icon_name, hue, turned=0):
     content = middle_icon(icon_name, name, active(hue), T["text"], 140, 214, 80)
     for side, sign in ((-1, "minus"), (1, "plus")):
         content += icon(C + side * 106, C, sign, 56, active(hue) if side == turned else T["muted"])
-    return overlay(ring_spin_direction(hue, turned), center_color(hue), content, bottom(True))
+    return overlay(ring_spin_direction(hue, turned), content, bottom(True))
 
 
 ARROWS, NO_ARROWS, UP_ARROW, DOWN_ARROW = (1, 1), (0, 0), (2, 0), (0, 2)
@@ -979,7 +996,7 @@ def picker(name, rows, ring, hue=None, changed=True, arrows=ARROWS):
     content = text(C, 84 if len(rows) == 1 else 66, name, S, T["text"])
     for y, parts, size, selected in rows:
         content += fields(y, parts, size, selected, hue, arrows)
-    return overlay(ring_ticks(*ring, hue), center_color(hue), content, bottom(False), check_mark() if changed else "")
+    return overlay(ring_ticks(*ring, hue), content, bottom(False), check_mark() if changed else "")
 
 
 def date(month="12", day="31", selected=2, changed=True, arrows=ARROWS):
@@ -988,19 +1005,19 @@ def date(month="12", day="31", selected=2, changed=True, arrows=ARROWS):
 
 
 def button_hold(name, icon_name, hue):
-    out = backdrop(hue) + ring_trigger(hue)
+    out = backdrop() + ring_trigger(hue)
     out += middle_icon(icon_name, name, active(hue), T["text"])
     return out + text(C, 264, "轉動旋鈕觸發", S, T["muted"])
 
 
-def button_flash(name, icon_name, hue, reach=1):
-    out = backdrop(hue) + ring_trigger(hue, reach)
+def button_flash(name, icon_name, hue, light=1):
+    out = backdrop() + ring_trigger(hue, light)
     return out + middle_icon(icon_name, name, active(hue), T["text"])
 
 
 def switch(name, on, hue, icon_on, icon_off):
     fg = ON_ACTIVE if on else T["text"]
-    out = backdrop(hue, fill(hue) if on else None)
+    out = backdrop(fill(hue) if on else None)
     if not on:
         out += ring_trigger(hue)
     out += text(C, 66, name, S, fg if on else T["muted"])
@@ -1017,7 +1034,7 @@ def read_only(content):
     screen, CURRENT = CURRENT, None  # the dimmed panel is not part of this screen
     panel = faded(climate_panel(), 0.3)
     CURRENT = screen
-    return panel + circle(C, C, 142, T["bg"]) + circle(C, C, CARD_R, T["surface"]) + content
+    return panel + circle(C, C, CARD_R + LINE, T["bg"]) + circle(C, C, CARD_R, T["surface"]) + content
 
 
 def heading(y, icon_name, title, hue, size=40):
@@ -1119,12 +1136,12 @@ def option_row(items, at, move=None):
 
     back = at + (to - at) * ease_out(ms / WHEEL_BACKGROUND_MS)
     front = at + (to - at) * ease_out(ms / WHEEL_MS)
-    top, end = SHADE_TOP + 3, SHADE_H
+    top, end = SHADE_TOP + LINE, SHADE_H
     out = rect(C, (top + end) / 2, 360, end - top, T["bg"])  # shown before the first item and after the last one
     for i in range(len(items) + 1):
         x = rest(i, at) + (rest(i, to) - rest(i, at)) * ease_out(ms / WHEEL_BACKGROUND_MS)
         near = max(0, 1 - abs(i - back))
-        color = center_color(items[i][1], CENTER_LOW + (CENTER_ITEM - CENTER_LOW) * near) if i < len(items) else T["bg"]
+        color = item_color(items[i][1], ITEM_LOW + (ITEM_CURRENT - ITEM_LOW) * near) if i < len(items) else T["bg"]
         out += f'<path d="M{x + (C - top) * SHADE_LEAN:.1f} {top}H700V{end}H{x + (C - end) * SHADE_LEAN:.1f}Z" fill="{color}"/>'
     for i, (_, hue, icon_name, value) in enumerate(items):
         x = C + (i - front) * 136
@@ -1170,8 +1187,8 @@ def shade(page, color, content, ms=SHADE_MS, power=None):
     time = rect(C, SHADE_TOP / 2, 360, SHADE_TOP, color) + text(left, 62, "14:30", M, T["text"], "start")
     if power:
         time += battery(left + text_width("14:30", M) + INDICATOR_GAP, 62, *power)
-    panel = rect(C, (SHADE_H + 4) / 2, 360, SHADE_H + 4, T["bg"]) + time + content
-    return faded(page, 0.35) + moved(panel, 0, (SHADE_H + 4) * (ease_out(ms / SHADE_MS) - 1))
+    panel = rect(C, (SHADE_H + LINE) / 2, 360, SHADE_H + LINE, T["bg"]) + time + content
+    return faded(page, 0.35) + moved(panel, 0, (SHADE_H + LINE) * (ease_out(ms / SHADE_MS) - 1))
 
 
 def page_below(draw):
@@ -1203,11 +1220,11 @@ def countdown(value, level, state):
     hue = LIGHT if state == "paused" else HOME
     label = {"set": "倒數計時", "running": "倒數中", "paused": "已暫停"}[state]
     ring = ring_level(level, hue) if state == "set" else ring_progress(level, hue)
-    return overlay(ring, center_color(hue), middle_value(label, value), play_button(state == "running", hue))
+    return overlay(ring, middle_value(label, value), play_button(state == "running", hue))
 
 
 def time_is_up(lit=True):
-    return backdrop(DANGER) + ring_alert(DANGER, lit) + status(DANGER, "bell-ring", "時間到")
+    return backdrop() + ring_alert(DANGER, lit) + status(DANGER, "bell-ring", "時間到")
 
 
 # ---------------------------------------------------------------- system
@@ -1221,16 +1238,16 @@ def offline_home():
 
 def offline_panel():
     """Controls are dimmed. The back button still works."""
-    out = faded(lights_panel(False), 0.35) + arc(151, 209, RING_R, RING_W, T["bg"]) + home_button()
+    out = faded(lights_panel(False), 0.35) + block(150, 210, RING_R, RING_W, T["bg"]) + home_button()
     return out + status(DANGER, "wifi-off", "已斷線")
 
 
 def connecting(turn=0, animated=False):
-    return backdrop(HOME) + ring_waiting(HOME, turn, animated) + status(HOME, "wifi-sync", "連線中")
+    return backdrop() + ring_waiting(HOME, turn, animated) + status(HOME, "wifi-sync", "連線中")
 
 
 def not_configured():
-    out = backdrop(HOME) + status(HOME, "monitor-dashboard", "尚未設定")
+    out = backdrop() + status(HOME, "monitor-dashboard", "尚未設定")
     return out + text(C, 318, "knobremote.local", S, T["text"])
 
 
@@ -1246,10 +1263,9 @@ def placed(area, control):
     options, middle = control
     _, angle, width = area
     free = tint(T["surface"], 0.5)
-    out = arc(211, 509, RING_R, RING_W, free)
     if angle is None:
-        return out + home_button() + middle()
-    out += arc(angle - width / 2 - 1, angle + width / 2 + 1, RING_R, RING_W + 4, T["bg"])
+        return block(210, 510, RING_R, RING_W, free) + home_button() + middle()
+    out = block(angle + width / 2, 150, RING_R, RING_W, free) + block(210 - 360, angle - width / 2, RING_R, RING_W, free)
     return out + segment(angle, width, **options) + home_button() + circle(C, C, CENTER_R, free)
 
 
@@ -1368,8 +1384,8 @@ def steps():
             ("按住", light(False)), ("往右轉，還沒送出", light(True)), ("放開，送出並關閉", on_top(on))]),
         "control/button/panel": ("Button 在 panel 的各個區域", everywhere(scene)),
         "control/button/steps": ("Button，點一下的過程", [
-            ("點一下，立即送出", on_top(scene)), ("光圈開始擴散", button_flash(*flash, 0.45)), ("擴散中", button_flash(*flash, 0.75)),
-            ("到螢幕邊緣", button_flash(*flash)), ("自動關閉後", on_top(scene))]),
+            ("點一下，立即送出", on_top(scene)), ("外圈亮起", button_flash(*flash)), ("淡出中", button_flash(*flash, 0.5)),
+            ("回到細圈", button_flash(*flash, 0)), ("自動關閉後", on_top(scene))]),
         "control/button/steps-hold": ("Button，按住並轉旋鈕的過程", [
             ("按住", button_hold(*flash)), ("轉一格，觸發", button_flash(*flash)), ("放開後", on_top(scene))]),
         "control/plus-minus/panel": ("Plus / Minus Slider 在 panel 的各個區域", everywhere(plus)),
@@ -1417,12 +1433,12 @@ def pattern_demos():
     """The states of every shared part: the picture in its folder in ui-library/."""
     hue = HOME
 
-    def show(caption, ring, below=None, color=hue):
+    def show(caption, ring, below=None):
         def middle(note):
             return text(C, C, note, M, T["text"])
 
-        body = overlay(ring, center_color(color), middle(caption), below or bottom(True)) if isinstance(ring, tuple) else (
-            backdrop(color) + ring + middle(caption)
+        body = overlay(ring, middle(caption), below or bottom(True)) if isinstance(ring, tuple) else (
+            backdrop() + ring + middle(caption)
         )
         return caption, body
 
@@ -1430,7 +1446,7 @@ def pattern_demos():
     parts = OPTION_HUES[:5]
 
     def below(caption, content):
-        return caption, backdrop(hue) + content
+        return caption, backdrop() + content
 
     def middle(caption, draw):
         return caption, part("middle", draw)
@@ -1450,7 +1466,7 @@ def pattern_demos():
         "ring-spectrum": ("外圈：光譜", [show("查看", ring_spectrum(shades, 0.35)), show("轉動", ring_spectrum(shades, 0.7)), show("到底", ring_spectrum(shades, 1, True))]),
         "ring-ticks": ("外圈：刻度", [show("查看", ring_ticks(24, 7, 6, hue)), show("轉動", ring_ticks(24, 9, 6, hue)), show("到底", ring_ticks(24, 23, 6, hue, True))]),
         "ring-spin-direction": ("外圈：旋轉方向", [show("等待", ring_spin_direction(hue)), show("往右一格", ring_spin_direction(hue, 1)), show("往左一格", ring_spin_direction(hue, -1))]),
-        "ring-trigger": ("外圈：觸發", [show("等待", ring_trigger(hue)), show("擴散中", ring_trigger(hue, 0.75)), show("到邊緣", ring_trigger(hue, 1))]),
+        "ring-trigger": ("外圈：觸發", [show("等待", ring_trigger(hue)), show("亮起", ring_trigger(hue, 1)), show("淡出中", ring_trigger(hue, 0.5))]),
         "ring-progress": ("外圈：進度", [show("剩很多", ring_progress(0.8, hue), play_button(True, hue)), show("剩一點", ring_progress(0.2, hue), play_button(True, hue))]),
         "ring-waiting": ("外圈：等待，四個瞬間", [(f"{round(WAIT_MS * i / 8)} ms", connecting(i / 8)) for i in range(4)]),
         "ring-alert": ("外圈：提醒", [("亮", time_is_up()), ("暗", time_is_up(False))]),
@@ -1464,19 +1480,19 @@ def pattern_demos():
             below("OK", bottom(True)), below("返回", bottom(False)), below("開始", play_button(False, hue)), below("暫停", play_button(True, hue)),
             below("回 Home", home_button())]),
         "middle-value": ("中間：數值", [
-            middle("有單位", lambda: brightness("亮度", 80)), middle("亮度低", lambda: brightness("亮度", 10)), middle("時間", lambda: countdown("05:00", 0.1, "set"))]),
+            middle("有單位", lambda: brightness("亮度", 80)), middle("時間", lambda: countdown("05:00", 0.1, "set"))]),
         "middle-options": ("中間：選項", [
             middle("第一個", lambda: select(MODES, 0)), middle("中間", lambda: select(MODES, 2)), middle("最後一個", lambda: select(MODES, 4)),
             ("左右排列，用在下拉欄", settings(1))]),
         "middle-fields": ("中間：欄位", [
             middle("日期", date), middle("時間", SCREENS["control/date-time/time"][1]), middle("日期和時間", SCREENS["control/date-time/datetime"][1])]),
         "middle-icon": ("中間：大圖示", [
-            ("Button", backdrop(SCENE) + middle_icon("movie-open", "電影模式", active(SCENE), T["text"])),
+            ("Button", backdrop() + middle_icon("movie-open", "電影模式", active(SCENE), T["text"])),
             ("Switch，關閉", part("middle", lambda: switch(lamp[0], False, *lamp[1:]))), ("Switch，開啟", switch(lamp[0], True, *lamp[1:])),
             middle("加上 − 和 ＋", lambda: plus_minus("亮度", "brightness-6", LIGHT))]),
         "middle-color": ("中間：色塊", [middle("橘色", lambda: color_screen("顏色", 24)), middle("藍色", lambda: color_screen("顏色", 220))]),
         "middle-status": ("中間：狀態", [
-            ("需要注意", backdrop(DANGER) + status(DANGER, "wifi-off", "已斷線")), ("正在進行", backdrop(HOME) + status(HOME, "wifi-sync", "連線中"))]),
+            ("需要注意", backdrop() + status(DANGER, "wifi-off", "已斷線")), ("正在進行", backdrop() + status(HOME, "wifi-sync", "連線中"))]),
         "middle-reading": ("中間：讀數", [
             ("數值", reading("濕度", "water-percent", SENSOR, "58", "%")), ("文字", reading("窗戶", "window-closed-variant", SENSOR, "關閉")), ("天氣", weather())]),
         "middle-check": ("中間：打勾", [
@@ -1489,7 +1505,7 @@ def pattern_demos():
             ("在 Home 上", settings(0, lambda: info_card(*CARD_B, 1))), ("在 panel 上", settings(0)),
             ("有電池", settings(0, power=(80,)))]),
         "indicator-battery": ("狀態圖示：電量", [
-            (caption, backdrop(hue) + battery(C - battery_width(*power) / 2, C, *power)) for caption, power in (
+            (caption, backdrop() + battery(C - battery_width(*power) / 2, C, *power)) for caption, power in (
                 ("一般", (80,)), ("20% 以下", (15,)), ("充電中", (60, True)), ("滿電", (100,)), ("加上數字", (80, False, True)))]),
         "container-card": ("容器：卡片", [("唯讀元件", reading("濕度", "water-percent", SENSOR, "58", "%")), ("天氣", weather(2))]),
     }
@@ -1649,7 +1665,6 @@ SCREENS = {
     "panel/climate": ("Climate panel", climate_panel),
     "panel/ceiling-light-remote": ("吸頂燈遙控器 panel，共兩個 panel", remote_panel),
     "control/slider/full-screen": ("Slider，勾選 Immediately-Apply", lambda: brightness("亮度", 80)),
-    "control/slider/low": ("Slider，亮度低的時候", lambda: brightness("亮度", 10)),
     "control/slider/apply": ("Slider，不勾選 Immediately-Apply", lambda: brightness("亮度", 80, False, 0.45)),
     "control/slider/temperature": ("Slider，目標溫度", lambda: slider("目標溫度", "26", "°C", 0.6, CLIMATE)),
     "control/slider/color-temperature": ("Slider，色溫", lambda: color_temperature("色溫", "4000", 0.35)),

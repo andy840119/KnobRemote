@@ -15,8 +15,8 @@
 
 | 項目 | 數值 |
 | --- | --- |
-| 外圈 | 外半徑 178，寬 32，從 211° 到 149°，共 298° |
-| 指針 | 白色，8°，寬 46，四周留一圈背景色 |
+| 外圈 | 外半徑 180，寬 34，從 210° 到 150°，共 300° |
+| 指針 | 白色，8°，寬 46，四周是 2 px 的分隔線 |
 | 細縫 | 背景色，2.4° |
 | 要給的資料 | 數值在範圍裡的比例、顏色、改變前的數值（選填） |
 
@@ -30,7 +30,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Slider](../../../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../../../control/slider/full-screen.svg)、[Slider，亮度低的時候](../../../control/slider/low.svg)、[Slider，不勾選 Immediately-Apply](../../../control/slider/apply.svg)、[Slider，目標溫度](../../../control/slider/temperature.svg) |
+| [Slider](../../../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../../../control/slider/full-screen.svg)、[Slider，不勾選 Immediately-Apply](../../../control/slider/apply.svg)、[Slider，目標溫度](../../../control/slider/temperature.svg) |
 | [設定與小工具](../../../settings/README.md) | [螢幕亮度](../../../settings/brightness.svg) |
 | [倒數計時](../../../apps/countdown/README.md) | [倒數計時，設定時間](../../../apps/countdown/set.svg) |
 

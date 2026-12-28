@@ -19,10 +19,11 @@
 
 | 項目 | 數值 |
 | --- | --- |
-| 外圈 | 外半徑 178，寬 32，從 211° 到 149°，共 298° |
-| 中間 | 半徑 140 |
-| 下方的按鈕 | 外半徑 178，寬 64，角度 180°，寬度 60° |
-| 要給的資料 | 用哪一種外圈、中間和按鈕，以及底色 |
+| 外圈 | 外半徑 180，寬 34，從 210° 到 150°，共 300° |
+| 中間 | 半徑 144，黑色 |
+| 外圈、中間和按鈕之間 | 2 px 的分隔線 |
+| 下方的按鈕 | 外半徑 180，寬 66，角度 180°，寬度 60° |
+| 要給的資料 | 用哪一種外圈、中間和按鈕 |
 | 回報 | 點了中間、點了按鈕 |
 
 ## 使用者
@@ -33,7 +34,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Slider](../../../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../../../control/slider/full-screen.svg)、[Slider，亮度低的時候](../../../control/slider/low.svg)、[Slider，不勾選 Immediately-Apply](../../../control/slider/apply.svg)、[Slider，目標溫度](../../../control/slider/temperature.svg)、[Slider，色溫](../../../control/slider/color-temperature.svg) |
+| [Slider](../../../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../../../control/slider/full-screen.svg)、[Slider，不勾選 Immediately-Apply](../../../control/slider/apply.svg)、[Slider，目標溫度](../../../control/slider/temperature.svg)、[Slider，色溫](../../../control/slider/color-temperature.svg) |
 | [Select、Text-select](../../../control/select/README.md) | [Select 和 Text-select，勾選 Immediately-Apply](../../../control/select/full-screen.svg)、[Select，第一個選項](../../../control/select/first.svg)、[Select，最後一個選項](../../../control/select/last.svg)、[Select，選項超過 10 個](../../../control/select/many.svg)、[Select 和 Text-select，不勾選 Immediately-Apply](../../../control/select/apply.svg) |
 | [Color](../../../control/color/README.md) | [Color，勾選 Immediately-Apply](../../../control/color/full-screen.svg)、[Color，不勾選 Immediately-Apply](../../../control/color/apply.svg) |
 | [Switch](../../../control/switch/README.md) | [Switch，開啟](../../../control/switch/on.svg)、[Switch，關閉](../../../control/switch/off.svg) |

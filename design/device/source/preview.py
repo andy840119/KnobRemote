@@ -33,7 +33,7 @@ SITUATIONS = {
         "control/color/full-screen", "control/date-time/date", "control/switch/on", "control/button/trigger", "control/plus-minus/full-screen",
         "control/sensor/full-screen", "control/weather/full-screen", "settings/list", "apps/countdown/running", "system/connecting/full-screen"]),
     "adjust": ("轉旋鈕調整數值", [
-        "control/slider/full-screen", "control/slider/low", "control/slider/temperature", "control/slider/color-temperature", "control/color/full-screen",
+        "control/slider/full-screen", "control/slider/temperature", "control/slider/color-temperature", "control/color/full-screen",
         "control/plus-minus/full-screen", "control/plus-minus/increase", "control/date-time/date", "settings/brightness", "apps/countdown/set"]),
     "choose": ("從幾個選項裡選一個", ["control/select/full-screen", "control/select/first", "control/select/last", "control/select/many", "settings/list*"]),
     "trigger": ("執行動作、開和關", ["control/button/hold", "control/button/trigger", "control/switch/on", "control/switch/off"]),

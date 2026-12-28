@@ -53,9 +53,8 @@
 ## 不同的數值
 
 <table><tr>
-<td align="center" width="186"><img src="low.svg" width="160" alt="亮度低"><br>亮度低，底色也暗</td>
-<td align="center" width="186"><img src="temperature.svg" width="160" alt="目標溫度"><br>目標溫度，底色固定</td>
-<td align="center" width="186"><img src="color-temperature.svg" width="160" alt="色溫"><br>色溫，外圈和底色是冷暖色</td>
+<td align="center" width="186"><img src="temperature.svg" width="160" alt="目標溫度"><br>目標溫度</td>
+<td align="center" width="186"><img src="color-temperature.svg" width="160" alt="色溫"><br>色溫，外圈是冷暖色</td>
 </tr></table>
 
 ## 使用的共用元件

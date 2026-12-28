@@ -29,21 +29,21 @@
 <animateTransform attributeName="transform" type="translate" values="360;360;0;0;360;360" keyTimes="0.0000;0.4000;0.5000;0.9000;1.0000;1.0000" calcMode="spline" keySplines="0 0 1 1;0.22 0.61 0.36 1;0 0 1 1;0.22 0.61 0.36 1;0 0 1 1" dur="3s" repeatCount="indefinite"/>
 </g>
 <g opacity="1">
-<path d="M125.9 332.7A162 162 0 0 1 110.3 326.2" fill="none" stroke="#ffffff" stroke-width="32"/>
-<path d="M145.2 345.4A169 169 0 0 1 136.0 343.2" fill="none" stroke="#b4bac2" stroke-width="18"/>
-<path d="M171.4 348.8A169 169 0 0 1 162.0 348.0" fill="none" stroke="#b4bac2" stroke-width="18"/>
-<path d="M198.0 348.0A169 169 0 0 1 188.6 348.8" fill="none" stroke="#b4bac2" stroke-width="18"/>
-<path d="M224.0 343.2A169 169 0 0 1 214.8 345.4" fill="none" stroke="#b4bac2" stroke-width="18"/>
-<path d="M249.0 334.3A169 169 0 0 1 240.3 337.9" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M125.3 334.6A164 164 0 0 1 109.4 328.0" fill="none" stroke="#ffffff" stroke-width="32"/>
+<path d="M144.7 347.3A171 171 0 0 1 135.5 345.1" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M171.3 350.8A171 171 0 0 1 161.8 350.0" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M198.2 350.0A171 171 0 0 1 188.7 350.8" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M224.5 345.1A171 171 0 0 1 215.3 347.3" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M249.8 336.1A171 171 0 0 1 241.0 339.7" fill="none" stroke="#b4bac2" stroke-width="18"/>
 <animate attributeName="opacity" values="1;0;1" calcMode="discrete" keyTimes="0;0.4;0.9" dur="3s" repeatCount="indefinite"/>
 </g>
 <g opacity="0">
-<path d="M119.7 337.9A169 169 0 0 1 111.0 334.3" fill="none" stroke="#b4bac2" stroke-width="18"/>
-<path d="M150.5 339.3A162 162 0 0 1 134.0 335.3" fill="none" stroke="#ffffff" stroke-width="32"/>
-<path d="M171.4 348.8A169 169 0 0 1 162.0 348.0" fill="none" stroke="#b4bac2" stroke-width="18"/>
-<path d="M198.0 348.0A169 169 0 0 1 188.6 348.8" fill="none" stroke="#b4bac2" stroke-width="18"/>
-<path d="M224.0 343.2A169 169 0 0 1 214.8 345.4" fill="none" stroke="#b4bac2" stroke-width="18"/>
-<path d="M249.0 334.3A169 169 0 0 1 240.3 337.9" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M119.0 339.7A171 171 0 0 1 110.2 336.1" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M150.1 341.3A164 164 0 0 1 133.4 337.2" fill="none" stroke="#ffffff" stroke-width="32"/>
+<path d="M171.3 350.8A171 171 0 0 1 161.8 350.0" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M198.2 350.0A171 171 0 0 1 188.7 350.8" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M224.5 345.1A171 171 0 0 1 215.3 347.3" fill="none" stroke="#b4bac2" stroke-width="18"/>
+<path d="M249.8 336.1A171 171 0 0 1 241.0 339.7" fill="none" stroke="#b4bac2" stroke-width="18"/>
 <animate attributeName="opacity" values="0;1;0" calcMode="discrete" keyTimes="0;0.4;0.9" dur="3s" repeatCount="indefinite"/>
 </g>
 </g>
