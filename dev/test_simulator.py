@@ -186,6 +186,47 @@ async def run(program, shots):
     now = await state()
     check("back to the knob", (now["tab"], now["position"], "microphone" in now, "lights" in now), ("knob", 10, False, False))
 
+    # ---- Debug menu
+    async def debug(**command):
+        if command:
+            await web("/api/debug", command)
+            await settle()
+        return json.loads((await web("/api/debug"))[1])
+
+    async def pictures():
+        await web("/api/test", b"show display")
+        await web("/api/test", b"display speed knob")
+        before = (await state())["display"]["pictures"]
+        await settle(1)
+        return (await state())["display"]["pictures"] - before
+
+    now = await debug(monitor={"chart": True, "cpu": True})
+    check("the charts need the fps", now["monitor"], {"fps": False, "chart": False, "cpu": False})
+    check("nothing is measured before", "movement" in now, False)
+    check("the picture can be read", len((await web("/api/screen"))[1]), 360 * 360 * 2)
+    check("a still picture is not drawn again", await pictures() < 5, True)
+    await debug(monitor={"fps": True})
+    check("with the fps, it is drawn all the time", await pictures() > 20, True)
+    await shot("debug-fps")
+    await web("/api/test", b"show knob")
+    await debug(monitor={"chart": True, "cpu": True})
+    check("a recording starts", (await debug(record=2))["recording"], "running")
+    await turn(1)
+    await swipe(80, 0)
+    await release()
+    await settle(2.5)
+    now = await debug()
+    check("and ends", now["recording"], "done")
+    check("the speed is measured", now["movement"]["pictures"] > 5 and now["movement"]["draw"] > 0, True)
+    status, body = await web("/api/debug/recording")
+    rows = json.loads(body)["rows"]
+    check("it has the pictures, the processor and what was done",
+          (status, {row[0] for row in rows} >= {"start", "picture", "cpu", "turn", "touch", "finger", "end"}), (200, True))
+    check("each picture has its times", all(len(row) == 8 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
+    await shot("debug-charts")
+    check("without the fps, there are no charts", (await debug(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
+    await shot("debug-off")
+
     # ---- Count again
     await web("/api/test", b"reset")
     now = await state()

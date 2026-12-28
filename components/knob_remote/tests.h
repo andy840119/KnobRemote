@@ -137,6 +137,7 @@ class Tests final : public GestureListener {
   bool show_fps_{true};
   int fps_{0};
   uint32_t fps_at_{0}, fps_sent_{0};
+  uint32_t display_answer_at_{0};
   HighFrequencyLoopRequester display_loop_;  // while the test of the screen is shown
 
   // Vibration

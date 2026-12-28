@@ -46,10 +46,15 @@ function drawSending(d: Display) {
   choices("display-options", OPTIONS, (Object.keys(OPTIONS) as Option[]).filter((key) => d[key]),
     (key) => send(`display ${key} ${page.state?.display?.[key] ? 0 : 1}`));
   const percent = d.pictures ? ` (${(d.torn / d.pictures * 100).toFixed(1)}%)` : "";
+  const ms = (us: number) => `${(us / 1000).toFixed(1)} ms`, average = d.average_us;
   $("display-numbers").replaceChildren(...[
     ["螢幕更新", d.refresh_us ? `每 ${(d.refresh_us / 1000).toFixed(1)} ms` : "沒有更新訊號"],
     ["目前 fps（每秒送出的畫面）", d.fps],
-    ["送一張最久", `${(d.longest_us / 1000).toFixed(1)} ms`],
+    ["每張平均：繪製", ms(average.draw)],
+    ["每張平均：等螢幕更新", ms(average.wait)],
+    ["每張平均：傳送", ms(average.send)],
+    ["每張平均：其他", ms(average.other)],
+    ["送一張最久", ms(d.longest_us)],
     ["可能撕裂的畫面", d.refresh_us ? `${d.torn} / ${d.pictures}${percent}` : "無法推算"],
   ].map(tableRow));
 }

@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import { type Browser, chromium, type Page } from "playwright";
+import type { Command, Debug } from "../src/debug/api";
 import type { State, Tab } from "../src/hardware-test/api";
 
 const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
@@ -13,14 +14,17 @@ const newState = (): State => ({
   steps_per_turn: 30, position: 3, left: 1, right: 4, lines: [{ pin: 3 }, { pin: 2 }], sound: "idle",
   events: [[1, 1000, "reset", "", 0], [2, 5000, "line", "low", 1], [3, 9000, "step", "", 1], [4, 9500, "swipe", "left", 0]],
   display: { pattern: "indicator", speed: "slow", place: 100, whole: false, limit: 0, brightness: 60, show_fps: false,
-    in_step: true, from_bottom: false, refresh_us: 16600, fps: 40, pictures: 200, torn: 1, longest_us: 12000 },
+    in_step: true, from_bottom: false, refresh_us: 16600, fps: 40, pictures: 200, torn: 1, longest_us: 12000,
+    average_us: { draw: 9000, send: 5000, wait: 2000, other: 500 } },
   microphone: { state: "running", left: -40, right: -50 },
   battery: { state: "battery", mv: 3900, percent: 70 },
   lights: { mode: "one_by_one", count: 13, current: 2 },
   motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
 });
 
-let state = newState(), commands: string[] = [];
+const newDebug = (): Debug => ({ screen: { width: 4, height: 2, swapped: true }, monitor: { fps: false, chart: false, cpu: false }, recording: "none" });
+
+let state = newState(), debug = newDebug(), commands: string[] = [];
 const errors: string[] = [];
 let browser: Browser, page: Page;
 const server = createServer((request, answer) => {
@@ -29,6 +33,21 @@ const server = createServer((request, answer) => {
     answer.end(readFileSync(PAGE));
   } else if (request.url === "/api/test" && request.method === "GET") {
     answer.end(JSON.stringify(state));
+  } else if (request.url === "/api/screen") {
+    answer.end(Buffer.from([0xf8, 0x00, ...Array(14).fill(0)]));  // the first pixel is red
+  } else if (request.url === "/api/debug/recording") {
+    answer.end('{"rows":[]}');
+  } else if (request.url === "/api/debug" && request.method === "GET") {
+    answer.end(JSON.stringify(debug));
+  } else if (request.url === "/api/debug") {
+    let body = "";
+    request.on("data", (part) => { body += part; }).on("end", () => {
+      commands.push(body);
+      const { monitor, record } = JSON.parse(body) as Command, shown = { ...debug.monitor, ...monitor };
+      debug.monitor = shown.fps ? shown : { fps: false, chart: false, cpu: false };
+      if (record !== undefined) debug.recording = record ? "running" : "done";
+      answer.end();
+    });
   } else if (request.url === "/api/test") {
     let body = "";
     request.on("data", (part) => { body += part; }).on("end", () => {
@@ -52,6 +71,7 @@ after(async () => {
 });
 beforeEach(async () => {
   state = newState();
+  debug = newDebug();
   commands = [];
   errors.length = 0;
   await page?.close();
@@ -157,4 +177,62 @@ test("log: restart of the device and download", async () => {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
   const content = readFileSync(await download.path(), "utf8");
   assert.ok(content.startsWith("右 4，左 1\n完整轉一格："), content);
+});
+
+test("debug: the device shows its speed", async () => {
+  await page.getByRole("button", { name: "Debug" }).click();
+  const fps = page.getByLabel("FPS", { exact: true }), chart = page.getByLabel("每張畫面的時間");
+  assert.equal(await chart.isDisabled(), true, "only together with FPS");
+  debug.movement = { pictures: 12, longest: 30000, draw: 15000, send: 5000, wait: 3500, other: 1500, idle: 0 };
+  debug.touch_rate = 60;
+  await fps.check();
+  await sent('{"monitor":{"fps":true}}');
+  await has("#debug-open", "Debug：顯示 FPS 中");
+  await has("#debug-touch-rate", "每秒回報 60 次");
+  await chart.check();
+  await sent('{"monitor":{"chart":true}}');
+  await has("#debug-frames-summary", "40 fps，每張平均花 25 ms，最慢 30 ms，共 12 張");
+  await page.click("#tabs [data-key=touch]");
+  assert.equal(await fps.isVisible(), true, "it stays open with the rest of the page");
+  await fps.uncheck();
+  await page.waitForFunction(() => document.getElementById("debug-open")!.textContent === "Debug");
+  await page.keyboard.press("Escape");
+  assert.equal(await fps.isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+test("debug: records the speed and exports it", async () => {
+  await page.getByRole("button", { name: "Debug" }).click();
+  assert.equal(await page.locator("#debug-record-save").isVisible(), false);
+  await page.getByRole("button", { name: "錄製 30 秒" }).click();
+  await sent('{"record":30}');
+  await has("#debug-record-state", "錄製中，剩 30 秒。請操作裝置。");
+  await page.getByRole("button", { name: "停止錄製" }).click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "匯出錄製結果" }).click()]);
+  assert.match(file.suggestedFilename(), /^knobremote-performance-\d{8}-\d{6}\.json$/);
+  assert.equal(readFileSync(await file.path(), "utf8"), '{"rows":[]}');
+});
+
+test("debug: copies the picture of the device", async () => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "複製裝置畫面" }).click();
+  await has("#debug-copy-state", "已複製");
+  const copied = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read(), picture = await createImageBitmap(await item.getType("image/png"));
+    const canvas = document.createElement("canvas"), context = canvas.getContext("2d")!;
+    context.drawImage(picture, 0, 0);
+    return [picture.width, picture.height, ...context.getImageData(0, 0, 1, 1).data];
+  });
+  assert.deepEqual(copied, [4, 2, 255, 0, 0, 255]);
+});
+
+test("debug: without HTTPS, the picture can be copied by hand", async () => {
+  await page.evaluate(() => Object.defineProperty(window, "isSecureContext", { value: false }));
+  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "複製裝置畫面" }).click();
+  await has("#debug-copy-state", "按右鍵，選「複製圖片」");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "下載 PNG" }).click()]);
+  assert.match(file.suggestedFilename(), /^knobremote-screen-\d{8}-\d{6}\.png$/);
+  assert.deepEqual(errors, []);
 });

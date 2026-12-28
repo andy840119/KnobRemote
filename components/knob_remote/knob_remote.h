@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 
+#include "debug.h"
 #include "frame.h"
 #include "gesture.h"
 #include "motor.h"
@@ -83,6 +84,9 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void release() override;
 
  protected:
+  void set_fast_loop_(bool fast);
+  void answer_debug_(uint32_t now);
+  void set_debug_answer_();
   void run_vibration_(bool strong);
   void load_motor_();
   void save_motor_();
@@ -100,10 +104,14 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   Web web_;
   Ui ui_;
   Frame frame_;
+  Debug debug_{this->frame_};
   bool complete_pictures_{false};
   Tests tests_{this->ui_, this->frame_};
   GestureRecognizer gestures_{&this->tests_};
-  HighFrequencyLoopRequester fast_loop_;  // while a finger is on the screen
+  bool has_finger_{false};
+  uint32_t pictures_{0}, picture_at_{0};  // the last new picture on the screen
+  uint32_t loop_interval_{0};             // of ESPHome, to go back to. 0: it is not changed
+  uint32_t debug_at_{0};                  // of the last answer for the page
 };
 
 template<typename... Ts> class TurnAction final : public esphome::Action<Ts...>, public Parented<KnobRemote> {

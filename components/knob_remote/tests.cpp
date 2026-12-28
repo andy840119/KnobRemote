@@ -1,5 +1,6 @@
 #include "tests.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "esphome/components/json/json_util.h"
@@ -9,6 +10,7 @@
 namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote.tests";
+static constexpr uint32_t DISPLAY_ANSWER_MS = 100;
 
 // ---------------- Setup and loop ----------------
 
@@ -163,7 +165,11 @@ void Tests::set_brightness_(int percent) {
 void Tests::loop_display_(uint32_t now) {
   if (this->display_.loop(now)) {
     this->ui_.refresh_pattern(this->display_, this->draw_whole_);
-    this->changed_ = true;
+    // Not for every picture, because the answer for the web page takes time
+    if (now - this->display_answer_at_ >= DISPLAY_ANSWER_MS) {
+      this->display_answer_at_ = now;
+      this->changed_ = true;
+    }
   }
   const uint32_t passed = now - this->fps_at_;
   if (passed < 1000)
@@ -335,6 +341,12 @@ std::string Tests::to_json() const {
         item["pictures"] = sent.pictures;
         item["torn"] = sent.torn;
         item["longest_us"] = sent.longest;
+        const uint32_t count = std::max<uint32_t>(sent.pictures, 1);
+        JsonObject times = item["average_us"].to<JsonObject>();
+        times["draw"] = sent.draw / count;
+        times["send"] = sent.send / count;
+        times["wait"] = sent.wait / count;
+        times["other"] = sent.other / count;
       }
     }
     if (this->tab_ == Tab::MICROPHONE) {

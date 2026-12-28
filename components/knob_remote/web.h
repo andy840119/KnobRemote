@@ -15,11 +15,15 @@ namespace esphome::knob_remote {
 
 /// The web page and its small HTTP API:
 ///
-///   GET  /            the page
-///   GET  /api/test    which test is shown, and what the device reports: see Tests::to_json()
-///   POST /api/test    reset, vibrate_short, vibrate_long, sound, "show " and a test (tab.h),
-///                     "lights " and a mode (lights.h), or one for the screen or the motor:
-///                     Tests::on_display_command_() and on_motor_command_()
+///   GET  /                      the page
+///   GET  /api/test              which test is shown, and what the device reports: see Tests::to_json()
+///   POST /api/test              reset, vibrate_short, vibrate_long, sound, "show " and a test (tab.h),
+///                               "lights " and a mode (lights.h), or one for the screen or the motor:
+///                               Tests::on_display_command_() and on_motor_command_()
+///   GET  /api/debug             the tools of the debug menu: see Debug::to_json()
+///   POST /api/debug             what to change there: see Debug::on_command()
+///   GET  /api/debug/recording   the newest recording: see Recorder
+///   GET  /api/screen            the picture on the screen, in RGB565
 ///
 /// On the ESP32 it uses ESPHome's web server, which also handles the optional password. The host platform
 /// (used by the simulator) has no web server in ESPHome, so there it is a minimal one on localhost.
@@ -29,7 +33,8 @@ class Web
 #endif
 {
  public:
-  using TestCallback = std::function<void(const std::string &command)>;
+  using Callback = std::function<void(const std::string &command)>;
+  enum Api : uint8_t { TEST, DEBUG, APIS };
 
   static constexpr size_t MAX_BODY = 1024;
 
@@ -37,10 +42,17 @@ class Web
     this->page_ = data;
     this->page_size_ = size;
   }
-  void set_on_test(TestCallback callback) { this->on_test_ = std::move(callback); }
-  /// Called for every GET /api/test, on the ESP32 from another task
-  void set_on_test_read(std::function<void()> callback) { this->on_test_read_ = std::move(callback); }
-  void set_test(const std::string &json);
+  /// The picture for GET /api/screen. It stays where it is and can change while it is sent.
+  void set_screen(const uint8_t *data, size_t size) {
+    this->screen_ = data;
+    this->screen_size_ = size;
+  }
+  /// For GET /api/debug/recording. It stays where it is. nullptr: there is none.
+  void set_recording(const uint8_t *data, size_t size);
+  void set_on_command(Api api, Callback callback) { this->parts_[api].on_command = std::move(callback); }
+  /// Called for every GET of this API, on the ESP32 from another task
+  void set_on_read(Api api, std::function<void()> callback) { this->parts_[api].on_read = std::move(callback); }
+  void set_answer(Api api, const std::string &json);
 
   void setup();
   /// Runs commands here, so that nothing changes while a screen is being drawn
@@ -54,18 +66,42 @@ class Web
 #endif
 
  protected:
-  std::string get_test_();
+  struct Part {
+    Callback on_command;
+    std::function<void()> on_read;
+    std::string answer;
+  };
+  static constexpr const char *PATHS[APIS] = {"/api/test", "/api/debug"};  // as Api
+  static constexpr const char *SCREEN_PATH = "/api/screen";
+  static constexpr const char *RECORDING_PATH = "/api/debug/recording";
+
+  struct File {
+    const uint8_t *data{nullptr};
+    size_t size{0};
+  };
+
+  /// APIS for another path
+  template<typename T> static size_t find_api_(const T &path) {
+    size_t api = 0;
+    while (api < APIS && !(path == PATHS[api]))
+      api++;
+    return api;
+  }
+  std::string get_answer_(size_t api);
+  File get_recording_();
 
   const uint8_t *page_{nullptr};  // gzip
   size_t page_size_{0};
-  TestCallback on_test_;
-  std::function<void()> on_test_read_;
-  Mutex lock_;  // for test_: the ESP32 answers requests in another task
-  std::string test_;
+  const uint8_t *screen_{nullptr};
+  size_t screen_size_{0};
+  File recording_;
+  Mutex lock_;  // for the answers and the recording: the ESP32 answers requests in another task
+  Part parts_[APIS];
 
 #ifdef USE_ESP32
   enum class Job : uint8_t { NONE, WAITING, DONE, ABANDONED };
   std::string body_;
+  size_t body_api_{0};
   std::atomic<Job> job_{Job::NONE};
 #else
   void answer_(int client);

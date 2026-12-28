@@ -79,6 +79,6 @@ function report() {
 export function startTests() {
   page.redraw = draw;
   for (const test of tests) test.setup?.();
-  $("download").onclick = () => saveFile("knobremote-test.txt", report(), "text/plain");
+  $("download").onclick = () => saveFile("knobremote-test.txt", new Blob([report()], { type: "text/plain" }));
   poll();
 }

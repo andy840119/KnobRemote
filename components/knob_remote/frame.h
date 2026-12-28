@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "beam.h"
+#include "monitor.h"
 
 #include "esphome/components/lvgl/lvgl_esphome.h"
 #include "esphome/core/hal.h"
@@ -30,11 +31,21 @@ class Frame {
     uint32_t pictures{0};
     uint32_t torn{0};     ///< the screen was reading the rows while they were sent, so it showed two pictures at once
     uint32_t longest{0};  ///< µs to send one
+    uint64_t draw{0}, send{0}, wait{0}, other{0};  ///< µs for all, see Monitor::Times
   };
   const Statistics &statistics() const { return this->statistics_; }
+  /// Gets the times of each picture, and is drawn over it
+  void set_monitor(Monitor *monitor) { this->monitor_ = monitor; }
   /// All pictures since the start
   uint32_t sent() const { return this->sent_; }
   void reset_statistics() { this->statistics_ = {}; }
+  /// The picture that is on the screen, or nullptr. RGB565, row by row.
+  const uint8_t *picture() const { return this->pixel_size_ == 2 ? this->picture_ : nullptr; }
+  size_t picture_size() const { return this->width_ * this->height_ * this->pixel_size_; }
+  int width() const { return this->width_; }
+  int height() const { return this->height_; }
+  bool is_swapped() const { return this->swapped_; }  ///< the high byte of each pixel comes first
+
   /// µs between two pictures of the screen, or 0 without a refresh signal
   uint32_t refresh_period() const;
 
@@ -58,6 +69,7 @@ class Frame {
 
   void collect_(const lv_area_t &area, const uint8_t *pixels);
   void send_(lv_display_t *display);
+  bool has_monitor_() const;
   void send_part_(lv_display_t *display, const lv_area_t &part);
   Beam beam_() const;
   void wait_for_beam_(int first, int end);
@@ -69,8 +81,15 @@ class Frame {
   bool reported_{false};
   Statistics statistics_;
   uint32_t sent_{0};
+  Monitor *monitor_{nullptr};
+  std::vector<Monitor::Area> monitor_areas_;
+  /// µs: when LVGL began with this picture and the one before, when the last one was sent, and when something changed
+  /// since then
+  uint32_t started_{0}, started_before_{0}, ended_{0}, changed_at_{0};
+  bool is_changed_{false};
   int width_{0}, height_{0};
   size_t pixel_size_{0};
+  bool swapped_{false};
   uint8_t *picture_{nullptr};
   uint8_t *chunk_{nullptr};
   std::vector<lv_area_t> areas_;
