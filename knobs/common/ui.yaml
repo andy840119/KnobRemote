@@ -43,6 +43,28 @@ font:
     bpp: 4
     glyphs: *digits
 
+  # Dates and times
+  - file: "gfonts://Barlow@600"
+    id: knob_number_32
+    size: 32
+    bpp: 4
+    glyphs: &time "0123456789/:"
+  - file: "gfonts://Barlow@600"
+    id: knob_number_44
+    size: 44
+    bpp: 4
+    glyphs: *time
+  - file: "gfonts://Barlow@600"
+    id: knob_number_48
+    size: 48
+    bpp: 4
+    glyphs: *time
+  - file: "gfonts://Barlow@600"
+    id: knob_number_68
+    size: 68
+    bpp: 4
+    glyphs: *time
+
   # Icons, from Material Design Icons
   - file: &mdi
       type: web
@@ -98,19 +120,24 @@ font:
     id: knob_icons_40
     size: 40
     bpp: 4
-    glyphs:  # battery: empty, 10 % ... 90 %, full
+    glyphs:  # battery: empty, 10 % ... 90 %, full, then the same while it charges
       ["\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D", "\U000F007E", "\U000F007F",
-       "\U000F0080", "\U000F0081", "\U000F0082", "\U000F0079"]
+       "\U000F0080", "\U000F0081", "\U000F0082", "\U000F0079",
+       "\U000F089C", "\U000F0086", "\U000F0087", "\U000F0088", "\U000F089D", "\U000F0089", "\U000F089E",
+       "\U000F008A", "\U000F008B", "\U000F0085"]
   - file: *mdi
     id: knob_icons_44
     size: 44
     bpp: 4
-    glyphs: &shade_icons ["\U000F00DF", "\U000F051B"]  # brightness-6, timer-outline
+    glyphs: &shade_icons ["\U000F00DF", "\U000F057E", "\U000F051B"]  # brightness-6, volume-high, timer-outline
   - file: *mdi
     id: knob_icons_48
     size: 48
     bpp: 4
-    glyphs: ["\U000F040A", "\U000F03E4"]  # play, pause
+    glyphs:  # play, pause, then the weather in the order of Home Assistant's list in design/device/source/build.py
+      ["\U000F040A", "\U000F03E4",
+       "\U000F0599", "\U000F0595", "\U000F0590", "\U000F0591", "\U000F0597", "\U000F0596", "\U000F0593", "\U000F067E",
+       "\U000F0598", "\U000F067F", "\U000F0592", "\U000F059D", "\U000F059E", "\U000F0594", "\U000F0F2F"]
   - file: *mdi
     id: knob_icons_76
     size: 76
@@ -124,6 +151,7 @@ knob_remote:
     text_m: [knob_latin_40, knob_chinese_40]
     number_l: knob_number_l
     number_xl: knob_number_xl
+    numbers: [knob_number_32, knob_number_44, knob_number_48, knob_number_68]
     icons:
       - knob_icons_22
       - knob_icons_28

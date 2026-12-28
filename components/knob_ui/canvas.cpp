@@ -1,6 +1,7 @@
 #include "canvas.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace esphome::knob_ui {
 
@@ -27,14 +28,17 @@ const char *Canvas::glyph(const std::string &name) const {
   return "";
 }
 
-const Font &Canvas::icon_font(int size) const {
-  const Font *best = &this->icon_fonts.front();
-  for (const auto &font : this->icon_fonts) {
-    if (std::abs(font.size - this->px(size)) < std::abs(best->size - this->px(size)))
+static const Font &closest(const std::deque<Font> &fonts, int size) {
+  const Font *best = &fonts.front();
+  for (const auto &font : fonts) {
+    if (std::abs(font.size - size) < std::abs(best->size - size))
       best = &font;
   }
   return *best;
 }
+
+const Font &Canvas::icon_font(int size) const { return closest(this->icon_fonts, this->px(size)); }
+const Font &Canvas::number_font(int size) const { return closest(this->numbers, this->px(size)); }
 
 float Canvas::text_width(const char *text, const Font &font) const {
   lv_point_t size;
@@ -169,6 +173,39 @@ void Canvas::set_arc_level(lv_obj_t *arc, float level, lv_color_t color) {
   lv_obj_set_style_arc_opa(arc, level > 0 ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
 }
 
+// A triangle at the line, and a rectangle for the rest
+static void fill_from_line(lv_layer_t *layer, const lv_point_precise_t (&corners)[3], const lv_area_t &rest,
+                           lv_color_t color) {
+  lv_draw_triangle_dsc_t triangle;
+  lv_draw_triangle_dsc_init(&triangle);
+  triangle.color = color;
+  triangle.opa = LV_OPA_COVER;
+  std::copy(std::begin(corners), std::end(corners), triangle.p);
+  lv_draw_triangle(layer, &triangle);
+  if (rest.x1 > rest.x2 || rest.y1 > rest.y2)
+    return;
+  lv_draw_rect_dsc_t rect;
+  lv_draw_rect_dsc_init(&rect);
+  rect.bg_color = color;
+  lv_draw_rect(layer, &rect, &rest);
+}
+
+void Canvas::draw_below(lv_layer_t *layer, const lv_area_t &area, float y, float lean, lv_color_t color) const {
+  const int left = area.y1 + this->px(y + C * lean), right = area.y1 + this->px(y - C * lean);
+  lv_area_t rest = area;
+  rest.y1 = std::max<int32_t>(left, area.y1);
+  fill_from_line(layer, {{area.x2 + 1, right}, {area.x2 + 1, left}, {area.x1, left}}, rest, color);
+}
+
+void Canvas::draw_right_of(lv_layer_t *layer, const lv_area_t &area, float x, float lean, int middle,
+                           lv_color_t color) const {
+  auto at = [&](int y) { return area.x1 + this->px(x) + static_cast<int>(std::lround((middle - y) * lean)); };
+  const int top = at(area.y1), bottom = at(area.y2 + 1);
+  lv_area_t rest = area;
+  rest.x1 = std::max<int32_t>(top, area.x1);
+  fill_from_line(layer, {{top, area.y1}, {top, area.y2 + 1}, {bottom, area.y2 + 1}}, rest, color);
+}
+
 lv_obj_t *Canvas::seam(lv_obj_t *parent, float angle, int outer, int width) {
   lv_obj_t *obj = this->circle(parent, C, C, outer, style::bg());
   lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSP, 0);
@@ -232,13 +269,29 @@ void animate(void *var, lv_anim_exec_xcb_t step, int from, int to, uint32_t ms, 
   lv_anim_start(&anim);
 }
 
+void animate_forever(void *var, lv_anim_exec_xcb_t step, int values, uint32_t ms) {
+  lv_anim_t anim;
+  lv_anim_init(&anim);
+  lv_anim_set_var(&anim, var);
+  lv_anim_set_exec_cb(&anim, step);
+  lv_anim_set_values(&anim, 0, values);
+  lv_anim_set_duration(&anim, ms);
+  lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
+  lv_anim_start(&anim);
+}
+
 static void limit_step(void *arc, int32_t lit) {
-  lv_obj_set_style_arc_color(static_cast<lv_obj_t *>(arc), lit ? Palette(style::HUE_DANGER).active : style::text(),
-                             LV_PART_MAIN);
+  auto *obj = static_cast<lv_obj_t *>(arc);
+  lv_obj_set_style_arc_color(obj, lit ? Palette(style::HUE_DANGER).active
+                                      : lv_obj_get_style_arc_color(obj, LV_PART_INDICATOR), LV_PART_MAIN);
 }
 
 // LVGL ends the animation together with the arc
-void flash_limit(lv_obj_t *arc) { animate(arc, limit_step, 1, 0, style::LIMIT_FLASH_MS, lv_anim_path_step); }
+void flash_limit(lv_obj_t *arc, lv_color_t color) {
+  // The indicator of these arcs is not shown, so its colour can keep the one to go back to
+  lv_obj_set_style_arc_color(arc, color, LV_PART_INDICATOR);
+  animate(arc, limit_step, 1, 0, style::LIMIT_FLASH_MS, lv_anim_path_step);
+}
 void stop_flash_limit(lv_obj_t *arc) { lv_anim_delete(arc, limit_step); }
 
 }  // namespace esphome::knob_ui

@@ -37,6 +37,7 @@ class Canvas {
  public:
   Font text_s, text_m;          // 24 and 40, with Chinese
   Font number_l, number_xl;     // 64 and 96, digits only
+  std::deque<Font> numbers;     // digits in the sizes in between
   std::deque<Font> icon_fonts;  // LVGL keeps pointers to these
   const Icon *icons{nullptr};
   size_t icon_count{0};
@@ -52,6 +53,7 @@ class Canvas {
   void to_design(int x, int y, float &design_x, float &design_y) const;
   const char *glyph(const std::string &name) const;  ///< empty for an unknown name
   const Font &icon_font(int size) const;             ///< the one with the closest size
+  const Font &number_font(int size) const;           ///< the same for digits
   float text_width(const char *text, const Font &font) const;  ///< in design px
 
   /// A layer as large as the screen
@@ -73,6 +75,11 @@ class Canvas {
   void set_angles(lv_obj_t *arc, float start, float end);
   /// Fills this part of an arc, from its start
   void set_arc_level(lv_obj_t *arc, float level, lv_color_t color);
+  // For draw events: fill an area from a leaning line on. The area is as wide as the screen.
+  /// The line crosses the middle of the area at `y`, and is higher on the right
+  void draw_below(lv_layer_t *layer, const lv_area_t &area, float y, float lean, lv_color_t color) const;
+  /// The line is at `x` where the height is `middle` in px of the screen, and further to the right above it
+  void draw_right_of(lv_layer_t *layer, const lv_area_t &area, float x, float lean, int middle, lv_color_t color) const;
   /// A thin black line across a ring
   lv_obj_t *seam(lv_obj_t *parent, float angle, int outer, int width);
 
@@ -94,8 +101,10 @@ int32_t ease_out_path(const lv_anim_t *anim);
 /// Replaces a running animation with the same var and step
 void animate(void *var, lv_anim_exec_xcb_t step, int from, int to, uint32_t ms,
              lv_anim_path_cb_t path = lv_anim_path_linear, lv_anim_completed_cb_t completed = nullptr);
-/// Turned past the end: this white arc turns red for a moment
-void flash_limit(lv_obj_t *arc);
+/// Starts again after `ms`, until it is deleted. Counts from 0 to `values`.
+void animate_forever(void *var, lv_anim_exec_xcb_t step, int values, uint32_t ms);
+/// Turned past the end: this arc turns red for a moment, and then `color` again
+void flash_limit(lv_obj_t *arc, lv_color_t color = style::text());
 void stop_flash_limit(lv_obj_t *arc);
 
 }  // namespace esphome::knob_ui

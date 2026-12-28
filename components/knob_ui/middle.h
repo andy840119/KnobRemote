@@ -26,20 +26,42 @@ class MiddleValue final : public Part {
 /// middle-reading: something that can only be read. A small title, a large value, and up to two lines of details.
 class MiddleReading final : public Part {
  public:
+  /// Where the lines are
+  enum class Kind : uint8_t {
+    SCREEN,  ///< the whole middle of a full-screen UI
+    CARD,    ///< title and value on a card
+    DAY,     ///< the same with a line of details, for the weather
+  };
   struct Value {
-    std::string title, value;
+    std::string title;
+    std::string icon;  ///< beside the title: the character itself, see Canvas::glyph()
+    int hue{HUE_NONE};  ///< of the icon
+    std::string value, unit;
     std::string left, right;  ///< below the value, beside each other
     std::string text;         ///< below the value, or in its place when there is none
     std::string footer;       ///< scrolls when it is long
   };
-  explicit MiddleReading(ContainerOverlay &container);
+  explicit MiddleReading(ContainerOverlay &container)
+      : MiddleReading(container.canvas(), container.middle(), Kind::SCREEN) {}
+  MiddleReading(Canvas &canvas, lv_obj_t *parent, Kind kind);
   /// Only what is different is drawn again
   void set(const Value &value);
 
  protected:
   Canvas &canvas_;
-  lv_obj_t *title_, *value_, *left_, *right_, *text_, *footer_;
-  bool has_value_{false};
+  Kind kind_;
+  Value shown_;
+  lv_obj_t *icon_, *title_, *value_, *unit_, *left_, *right_, *text_, *footer_;
+};
+
+/// middle-color: a title and the chosen colour
+class MiddleColor final : public Part {
+ public:
+  explicit MiddleColor(ContainerOverlay &container);
+  void set(const std::string &title, lv_color_t color);
+
+ protected:
+  lv_obj_t *title_, *circle_;
 };
 
 /// middle-icon: a large icon and one line, for an action without a value
@@ -80,8 +102,8 @@ class MiddleStatus final : public Part {
     std::string text;
   };
   explicit MiddleStatus(ContainerOverlay &container) : MiddleStatus(container.canvas(), container.middle()) {}
-  /// On any layer. `radius` and `line`, the black line around it, are for the middle of a panel.
-  MiddleStatus(Canvas &canvas, lv_obj_t *parent, int radius = style::STATUS_R, int line = 6);
+  /// On any layer, for example over a panel. There is a thin black line around it.
+  MiddleStatus(Canvas &canvas, lv_obj_t *parent, int radius = style::STATUS_R);
   void set(const Value &value);
 
  protected:
@@ -91,11 +113,12 @@ class MiddleStatus final : public Part {
 /// middle-check: a tap in the middle applies the change
 class MiddleCheck final : public Part {
  public:
-  explicit MiddleCheck(ContainerOverlay &container);
+  /// `outlined`: with a black edge, where it lies on a colour
+  explicit MiddleCheck(ContainerOverlay &container, bool outlined = false);
   void set(bool shown);
 
  protected:
-  lv_obj_t *icon_;
+  lv_obj_t *layer_;
 };
 
 }  // namespace esphome::knob_ui

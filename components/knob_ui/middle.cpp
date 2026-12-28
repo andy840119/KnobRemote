@@ -21,35 +21,71 @@ void MiddleValue::set(const Value &value) {
 
 // ---------------- Reading ----------------
 
-static constexpr int READING_TITLE_Y = 82, READING_VALUE_Y = 162, READING_DETAIL_Y = 236, READING_FOOTER_Y = 272;
+/// Heights of the lines, the size of the icon and the font of a value in words. As MiddleReading::Kind.
+struct ReadingLines {
+  int title, value, detail, icon;
+  int text;  ///< without a value
+};
+static constexpr ReadingLines READING_LINES[] = {{82, 162, 236, 36, C}, {116, 200, 236, 36, 196}, {96, 168, 236, 48, C}};
+static constexpr int READING_FOOTER_Y = 272;
 static constexpr int READING_SIDE_X = 60;  ///< from the centre
 
-MiddleReading::MiddleReading(ContainerOverlay &container) : canvas_(container.canvas()) {
+MiddleReading::MiddleReading(Canvas &canvas, lv_obj_t *parent, Kind kind) : canvas_(canvas), kind_(kind) {
+  const ReadingLines &lines = READING_LINES[static_cast<int>(kind)];
   auto add = [&](const Font &font, lv_color_t color, float x, float y, int width = 0) {
-    return this->canvas_.label(container.middle(), font, "", color, x, y, width);
+    return canvas.label(parent, font, "", color, x, y, width);
   };
-  this->title_ = add(this->canvas_.text_s, style::muted(), C, READING_TITLE_Y);
-  this->value_ = add(this->canvas_.number_xl, style::text(), C, READING_VALUE_Y);
-  this->left_ = add(this->canvas_.text_s, style::text(), C - READING_SIDE_X, READING_DETAIL_Y);
-  this->right_ = add(this->canvas_.text_s, style::text(), C + READING_SIDE_X, READING_DETAIL_Y);
-  this->text_ = add(this->canvas_.text_s, style::text(), C, C);
-  this->footer_ = add(this->canvas_.text_s, style::muted(), C, READING_FOOTER_Y, 212);
+  const bool on_card = kind != Kind::SCREEN;
+  this->icon_ = canvas.icon(parent, lines.icon, "", style::text(), C, lines.title);
+  this->title_ = add(canvas.text_s, on_card ? style::text() : style::muted(), C, lines.title);
+  this->value_ = add(canvas.number_xl, style::text(), C, lines.value);
+  this->unit_ = add(canvas.text_m, style::text(), C, lines.value);
+  this->left_ = add(canvas.text_s, style::text(), C - READING_SIDE_X, lines.detail);
+  this->right_ = add(canvas.text_s, style::text(), C + READING_SIDE_X, lines.detail);
+  this->text_ = add(kind == Kind::CARD ? canvas.text_m : canvas.text_s,
+                    kind == Kind::DAY ? style::muted() : style::text(), C, C);
+  this->footer_ = add(canvas.text_s, style::muted(), C, READING_FOOTER_Y, 212);
   lv_label_set_long_mode(this->footer_, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
 }
 
 void MiddleReading::set(const Value &value) {
+  const ReadingLines &lines = READING_LINES[static_cast<int>(this->kind_)];
   const Font &small = this->canvas_.text_s;
-  this->canvas_.set_text(this->title_, small, value.title, C, READING_TITLE_Y);
-  this->canvas_.set_text(this->value_, this->canvas_.number_xl, value.value, C, READING_VALUE_Y);
-  this->canvas_.set_text(this->left_, small, value.left, C - READING_SIDE_X, READING_DETAIL_Y);
-  this->canvas_.set_text(this->right_, small, value.right, C + READING_SIDE_X, READING_DETAIL_Y);
-  this->canvas_.set_text(this->footer_, small, value.footer, C, READING_FOOTER_Y);
-  const float text_y = value.value.empty() ? C : READING_DETAIL_Y;
-  this->canvas_.set_text(this->text_, small, value.text, C, text_y);
-  if (this->has_value_ == value.value.empty()) {
-    this->has_value_ = !value.value.empty();
-    this->canvas_.move_label(this->text_, small, C, text_y);
+  if (value.title != this->shown_.title || value.icon != this->shown_.icon) {
+    // Centred together
+    const float width = this->canvas_.text_width(value.title.c_str(), small);
+    const float left = value.icon.empty() ? 0 : lines.icon + 10;
+    lv_label_set_text(this->title_, value.title.c_str());
+    this->canvas_.move_label(this->title_, small, C + left / 2, lines.title);
+    lv_label_set_text(this->icon_, value.icon.c_str());
+    this->canvas_.move_label(this->icon_, this->canvas_.icon_font(lines.icon), C - (width + 10) / 2, lines.title);
   }
+  if (!value.icon.empty())
+    lv_obj_set_style_text_color(this->icon_, Palette(value.hue).active, 0);
+  if (value.value != this->shown_.value || value.unit != this->shown_.unit)
+    this->canvas_.set_number(this->value_, this->unit_, value.value, value.unit, C, lines.value, true, 240);
+  this->canvas_.set_text(this->left_, small, value.left, C - READING_SIDE_X, lines.detail);
+  this->canvas_.set_text(this->right_, small, value.right, C + READING_SIDE_X, lines.detail);
+  this->canvas_.set_text(this->footer_, small, value.footer, C, READING_FOOTER_Y);
+  if (value.text != this->shown_.text || value.value.empty() != this->shown_.value.empty()) {
+    lv_label_set_text(this->text_, value.text.c_str());
+    this->canvas_.move_label(this->text_, this->kind_ == Kind::CARD ? this->canvas_.text_m : small, C,
+                             value.value.empty() ? lines.text : lines.detail);
+  }
+  this->shown_ = value;
+}
+
+// ---------------- Color ----------------
+
+MiddleColor::MiddleColor(ContainerOverlay &container) {
+  Canvas &canvas = container.canvas();
+  this->title_ = canvas.label(container.middle(), canvas.text_s, "", style::text(), C, 56, 190);
+  this->circle_ = canvas.circle(container.middle(), C, C, style::COLOR_R, style::bg());
+}
+
+void MiddleColor::set(const std::string &title, lv_color_t color) {
+  lv_label_set_text(this->title_, title.c_str());
+  lv_obj_set_style_bg_color(this->circle_, color, 0);
 }
 
 // ---------------- Icon ----------------
@@ -112,8 +148,8 @@ void MiddleIcon::step(void *middle, int32_t lit) {
 
 // ---------------- Status and check ----------------
 
-MiddleStatus::MiddleStatus(Canvas &canvas, lv_obj_t *parent, int radius, int line) {
-  canvas.circle(parent, C, C, radius + line, style::bg());
+MiddleStatus::MiddleStatus(Canvas &canvas, lv_obj_t *parent, int radius) {
+  canvas.circle(parent, C, C, radius + style::SEAM_W, style::bg());
   this->circle_ = canvas.circle(parent, C, C, radius, style::bg());
   this->icon_ = canvas.icon(parent, 72, "", style::on_active(), C, 146);
   this->text_ = canvas.label(parent, canvas.text_m, "", style::on_active(), C, 216);
@@ -125,12 +161,21 @@ void MiddleStatus::set(const Value &value) {
   lv_label_set_text(this->text_, value.text.c_str());
 }
 
-MiddleCheck::MiddleCheck(ContainerOverlay &container)
-    : icon_(container.canvas().icon(container.front(), 60, container.canvas().glyph("check-bold"), style::text(),
-                                    style::CHECK_X, style::CHECK_Y)) {
+static constexpr int CHECK_EDGE = 5;
+
+MiddleCheck::MiddleCheck(ContainerOverlay &container, bool outlined) {
+  Canvas &canvas = container.canvas();
+  this->layer_ = canvas.layer(container.front());
+  auto add = [&](lv_color_t color, float x, float y) {
+    canvas.icon(this->layer_, 60, canvas.glyph("check-bold"), color, style::CHECK_X + x, style::CHECK_Y + y);
+  };
+  // LVGL has no edge for text, so the black one is drawn around it
+  for (int side = 0; outlined && side < 8; side++)
+    add(style::bg(), CHECK_EDGE * std::sin(side * 45 * DEG), CHECK_EDGE * std::cos(side * 45 * DEG));
+  add(style::text(), 0, 0);
   this->set(false);
 }
 
-void MiddleCheck::set(bool shown) { lv_obj_set_hidden(this->icon_, !shown); }
+void MiddleCheck::set(bool shown) { lv_obj_set_hidden(this->layer_, !shown); }
 
 }  // namespace esphome::knob_ui

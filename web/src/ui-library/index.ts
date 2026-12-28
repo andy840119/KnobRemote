@@ -4,14 +4,21 @@ import icons from "../../../components/knob_remote/icons.json";
 import { $, choices, h, svg } from "../common/dom";
 import { type Command, type Library, type Operation, readLibrary, sendLibrary } from "./api";
 import {
-  BUTTONS, currentExample, describe, EXAMPLES, type Kind, kindOf, KINDS, MIDDLES, partNames, RINGS, UX, UX_HOW,
+  BUTTONS, currentExample, describe, EXAMPLES, isPanel, type Kind, kindOf, KINDS, MIDDLES, partNames, RINGS, UX, UX_HOW,
 } from "./examples";
 import { forgetScreen, updateScreen } from "./screen";
 import "./style.css";
 
 const POLL_MS = 300;
 const OPERATIONS: Partial<Record<Operation, string>> = {
-  turn_left: "往左轉", turn_right: "往右轉", tap_middle: "點中間", tap_button: "點按鈕", enter: "播放進場", leave: "播放退場",
+  turn_left: "往左轉", turn_right: "往右轉", tap_middle: "點中間", tap_button: "點按鈕", swipe_left: "左滑", swipe_right: "右滑", swipe_up: "上滑",
+  swipe_down: "下滑", enter: "播放進場", leave: "播放退場",
+};
+
+/** The views where an operation does something. "panel" stands for all of them. */
+const OPERATED_IN: Partial<Record<Operation, string>> = {
+  tap_button: "overlay panel", swipe_left: "weather home", swipe_right: "weather home", swipe_up: "shade", swipe_down: "home",
+  enter: "overlay", leave: "overlay card card_text weather",
 };
 
 let library: Library | null = null;
@@ -80,24 +87,23 @@ function drawExamples(kind: Kind, key = CUSTOM) {
   setInput("library-example", key);
 }
 /** Each kind comes back with what it showed last */
-const lastValues: Record<Kind, Command> = { overlay: { panel: "none" }, panel: { panel: "few" } };
+const lastValues: Record<Kind, Command> = { overlay: { view: "overlay" }, panel: { view: "few" }, home: { view: "home" } };
 
 function draw() {
   if (!library) return;
-  const now = library, isPanel = now.panel !== "none", example = currentExample(now);
-  const kind = kindOf(now);
-  if (isPanel) lastValues.panel = { panel: now.panel };
+  const now = library, example = currentExample(now), kind = kindOf(now), panel = isPanel(now);
+  if (kind !== "overlay") lastValues[kind] = { view: now.view };
   choices("library-list", KINDS, kind, (next) => { if (library && next !== kindOf(library)) send(lastValues[next]); });
   drawExamples(kind, example?.[0]);
   $("library-parts").textContent = partNames(now).join("、");
-  $("library-try").textContent = [isPanel && UX_HOW[now.ux], example?.[1].try ?? "自己選的組合。"].filter(Boolean).join("");
+  $("library-try").textContent = [panel && UX_HOW[now.ux], example?.[1].try ?? "自己選的組合。"].filter(Boolean).join("");
   choices("library-ux", UX, now.ux, (ux) => send({ ux }));
   $("library-canvas").hidden = !now.screen;
   $("library-screen-note").hidden = !now.screen;
   if (now.active && $<HTMLInputElement>("library-live").checked) updateScreen($("library-canvas"), now.screen);
 
-  for (const part of document.querySelectorAll<HTMLElement>("[data-overlay-only]")) part.hidden = isPanel;
-  for (const part of document.querySelectorAll<HTMLElement>("[data-panel-only]")) part.hidden = !isPanel;
+  for (const part of document.querySelectorAll<HTMLElement>("[data-views]"))
+    part.hidden = !part.dataset.views!.split(" ").includes(panel ? "panel" : now.view);
   if (!brightness.sending) {
     setInput("library-brightness", String(now.brightness));
     $("library-brightness-value").textContent = `${now.brightness}%`;
@@ -106,6 +112,7 @@ function draw() {
   setInput("library-middle", now.middle);
   setInput("library-button", now.button);
   $<HTMLInputElement>("library-check").checked = now.check;
+  $<HTMLInputElement>("library-charging").checked = now.on;
   $<HTMLInputElement>("library-no-hue").checked = now.hue < 0;
   if (now.hue >= 0) setInput("library-hue", String(now.hue));
   $("library-hue-value").textContent = now.hue < 0 ? "沒有顏色" : `${now.hue}°`;
@@ -143,7 +150,7 @@ function build() {
       h("p.muted.small", {}, "只在這個頁面使用，切回硬體測試會恢復。上面的畫面不會跟著變暗。"),
       h("p.muted.small", {}, "可以直接操作裝置，或用這些按鈕："),
       h("div.actions", { id: "library-operations" }, (Object.entries(OPERATIONS) as [Operation, string][]).map(([key, name]) =>
-        h("button", { "data-key": key, "data-overlay-only": key === "enter" || key === "leave", onclick: () => send({ do: key }) }, name))),
+        h("button", { "data-key": key, "data-views": OPERATED_IN[key], onclick: () => send({ do: key }) }, name))),
       h("div", { id: "library-screen-note" },
         checkbox("library-live", "在這裡顯示裝置的畫面", { checked: true, onchange: () => { forgetScreen(); draw(); } }),
         h("p.muted.small", {}, "畫面每秒約更新 2 次。評估動畫順不順時請看裝置，並先取消勾選，因為傳送畫面會佔用裝置。")),
@@ -156,16 +163,21 @@ function build() {
         if (library) send(EXAMPLES[kindOf(library)][(event.target as HTMLSelectElement).value].values);
       } })),
       h("p.muted.small", {}, "使用的元件：", h("span", { id: "library-parts" })),
-      h("div", { "data-overlay-only": true },
+      h("div", { "data-views": "overlay" },
         select("library-ring", "外圈", RINGS, (ring) => send({ ring } as Command)),
         select("library-middle", "中間", MIDDLES, (middle) => send({ middle } as Command)),
         select("library-button", "按鈕", BUTTONS, (button) => send({ button } as Command)),
         checkbox("library-check", "需要套用（middle-check）", { onchange: (event: Event) => send({ check: checked(event) }) })),
-      h("div", { "data-panel-only": true }, h("h3", {}, "操作方式"), h("div.actions", { id: "library-ux" })),
-      range("library-hue", 360, "色相", (hue) => send({ hue })),
-      checkbox("library-no-hue", "沒有顏色", { onchange: (event: Event) => send({ hue: checked(event) ? -1 : Number($<HTMLInputElement>("library-hue").value) }) }),
-      h("div", { "data-overlay-only": true },
-        range("library-level", 100, "數值", (level) => send({ level })),
+      h("div", { "data-views": "panel" }, h("h3", {}, "操作方式"), h("div.actions", { id: "library-ux" })),
+      h("div", { "data-views": "overlay panel card card_text home" },
+        range("library-hue", 360, "色相", (hue) => send({ hue })),
+        checkbox("library-no-hue", "沒有顏色", { onchange: (event: Event) => send({ hue: checked(event) ? -1 : Number($<HTMLInputElement>("library-hue").value) }) })),
+      h("div", { "data-views": "overlay card shade" },
+        range("library-level", 100, "數值", (level) => send({ level }))),
+      h("div", { "data-views": "shade" },
+        h("p.muted.small", {}, "數值是電池的電量，20% 以下是紅色。"),
+        checkbox("library-charging", "正在充電", { onchange: (event: Event) => send({ on: checked(event) }) })),
+      h("div", { "data-views": "overlay card card_text" },
         h("h3", {}, h("label", { htmlFor: "library-text" }, "文字")),
         h("input", { type: "text", id: "library-text", maxLength: 20, onchange: (event: Event) => send({ text: (event.target as HTMLInputElement).value }) }),
         h("h3", {}, "圖示"),

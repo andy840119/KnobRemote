@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include "container.h"
@@ -8,13 +9,12 @@
 
 namespace esphome::knob_ui {
 
-/// The white block that the knob moves, and the gap at the value from before a change. For ring-level and
-/// ring-spectrum.
+/// The white block that the knob moves, and the gap at the value from before a change
 class RingPointer {
  public:
   explicit RingPointer(ContainerOverlay &container);
   /// Both from 0 to 1. `before` is the value that is still in use, or NAN.
-  void set(float level, float before);
+  void set(float level, float before = NAN);
   void flash_limit() { knob_ui::flash_limit(this->pointer_); }
 
  protected:
@@ -51,18 +51,38 @@ class RingProgress final : public Part {
   lv_obj_t *arc_;
 };
 
-/// ring-spectrum: a place in a row of colours, for now from warm to cool light
+/// ring-spectrum: a place in a row of colours
 class RingSpectrum final : public Part {
  public:
-  explicit RingSpectrum(ContainerOverlay &container);
+  enum class Colors : uint8_t { WARM_COOL, HUES };
+  explicit RingSpectrum(ContainerOverlay &container, Colors colors = Colors::WARM_COOL);
   void set(float level, float before = NAN) { this->pointer_.set(level, before); }
   void flash_limit() { this->pointer_.flash_limit(); }
 
  protected:
-  static lv_obj_t *colors_(ContainerOverlay &container);
+  lv_obj_t *make_arc_();
   static void draw(lv_event_t *event);
+  ContainerOverlay &container_;
+  Colors colors_;
   lv_obj_t *arc_;  // below the pointer
   RingPointer pointer_;
+};
+
+/// ring-ticks: one tick for each value, for a number out of a few
+class RingTicks final : public Part {
+ public:
+  RingTicks(ContainerOverlay &container, int hue);
+  /// Every `major`-th tick is longer and brighter
+  void set(int count, int current, int major);
+  void flash_limit() { this->pointer_->flash_limit(); }
+
+ protected:
+  static void draw(lv_event_t *event);
+  Canvas &canvas_;
+  Palette palette_;
+  int outer_, count_{0}, major_{1};
+  lv_obj_t *ticks_;
+  std::unique_ptr<RingPointer> pointer_;
 };
 
 /// ring-spin-direction: each step of the knob runs an action, and no value is known
@@ -161,25 +181,41 @@ class RingWaiting final : public Part {
 /// ring-page: one tick for each page, panel or option. The current one is longer and brighter.
 class RingPage final : public Part {
  public:
-  enum class Size : uint8_t { LARGE, MEDIUM, BUTTON };
+  enum class Size : uint8_t { LARGE, MEDIUM, BUTTON, CARD };
   enum class Side : uint8_t { BOTTOM, TOP, LEFT, RIGHT };
 
   /// On any layer, for example on the button of a panel
   RingPage(Canvas &canvas, lv_obj_t *parent, Size size, Side side);
   /// In a full-screen UI
   RingPage(ContainerOverlay &container, Size size, Side side);
-  /// Without a second one, nothing is shown
-  void set(int count, int current);
+  ~RingPage() override;
+  void stop() override;
+  /// Without a second one, nothing is shown. `hues`: one for each page, or none for white and grey.
+  void set(int count, int current, const std::vector<int> &hues = {});
+  /// Another current one of the same pages, with an animation
+  void move_to(int current);
   void flash_limit();
 
  protected:
+  struct Tick {
+    lv_obj_t *arc;
+    float out{0};  ///< 0 to 1: how far it has moved out
+    int page{-1};
+  };
+  static void step(void *ring, int32_t ms);
+  float first_of_(int current) const;
+  void place_();
+
   Canvas &canvas_;
   ContainerOverlay *container_{nullptr};
   lv_obj_t *parent_;
   Size size_;
   Side side_;
-  std::vector<lv_obj_t *> ticks_;
-  lv_obj_t *current_{nullptr};
+  std::vector<int> hues_;
+  std::vector<Tick> ticks_;
+  int count_{0}, current_{0};
+  // The current page and the first one with a tick. Fractions while they move.
+  float at_{0}, first_{0}, at_from_{0}, first_from_{0};
 };
 
 }  // namespace esphome::knob_ui

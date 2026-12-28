@@ -9,7 +9,8 @@ The design of every part is in [`design/device/ui-library/`](../../design/device
 
 Open the web page of the device or of the [simulator](../../dev/README.md) and choose **UI library**. The device shows
 the parts and reacts to the knob and the touches, and the page changes their values. The code behind it
-is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp).
+is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp), and
+[`gallery_cards.cpp`](../knob_remote/gallery_cards.cpp) for Home, the shade and the cards.
 
 ## Parts
 
@@ -18,7 +19,12 @@ is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp).
 | `container-overlay` | `ContainerOverlay` | `container.h` |
 | `ring-level` | `RingLevel` | `ring.h` |
 | `ring-progress` | `RingProgress` | `ring.h` |
-| `ring-spectrum` | `RingSpectrum`, only warm to cool light | `ring.h` |
+| `container-card` | `ContainerCard` | `card.h` |
+| `container-info-card` | `ContainerInfoCard` | `card.h` |
+| `container-shade` | `ContainerShade` | `shade.h` |
+| `carousel-slide` | `CarouselSlide` | `card.h` |
+| `ring-spectrum` | `RingSpectrum`, warm to cool light or all hues | `ring.h` |
+| `ring-ticks` | `RingTicks` | `ring.h` |
 | `ring-spin-direction` | `RingSpinDirection` | `ring.h` |
 | `ring-trigger` | `RingTrigger` | `ring.h` |
 | `ring-alert` | `RingAlert` | `ring.h` |
@@ -30,9 +36,13 @@ is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp).
 | `ring-bottom-button` | `RingBottomButton` | `ring_bottom.h` |
 | `middle-value` | `MiddleValue` | `middle.h` |
 | `middle-icon` | `MiddleIcon` | `middle.h` |
-| `middle-reading`, without an icon | `MiddleReading` | `middle.h` |
+| `middle-reading` | `MiddleReading`, also for the content of a card | `middle.h` |
+| `middle-color` | `MiddleColor` | `middle.h` |
+| `middle-options` | `MiddleOptions`, up and down or left and right | `middle_options.h` |
+| `middle-fields` | `MiddleFields` | `middle_fields.h` |
 | `middle-status` | `MiddleStatus` | `middle.h` |
 | `middle-check` | `MiddleCheck` | `middle.h` |
+| `indicator-battery` | `IndicatorBattery` | `indicator.h` |
 | `panel-layout` | `PanelLayout` | `panel.h` |
 | `panel-segment` | `PanelSegment` | `panel.h` |
 | `panel-center` | `PanelCenter` | `panel.h` |
@@ -40,8 +50,8 @@ is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp).
 `ring-rotation`, `ring-meters` and `ring-lights` come from the hardware test and have no drawings in the UI library yet.
 The hardware test uses the same parts, so the style changes it too.
 
-Not made yet: the cards, the shade, the carousel, `ring-ticks`, `middle-options`, `middle-color`, `middle-fields`
-and `indicator-battery`.
+Every part of the design is here. What is still missing: `CarouselSlide`, `MiddleOptions` and `ContainerShade` move on
+their own after a call, but they do not follow a finger.
 
 ## Use
 

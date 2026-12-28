@@ -20,13 +20,13 @@ static constexpr int HUE_NONE = -1;
 enum class Lines : uint8_t { THICK, THIN, NONE };
 
 /// The middle of a full-screen UI. BY_VALUE gets lighter with the brightness of a light.
-enum class MiddleColor : uint8_t { BY_VALUE, FIXED, BLACK };
+enum class MiddleFill : uint8_t { BY_VALUE, FIXED, BLACK };
 
 /// Used by everything that is made from then on. The defaults are the style of design/device/.
 struct Theme {
   Lines overlay_lines{Lines::THIN};
   Lines panel_lines{Lines::THIN};
-  MiddleColor middle{MiddleColor::BLACK};
+  MiddleFill middle{MiddleFill::BLACK};
 };
 
 /// Sizes of the ring and what it leaves free, in design px and degrees
@@ -55,8 +55,8 @@ static constexpr int C = CANVAS / 2;
 
 // ---------------- Ring ----------------
 
-static constexpr int ARC_R = 178;
-static constexpr int ARC_W = 32;
+static constexpr int ARC_R = 180;
+static constexpr int ARC_W = 34;
 static constexpr int POINTER_W = 46;
 static constexpr int POINTER_DEG = 8;
 static constexpr int SEAM_W = 2;      ///< of Lines::THIN
@@ -65,6 +65,11 @@ static constexpr int SPECTRUM_PARTS = 60;
 
 // ring-trigger
 static constexpr int TRIGGER_W = 16;  ///< of the thin ring that waits
+
+// ring-ticks
+static constexpr int TICK_LENGTH = 18;
+static constexpr float TICK_DEG = 1.6f, TICK_DEG_MANY = 0.8f;  ///< half the width, and with more than TICKS_FEW
+static constexpr int TICKS_FEW = 31;
 
 // ring-meters
 static constexpr int METER_DEG = 160;  ///< length of each side
@@ -84,6 +89,7 @@ static constexpr uint32_t WAITING_TURN_MS = 2400;
 // ring-page
 static constexpr int PAGES_SHOWN = 10;
 static constexpr int PAGES_AHEAD = 2;  ///< the row moves when only this many ticks are left after the current one
+static constexpr int PAGES_OUT = 26;   ///< px: how far a tick without a place moves out over the edge
 
 /// ring-bottom-button is centred here
 static constexpr int BUTTON_ANGLE = 180;
@@ -96,10 +102,35 @@ static constexpr int FOCUS_W = 5;  ///< outline of the current control in Knob U
 
 // ---------------- Middle ----------------
 
-static constexpr int STATUS_R = 106;
+static constexpr int STATUS_R = 112;
+static constexpr int COLOR_R = 106;  ///< leaves room for the title above it
 static constexpr int CHECK_X = 266;
 static constexpr int CHECK_Y = 246;
 static constexpr int SIDE_X = 106;  ///< − and +, from the centre
+
+// middle-options. The lines are where they cross the middle of the screen, before and after the current item and its
+// neighbours.
+static constexpr float OPTION_LOW = 0.08f, OPTION_CURRENT = 0.30f;  ///< share of the vivid colour
+static constexpr float OPTION_LINES_V[] = {-100, 79, 281, 460};     ///< from the top to the bottom
+static constexpr float OPTION_LINES_H[] = {-150, 88, 272, 510};     ///< from left to right
+static constexpr float OPTION_LEAN_V = 38 / 180.0f, OPTION_LEAN_H = 1 / 3.0f;
+static constexpr int OPTION_STEP_V = 74, OPTION_STEP_H = 136;
+
+// ---------------- Cards ----------------
+
+static constexpr int CARD_R = 138;
+static constexpr float CARD_DIM = 0.30f;  ///< what is left of the screen below it
+static constexpr int SLANT = 60;          ///< the line between two cards that slide, on each side of its middle
+
+// ---------------- Shade ----------------
+
+static constexpr int SHADE_H = 268;  ///< with the line below it
+static constexpr int SHADE_TOP = 90;
+static constexpr int SHADE_ROW = 92, SHADE_ROW_END = 266;
+static constexpr int SHADE_TIME_Y = 62;
+static constexpr float SHADE_DIM = 0.35f;  ///< what is left of the screen below it
+static constexpr int INDICATOR_SIZE = 40, INDICATOR_GAP = 14;
+static constexpr int LOW_BATTERY = 20;  ///< percent
 
 // Share of the vivid colour in the middle of a full-screen UI
 static constexpr float MIDDLE_LOW = 0.08f;
@@ -115,6 +146,10 @@ static constexpr uint32_t FLASH_MS = 600;       ///< Button and Switch
 static constexpr uint32_t FLASH_FULL_MS = 100;  ///< of these at full brightness, then it fades
 static constexpr uint32_t SIDE_FLASH_MS = 150;  ///< − and +
 static constexpr uint32_t LIMIT_FLASH_MS = 150;  ///< turned past the end
+static constexpr uint32_t SLIDE_MS = 300;             ///< cards and options
+static constexpr uint32_t SLIDE_BACKGROUND_MS = 200;  ///< their backgrounds arrive first
+static constexpr uint32_t SHADE_OPEN_MS = 200, SHADE_CLOSE_MS = 150;
+static constexpr uint32_t ARROW_BLINK_MS = 500, ARROW_TURNED_MS = 500;
 static constexpr uint32_t ALERT_FLASH_MS = 500;  ///< on, and the same time off
 
 // ---------------- Colours, dark theme ----------------
@@ -129,6 +164,7 @@ inline lv_color_t on_active() { return lv_color_hex(0x000000); }
 static constexpr int HUE_DANGER = 0;
 static constexpr int HUE_SYSTEM = 210;
 static constexpr int HUE_LIGHT = 45;
+static constexpr int HUE_CHARGED = 150;
 
 /// The background with a share of a colour in it
 inline lv_color_t tint(lv_color_t color, float share) { return lv_color_mix(color, bg(), std::lround(share * 255)); }
@@ -197,5 +233,8 @@ struct Palette {
     return 0.2126f * linear(color.red) + 0.7152f * linear(color.green) + 0.0722f * linear(color.blue);
   }
 };
+
+/// The hue as it is, not made lighter to be readable
+inline lv_color_t color_of_hue(float hue) { return Palette::hsl(std::lround(hue), 1.0f, 0.55f); }
 
 }  // namespace esphome::knob_ui

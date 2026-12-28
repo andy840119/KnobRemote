@@ -12,6 +12,9 @@ namespace esphome::knob_ui {
 /// One ring, middle or button in a container. It is made once and then only gets new values.
 class Part {
  public:
+  Part() = default;
+  Part(const Part &) = delete;  // its animations and objects point to it
+  Part &operator=(const Part &) = delete;
   virtual ~Part() = default;
   /// The screen closes: end the animations. Nothing is set any more.
   virtual void stop() {}
@@ -35,7 +38,7 @@ class ContainerOverlay {
   /// The colour behind the middle
   struct Tone {
     int hue{HUE_NONE};
-    float brightness{NAN};   ///< 0 to 1: for a light, shown with MiddleColor::BY_VALUE
+    float brightness{NAN};   ///< 0 to 1: for a light, shown with MiddleFill::BY_VALUE
     float temperature{NAN};  ///< 0 warm to 1 cool: the colour of light instead of the hue
     bool filled{false};      ///< the vivid colour, for something that is on
   };

@@ -77,20 +77,23 @@ RingProgress::RingProgress(ContainerOverlay &container, int hue, bool whole)
 
 void RingProgress::set(float level) { this->canvas_.set_arc_level(this->arc_, level, this->palette_.active); }
 
-RingSpectrum::RingSpectrum(ContainerOverlay &container) : arc_(colors_(container)), pointer_(container) { this->set(0); }
+RingSpectrum::RingSpectrum(ContainerOverlay &container, Colors colors)
+    : container_(container), colors_(colors), arc_(this->make_arc_()), pointer_(container) {
+  this->set(0);
+}
 
 /// Drawn as one object, because it has many parts
-lv_obj_t *RingSpectrum::colors_(ContainerOverlay &container) {
-  const int outer = container.look().arc_r;
-  lv_obj_t *obj = container.canvas().circle(container.ring(), C, C, outer, style::bg());
+lv_obj_t *RingSpectrum::make_arc_() {
+  const int outer = this->container_.look().arc_r;
+  lv_obj_t *obj = this->container_.canvas().circle(this->container_.ring(), C, C, outer, style::bg());
   lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSP, 0);
-  lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, &container);
-  return container.ring_part(obj, outer);
+  lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, this);
+  return this->container_.ring_part(obj, outer);
 }
 
 void RingSpectrum::draw(lv_event_t *event) {
-  auto *container = static_cast<ContainerOverlay *>(lv_event_get_user_data(event));
-  const Look &look = container->look();
+  auto *self = static_cast<RingSpectrum *>(lv_event_get_user_data(event));
+  const Look &look = self->container_.look();
   lv_area_t area;
   lv_obj_get_coords(static_cast<lv_obj_t *>(lv_event_get_target(event)), &area);
   lv_draw_arc_dsc_t arc;
@@ -98,14 +101,62 @@ void RingSpectrum::draw(lv_event_t *event) {
   arc.center.x = (area.x1 + area.x2 + 1) / 2;
   arc.center.y = (area.y1 + area.y2 + 1) / 2;
   arc.radius = lv_area_get_width(&area) / 2;
-  arc.width = container->canvas().px(look.arc_w);
+  arc.width = self->container_.canvas().px(look.arc_w);
   auto angle = [&look](int part) { return look.arc_start + look.arc_sweep * part / style::SPECTRUM_PARTS + 270; };
   for (int i = 0; i < style::SPECTRUM_PARTS; i++) {
     arc.start_angle = angle(i) % 360;
     // One degree over the next part, so that no line is visible between them
     arc.end_angle = (angle(i + 1) + (i < style::SPECTRUM_PARTS - 1)) % 360;
-    arc.color = style::warm_cool(i / (style::SPECTRUM_PARTS - 1.0f));
+    const float level = i / (style::SPECTRUM_PARTS - 1.0f);
+    arc.color = self->colors_ == Colors::HUES ? color_of_hue(level * 360) : style::warm_cool(level);
     lv_draw_arc(lv_event_get_layer(event), &arc);
+  }
+}
+
+// ---------------- Ticks ----------------
+
+RingTicks::RingTicks(ContainerOverlay &container, int hue)
+    : canvas_(container.canvas()), palette_(hue), outer_(container.look().arc_r) {
+  this->ticks_ = container.ring_part(this->canvas_.circle(container.ring(), C, C, this->outer_, style::bg()), this->outer_);
+  lv_obj_set_style_bg_opa(this->ticks_, LV_OPA_TRANSP, 0);
+  lv_obj_add_event_cb(this->ticks_, draw, LV_EVENT_DRAW_MAIN, this);
+  this->pointer_ = std::make_unique<RingPointer>(container);
+}
+
+void RingTicks::set(int count, int current, int major) {
+  if (count != this->count_ || major != this->major_) {
+    this->count_ = count;
+    this->major_ = major;
+    lv_obj_invalidate(this->ticks_);
+  }
+  this->pointer_->set(count > 1 ? static_cast<float>(current) / (count - 1) : 0);
+}
+
+void RingTicks::draw(lv_event_t *event) {
+  auto *self = static_cast<RingTicks *>(lv_event_get_user_data(event));
+  lv_area_t area;
+  lv_obj_get_coords(self->ticks_, &area);
+  const float x = (area.x1 + area.x2) / 2.0f, y = (area.y1 + area.y2) / 2.0f, outer = lv_area_get_width(&area) / 2.0f;
+  const Look &look = self->canvas_.overlay_look();
+  // The pointer stops in the middle of the first and the last tick
+  const float start = look.arc_start + style::POINTER_DEG / 2.0f, sweep = look.arc_sweep - style::POINTER_DEG;
+  lv_draw_line_dsc_t line;
+  lv_draw_line_dsc_init(&line);
+  const float half = self->count_ <= style::TICKS_FEW ? style::TICK_DEG : style::TICK_DEG_MANY;
+  line.width = std::lround(2 * outer * std::sin(half * DEG));
+  for (int i = 0; i < self->count_; i++) {
+    const bool major = i % self->major_ == 0;
+    const float angle = (start + sweep * i / std::max(self->count_ - 1, 1)) * DEG;
+    auto point = [&](float radius) {
+      lv_point_precise_t p;
+      p.x = std::lround(x + radius * std::sin(angle));
+      p.y = std::lround(y - radius * std::cos(angle));
+      return p;
+    };
+    line.color = major ? self->palette_.active : self->palette_.track;
+    line.p1 = point(outer);
+    line.p2 = point(outer - self->canvas_.px(major ? look.arc_w : style::TICK_LENGTH));
+    lv_draw_line(lv_event_get_layer(event), &line);
   }
 }
 
@@ -235,17 +286,6 @@ void RingLights::set(int index, bool on, lv_color_t color) {
 
 // ---------------- Alert and waiting ----------------
 
-static void animate_forever(void *var, lv_anim_exec_xcb_t step, int values, uint32_t ms) {
-  lv_anim_t anim;
-  lv_anim_init(&anim);
-  lv_anim_set_var(&anim, var);
-  lv_anim_set_exec_cb(&anim, step);
-  lv_anim_set_values(&anim, 0, values);
-  lv_anim_set_duration(&anim, ms);
-  lv_anim_set_repeat_count(&anim, LV_ANIM_REPEAT_INFINITE);
-  lv_anim_start(&anim);
-}
-
 RingAlert::RingAlert(ContainerOverlay &container, int hue) : palette_(hue) {
   const int outer = container.look().arc_r;
   for (int i = 0; i < 60; i++) {
@@ -311,52 +351,102 @@ void RingWaiting::draw(lv_event_t *event) {
 
 // ---------------- Page ----------------
 
-/// Degrees between two ticks, then length and degrees of the others and of the current one. As RingPage::Size.
+/// Degrees between two ticks, then length and degrees of the others and of the current one, and where they start. As
+/// RingPage::Size.
 struct PageTicks {
-  int step, length, width, current_length, current_width;
+  int step, length, width, current_length, current_width, outer;
 };
-static constexpr PageTicks PAGE_TICKS[] = {{11, 20, 4, 40, 8}, {9, 18, 3, 32, 6}, {9, 10, 3, 16, 6}};
+static constexpr PageTicks PAGE_TICKS[] = {{11, 20, 4, 40, 8, style::ARC_R},
+                                           {9, 18, 3, 32, 6, style::ARC_R},
+                                           {9, 10, 3, 16, 6, style::ARC_R},
+                                           {10, 12, 3, 22, 6, style::CARD_R - 6}};
 
 RingPage::RingPage(Canvas &canvas, lv_obj_t *parent, Size size, Side side)
     : canvas_(canvas), parent_(parent), size_(size), side_(side) {}
 RingPage::RingPage(ContainerOverlay &container, Size size, Side side)
     : canvas_(container.canvas()), container_(&container), parent_(container.ring()), size_(size), side_(side) {}
+RingPage::~RingPage() { this->stop(); }
 
-void RingPage::set(int count, int current) {
-  const PageTicks &size = PAGE_TICKS[static_cast<int>(this->size_)];
-  const size_t shown = count < 2 ? 0 : std::min(count, style::PAGES_SHOWN);
-  while (this->ticks_.size() < shown) {
-    lv_obj_t *tick = this->canvas_.arc(this->parent_, 0, 1, style::ARC_R, size.length, style::muted());
-    this->ticks_.push_back(this->container_ == nullptr ? tick : this->container_->ring_part(tick, style::ARC_R));
+void RingPage::stop() { lv_anim_delete(this, step); }
+
+/// The first page that has a tick, when the row goes on from the first page to this one
+float RingPage::first_of_(int current) const {
+  return std::max(0, std::min(current - (style::PAGES_SHOWN - 1 - style::PAGES_AHEAD), this->count_ - style::PAGES_SHOWN));
+}
+
+void RingPage::set(int count, int current, const std::vector<int> &hues) {
+  this->stop();
+  this->count_ = count < 2 ? 0 : count;
+  this->current_ = current;
+  this->hues_ = hues;
+  // One more than there are places, for the one that moves out
+  while (this->ticks_.size() < static_cast<size_t>(std::min(this->count_, style::PAGES_SHOWN + 1))) {
+    const PageTicks &size = PAGE_TICKS[static_cast<int>(this->size_)];
+    lv_obj_t *tick = this->canvas_.arc(this->parent_, 0, 1, size.outer, size.length, style::muted());
+    this->ticks_.push_back({this->container_ == nullptr ? tick : this->container_->ring_part(tick, size.outer)});
   }
-  if (this->current_ != nullptr)
-    stop_flash_limit(this->current_);
-  this->current_ = nullptr;
-  for (size_t i = 0; i < this->ticks_.size(); i++)
-    lv_obj_set_hidden(this->ticks_[i], i >= shown);
-  const int first = shown == 0 ? 0 : std::clamp<int>(current - (shown - 1 - style::PAGES_AHEAD), 0, count - shown);
-  for (size_t i = 0; i < shown; i++) {
-    lv_obj_t *tick = this->ticks_[i];
-    const bool here = first + static_cast<int>(i) == current;
-    const int width = here ? size.current_width : size.width;
-    const float offset = (i - (shown - 1) / 2.0f) * size.step;
+  this->at_ = current;
+  this->first_ = this->first_of_(current);
+  this->place_();
+}
+
+void RingPage::move_to(int current) {
+  this->current_ = current;
+  this->at_from_ = this->at_;
+  this->first_from_ = this->first_;
+  animate(this, step, 0, style::SLIDE_BACKGROUND_MS, style::SLIDE_BACKGROUND_MS);
+}
+
+void RingPage::step(void *ring, int32_t ms) {
+  auto *self = static_cast<RingPage *>(ring);
+  const float t = ease_out(static_cast<float>(ms) / style::SLIDE_BACKGROUND_MS);
+  self->at_ = self->at_from_ + (self->current_ - self->at_from_) * t;
+  self->first_ = self->first_from_ + (self->first_of_(self->current_) - self->first_from_) * t;
+  self->place_();
+}
+
+void RingPage::place_() {
+  const PageTicks &size = PAGE_TICKS[static_cast<int>(this->size_)];
+  const float last = std::min(this->count_, style::PAGES_SHOWN) - 1;
+  for (size_t slot = 0; slot < this->ticks_.size(); slot++) {
+    Tick &tick = this->ticks_[slot];
+    stop_flash_limit(tick.arc);
+    const int page = static_cast<int>(std::floor(this->first_)) + slot;
+    const float spot = page - this->first_, out = std::max({0.0f, -spot, spot - last});
+    const bool shown = page < this->count_ && out < 1;
+    lv_obj_set_hidden(tick.arc, !shown);
+    tick.page = shown ? page : -1;
+    if (!shown)
+      continue;
+    const float near = std::max(0.0f, 1 - std::fabs(page - this->at_));
+    const int width = std::lround(size.width + (size.current_width - size.width) * near);
+    const float offset = (spot - last / 2) * size.step;
     // From left to right at the top and the bottom, downwards at the sides
     const float middle = this->side_ == Side::BOTTOM ? 180 - offset
                          : this->side_ == Side::TOP  ? 360 + offset
                          : this->side_ == Side::LEFT ? 270 - offset
                                                      : 90 + offset;
     const float start = std::round(middle - width / 2.0f);
-    this->canvas_.set_angles(tick, start, start + width);
-    lv_obj_set_style_arc_width(tick, this->canvas_.px(here ? size.current_length : size.length), LV_PART_MAIN);
-    lv_obj_set_style_arc_color(tick, here ? style::text() : style::muted(), LV_PART_MAIN);
-    if (here)
-      this->current_ = tick;
+    this->canvas_.set_angles(tick.arc, start, start + width);
+    if (out != tick.out) {
+      tick.out = out;
+      const int diameter = this->canvas_.px(2 * (size.outer + out * style::PAGES_OUT));
+      lv_obj_set_size(tick.arc, diameter, diameter);
+    }
+    lv_obj_set_style_arc_width(tick.arc, this->canvas_.px(size.length + (size.current_length - size.length) * near),
+                               LV_PART_MAIN);
+    lv_color_t color = near > 0.5f ? style::text() : style::muted();
+    if (page < static_cast<int>(this->hues_.size()))
+      color = style::tint(Palette(this->hues_[page]).active, 0.6f + 0.4f * near);
+    lv_obj_set_style_arc_color(tick.arc, color, LV_PART_MAIN);
   }
 }
 
 void RingPage::flash_limit() {
-  if (this->current_ != nullptr)
-    knob_ui::flash_limit(this->current_);
+  for (const Tick &tick : this->ticks_) {
+    if (tick.page == this->current_)
+      knob_ui::flash_limit(tick.arc, this->hues_.empty() ? style::text() : Palette(this->hues_[tick.page]).active);
+  }
 }
 
 }  // namespace esphome::knob_ui

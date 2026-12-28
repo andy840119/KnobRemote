@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <iterator>
+#include <utility>
 
 #include "esphome/components/json/json_util.h"
 #include "esphome/core/hal.h"
@@ -18,11 +19,13 @@ static const char *const TAG = "knob_remote.gallery";
 // The names for the web page, in the order of the enums
 static constexpr const char *RINGS[] = {"none",     "level",  "progress", "spectrum", "spin_direction",
                                         "trigger",  "alert",  "waiting",  "page",     "progress_whole",
-                                        "rotation", "meters", "lights"};
+                                        "rotation", "meters", "lights",   "hues",     "ticks"};
 static constexpr const char *UX[] = {"normal", "knob"};
-static constexpr const char *MIDDLES[] = {"none", "value", "icon", "switch", "plus_minus", "status", "reading"};
+static constexpr const char *MIDDLES[] = {"none", "value", "icon", "switch", "plus_minus", "status", "reading",
+                                          "color", "options", "options_many", "date", "time", "datetime"};
 static constexpr const char *BUTTONS[] = {"none", "text", "icon"};
-static constexpr const char *PANELS[] = {"none", "few", "many", "colors", "center"};
+static constexpr const char *VIEWS[] = {"overlay", "few",       "many",    "colors", "center",
+                                        "card",    "card_text", "weather", "home",   "shade"};
 static constexpr const char *LINES[] = {"thick", "thin", "none"};
 static constexpr const char *MIDDLE_COLORS[] = {"by_value", "fixed", "black"};
 static constexpr const char *SWIPES[] = {"left", "right", "up", "down"};  // as Direction
@@ -61,6 +64,7 @@ void Gallery::setup(lv_obj_t *screen) {
   lv_obj_set_style_bg_opa(this->root_, LV_OPA_COVER, 0);
   lv_obj_set_hidden(this->root_, true);
   this->panel_layer_ = this->canvas_.layer(this->root_);
+  this->cards_.setup(this->root_);
   this->overlay_.setup(this->root_);
 }
 
@@ -75,9 +79,9 @@ bool Gallery::loop(uint32_t now) {
     }
     if (this->ring_ == Ring::PROGRESS && this->on_ && now - this->second_at_ >= 1000) {
       this->second_at_ = now;
-      this->level_ = std::max(0, this->level_ - 1000 / DURATION_S);
-      if (this->level_ < 1000 / DURATION_S) {
-        this->level_ = 0;
+      this->now_.level = std::max(0, this->now_.level - 1000 / DURATION_S);
+      if (this->now_.level < 1000 / DURATION_S) {
+        this->now_.level = 0;
         this->on_ = false;
         this->report_("time_is_up", "");
       }
@@ -104,11 +108,11 @@ std::string Gallery::to_json(const Frame &frame) const {
   doc["ring"] = KEY(RINGS, this->ring_);
   doc["middle"] = KEY(MIDDLES, this->middle_);
   doc["button"] = KEY(BUTTONS, this->button_);
-  doc["panel"] = KEY(PANELS, this->panel_);
+  doc["view"] = KEY(VIEWS, this->view_);
   doc["ux"] = KEY(UX, this->ux_);
   doc["check"] = this->check_;
   doc["hue"] = this->hue_;
-  doc["level"] = this->level_ / 10;
+  doc["level"] = this->now_.level / 10;
   doc["on"] = this->on_;
   doc["text"] = this->text_;
   doc["icon"] = this->icon_;
@@ -168,16 +172,22 @@ void Gallery::on_command(const std::string &json) {
     build = true;
     this->position_ = this->left_ = this->right_ = 0;
   }
-  build |= choose(doc["middle"], MIDDLES, this->middle_);
+  if (choose(doc["middle"], MIDDLES, this->middle_)) {
+    build = true;
+    this->now_.page = this->applied_.page = this->has_options_() ? 1 : 0;
+    this->field_ = this->middle_ == Middle::DATE ? 1 : 3;  // the month or the hour
+  }
   build |= choose(doc["button"], BUTTONS, this->button_);
-  if (choose(doc["panel"], PANELS, this->panel_)) {
+  if (choose(doc["view"], VIEWS, this->view_)) {
     build = true;
     this->items_.clear();
     this->focus_ = 0;
+    this->cards_.reset();
   }
   update |= choose(doc["ux"], UX, this->ux_);
   if (doc["check"].is<bool>()) {
     this->check_ = doc["check"].as<bool>();
+    this->applied_ = this->now_;
     build = true;
   }
   // Other values
@@ -186,9 +196,9 @@ void Gallery::on_command(const std::string &json) {
     update = true;
   }
   if (doc["level"].is<int>()) {
-    this->level_ = std::clamp(doc["level"].as<int>(), 0, 100) * 10;
+    this->now_.level = std::clamp(doc["level"].as<int>(), 0, 100) * 10;
     if (!this->check_ || build)
-      this->applied_ = this->level_;
+      this->applied_.level = this->now_.level;
     update = true;
   }
   if (doc["on"].is<bool>()) {
@@ -210,6 +220,7 @@ void Gallery::on_command(const std::string &json) {
 
   if (!this->active_) {
     this->overlay_.close();  // its animations would go on
+    this->cards_.show(GalleryCards::Kind::NONE, this->cards_values_());
     this->reopen_at_ = this->trigger_at_ = 0;
     return;
   }
@@ -236,10 +247,43 @@ void Gallery::operate_(const std::string &operation) {
     this->open_(true);
   } else if (operation == "leave") {
     this->leave_();
+  } else if (operation.starts_with("swipe_")) {
+    for (size_t i = 0; i < std::size(SWIPES); i++) {
+      if (operation.substr(6) == SWIPES[i])
+        this->on_swipe(static_cast<Direction>(i));
+    }
   }
 }
 
 // ---------------- Full-screen UI ----------------
+
+/// The modes of an air conditioner, or the effects of a light. The colours go by order, "off" has none.
+static std::vector<MiddleOptions::Option> example_options(bool many) {
+  if (!many)
+    return {{"關閉", HUE_NONE}, {"冷氣", 200}, {"除濕", 165}, {"送風", 95}, {"暖氣", 15}};
+  static constexpr const char *NAMES[] = {"單色", "呼吸", "彩虹", "火焰", "極光", "海浪",
+                                          "星空", "煙火", "燭光", "閃電", "日出", "派對"};
+  static constexpr int HUES[] = {200, 165, 95, 15, 280, 45, 330, 240};
+  std::vector<MiddleOptions::Option> options;
+  for (size_t i = 0; i < std::size(NAMES); i++)
+    options.push_back({NAMES[i], HUES[i % std::size(HUES)]});
+  return options;
+}
+
+int Gallery::page_count_() const {
+  if (this->middle_options_ != nullptr)
+    return this->middle_options_->options().size();
+  return this->ring_ == Ring::TICKS ? TICKS : PAGES;
+}
+
+std::vector<int> Gallery::page_hues_() const {
+  std::vector<int> hues;
+  if (this->middle_options_ != nullptr) {
+    for (const auto &option : this->middle_options_->options())
+      hues.push_back(option.hue);
+  }
+  return hues;
+}
 
 void Gallery::open_(bool with_animation) {
   this->reopen_at_ = this->trigger_at_ = 0;
@@ -252,14 +296,25 @@ void Gallery::open_(bool with_animation) {
   this->ring_rotation_ = nullptr;
   this->ring_meters_ = nullptr;
   this->ring_lights_ = nullptr;
+  this->ring_ticks_ = nullptr;
   this->middle_value_ = nullptr;
   this->middle_reading_ = nullptr;
   this->middle_icon_ = nullptr;
   this->middle_status_ = nullptr;
+  this->middle_color_ = nullptr;
+  this->middle_options_ = nullptr;
+  this->middle_fields_ = nullptr;
   this->bottom_ = nullptr;
   this->middle_check_ = nullptr;
+  if (this->view_ == View::SHADE && !with_animation && this->cards_.is_shade_open()) {
+    this->cards_.set_battery(this->cards_values_());
+    return;
+  }
   this->open_panel_();
-  if (this->panel_ != Panel::NONE) {
+  this->cards_.show(this->cards_kind_(), this->cards_values_());
+  if (this->view_ == View::SHADE)
+    this->cards_.open_shade(this->cards_values_());
+  if (this->view_ != View::OVERLAY) {
     this->overlay_.close();
     return;
   }
@@ -267,7 +322,7 @@ void Gallery::open_(bool with_animation) {
   const bool beside_ring = this->ring_ == Ring::LEVEL || this->ring_ == Ring::PROGRESS ||
                            this->ring_ == Ring::SPECTRUM || this->ring_ == Ring::SPIN_DIRECTION ||
                            this->ring_ == Ring::PROGRESS_WHOLE || this->ring_ == Ring::ROTATION ||
-                           this->ring_ == Ring::METERS;
+                           this->ring_ == Ring::METERS || this->ring_ == Ring::HUES || this->ring_ == Ring::TICKS;
   this->overlay_.open(!beside_ring);
   switch (this->ring_) {
     case Ring::NONE:
@@ -294,7 +349,8 @@ void Gallery::open_(bool with_animation) {
       this->overlay_.add<RingWaiting>(this->hue_);
       break;
     case Ring::PAGE:
-      this->ring_page_ = this->overlay_.add<RingPage>(RingPage::Size::LARGE, RingPage::Side::TOP);
+      this->ring_page_ = this->overlay_.add<RingPage>(RingPage::Size::LARGE,
+                                                    this->has_options_() ? RingPage::Side::RIGHT : RingPage::Side::TOP);
       break;
     case Ring::PROGRESS_WHOLE:
       this->ring_progress_ = this->overlay_.add<RingProgress>(this->hue_, true);
@@ -307,6 +363,12 @@ void Gallery::open_(bool with_animation) {
       break;
     case Ring::LIGHTS:
       this->ring_lights_ = this->overlay_.add<RingLights>(this->hue_, LIGHTS);
+      break;
+    case Ring::HUES:
+      this->ring_spectrum_ = this->overlay_.add<RingSpectrum>(RingSpectrum::Colors::HUES);
+      break;
+    case Ring::TICKS:
+      this->ring_ticks_ = this->overlay_.add<RingTicks>(this->hue_);
       break;
   }
   switch (this->middle_) {
@@ -330,11 +392,27 @@ void Gallery::open_(bool with_animation) {
     case Middle::READING:
       this->middle_reading_ = this->overlay_.add<MiddleReading>();
       break;
+    case Middle::COLOR:
+      this->middle_color_ = this->overlay_.add<MiddleColor>();
+      break;
+    case Middle::OPTIONS:
+    case Middle::OPTIONS_MANY:
+      this->middle_options_ = this->overlay_.add<MiddleOptions>(example_options(this->middle_ == Middle::OPTIONS_MANY));
+      break;
+    case Middle::DATE:
+    case Middle::TIME:
+    case Middle::DATETIME:
+      this->middle_fields_ = this->overlay_.add<MiddleFields>(this->hue_);
+      break;
   }
   if (this->button_ != Button::NONE)
     this->bottom_ = this->overlay_.add<RingBottomButton>();
   if (this->check_)
-    this->middle_check_ = this->overlay_.add<MiddleCheck>();
+    this->middle_check_ = this->overlay_.add<MiddleCheck>(this->middle_ == Middle::COLOR);
+  if (this->middle_options_ != nullptr)
+    this->middle_options_->set(this->now_.page);
+  if (this->ring_page_ != nullptr)
+    this->ring_page_->set(this->page_count_(), this->now_.page, this->page_hues_());
   this->refresh_();
   if (with_animation) {
     this->overlay_.enter();
@@ -345,9 +423,10 @@ void Gallery::open_(bool with_animation) {
 
 /// Closes it and opens it again a moment later
 void Gallery::leave_() {
-  if (this->panel_ != Panel::NONE || this->reopen_at_ != 0)
+  if (this->is_panel_() || this->reopen_at_ != 0)
     return;
   this->overlay_.close();
+  this->cards_.show(GalleryCards::Kind::NONE, this->cards_values_());
   this->trigger_at_ = 0;
   this->reopen_at_ = std::max<uint32_t>(millis(), 1);
 }
@@ -356,12 +435,12 @@ void Gallery::leave_() {
 std::string Gallery::number_() const {
   char text[16];
   if (this->ring_ == Ring::SPECTRUM) {
-    snprintf(text, sizeof(text), "%ld", std::lround((2200 + 4.3f * this->level_) / 100) * 100);
+    snprintf(text, sizeof(text), "%ld", std::lround((2200 + 4.3f * this->now_.level) / 100) * 100);
   } else if (this->ring_ == Ring::PROGRESS) {
-    const int seconds = std::lround(this->level_ * DURATION_S / 1000.0f);
+    const int seconds = std::lround(this->now_.level * DURATION_S / 1000.0f);
     snprintf(text, sizeof(text), "%d:%02d", seconds / 60, seconds % 60);
   } else {
-    snprintf(text, sizeof(text), "%d", this->level_ / 10);
+    snprintf(text, sizeof(text), "%d", this->now_.level / 10);
   }
   return text;
 }
@@ -371,9 +450,9 @@ void Gallery::refresh_() {
   this->changed_ = true;
   if (!this->overlay_.is_open())
     return;
-  const float level = this->level_ / 1000.0f;
-  const bool waiting = this->check_ && this->level_ != this->applied_;
-  const float before = waiting ? this->applied_ / 1000.0f : NAN;
+  const float level = this->now_.level / 1000.0f;
+  const bool waiting = this->check_ && this->now_ != this->applied_;
+  const float before = this->check_ && this->now_.level != this->applied_.level ? this->applied_.level / 1000.0f : NAN;
   const bool filled = this->middle_ == Middle::SWITCH && this->on_;
   const char *glyph = this->canvas_.glyph(this->icon_);
 
@@ -383,15 +462,16 @@ void Gallery::refresh_() {
     this->ring_level_->set(level, before);
   }
   if (this->ring_spectrum_ != nullptr) {
-    tone.temperature = level;
+    if (this->ring_ == Ring::SPECTRUM)
+      tone.temperature = level;
     this->ring_spectrum_->set(level, before);
   }
   if (this->ring_progress_ != nullptr)
     this->ring_progress_->set(level);
   if (this->ring_trigger_ != nullptr)
     this->ring_trigger_->set_waiting(this->trigger_at_ == 0 && !filled);
-  if (this->ring_page_ != nullptr)
-    this->ring_page_->set(PAGES, this->page_);
+  if (this->ring_ticks_ != nullptr && !this->has_fields_())
+    this->ring_ticks_->set(TICKS, this->now_.page, 6);
   if (this->ring_rotation_ != nullptr)
     this->ring_rotation_->set(360.0f * this->position_ / this->steps_per_turn_);
   if (this->ring_meters_ != nullptr)
@@ -406,6 +486,10 @@ void Gallery::refresh_() {
   }
   if (this->middle_reading_ != nullptr)
     this->refresh_reading_();
+  if (this->middle_color_ != nullptr)
+    this->middle_color_->set(this->text_, color_of_hue(level * 360));
+  if (this->middle_fields_ != nullptr)
+    this->refresh_fields_();
   if (this->middle_icon_ != nullptr) {
     this->middle_icon_->set({.icon = glyph,
                              .text = this->middle_ != Middle::SWITCH ? this->text_ : this->on_ ? "開啟" : "關閉",
@@ -438,9 +522,43 @@ void Gallery::refresh_reading_() {
     value.value = std::to_string((this->position_ % LIGHTS + LIGHTS) % LIGHTS + 1);
   } else if (this->ring_ == Ring::METERS) {
     value.left = "左 " + value.value;
-    value.right = "右 " + std::to_string(std::lround(this->level_ * RIGHT_METER / 10));
+    value.right = "右 " + std::to_string(std::lround(this->now_.level * RIGHT_METER / 10));
   }
   this->middle_reading_->set(value);
+}
+
+/// Where a field of Choice is among the parts of all rows. Between two numbers there is a sign.
+static int part_of_field(int field, int first, bool has_date) { return (field - first) * 2 - (has_date && field >= 3); }
+
+void Gallery::refresh_fields_() {
+  char text[5][8];
+  for (size_t i = 0; i < std::size(text); i++)
+    snprintf(text[i], sizeof(text[i]), "%02d", this->now_.fields[i]);
+  const std::vector<std::string> date{text[0], "/", text[1], "/", text[2]}, time{text[3], ":", text[4]};
+  std::vector<MiddleFields::Row> rows;
+  if (this->middle_ == Middle::DATE)
+    rows = {{172, 44, date}};
+  if (this->middle_ == Middle::TIME)
+    rows = {{172, 68, time}};
+  if (this->middle_ == Middle::DATETIME)
+    rows = {{128, 32, date}, {196, 48, time}};
+  const bool only_time = this->middle_ == Middle::TIME;
+  this->middle_fields_->set(this->text_, rows, part_of_field(this->field_, only_time ? 3 : 0, !only_time));
+  const Range range = this->field_range_();
+  if (this->ring_ticks_ != nullptr)
+    this->ring_ticks_->set(range.last - range.first + 1, this->now_.fields[this->field_] - range.first, range.major);
+}
+
+/// Of the selected number
+Gallery::Range Gallery::field_range_() const {
+  const int year = this->now_.fields[0], month = this->now_.fields[1];
+  static constexpr int DAYS[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  const Range ranges[] = {{2020, 2040, 5},
+                          {1, 12, 3},
+                          {1, DAYS[month - 1] + (month == 2 && year % 4 == 0), 5},
+                          {0, 23, 6},
+                          {0, 59, 5}};
+  return ranges[this->field_];
 }
 
 // ---------------- Input ----------------
@@ -450,8 +568,12 @@ void Gallery::turned(int steps) {
     return;
   this->gestures_.knob_turned();
   this->report_("turn", steps > 0 ? "right" : "left", std::abs(steps));
-  if (this->panel_ != Panel::NONE) {
+  if (this->is_panel_()) {
     this->turn_panel_(steps);
+    return;
+  }
+  if (this->view_ != View::OVERLAY) {
+    this->turn_cards_(steps);
     return;
   }
   if (!this->overlay_.is_open())
@@ -463,9 +585,18 @@ void Gallery::turned(int steps) {
     this->refresh_();
     this->report_("switch", this->on_ ? "on" : "off");
   }
+  if (this->has_fields_()) {
+    this->step_field_(steps);
+    return;
+  }
+  if (this->has_options_() || this->ring_ == Ring::PAGE || this->ring_ == Ring::TICKS) {
+    this->step_page_(steps);
+    return;
+  }
   switch (this->ring_) {
     case Ring::LEVEL:
     case Ring::SPECTRUM:
+    case Ring::HUES:
     case Ring::METERS:
       this->step_level_(steps);
       break;
@@ -485,28 +616,18 @@ void Gallery::turned(int steps) {
       (steps > 0 ? this->right_ : this->left_) += std::abs(steps);
       this->refresh_();
       break;
-    case Ring::PAGE: {
-      const int page = std::clamp(this->page_ + steps, 0, PAGES - 1);
-      if (page != this->page_ + steps)
-        this->report_("limit", steps > 0 ? "right" : "left");
-      this->page_ = page;
-      this->ring_page_->set(PAGES, page);
-      if (page == 0 || page == PAGES - 1)
-        this->ring_page_->flash_limit();
-      break;
-    }
     default:
       break;  // the knob does nothing here
   }
 }
 
 void Gallery::step_level_(int steps) {
-  const int wanted = this->level_ + steps * STEP;
-  this->level_ = std::clamp(wanted, 0, 1000);
+  const int wanted = this->now_.level + steps * STEP;
+  this->now_.level = std::clamp(wanted, 0, 1000);
   if (!this->check_)
-    this->applied_ = this->level_;
+    this->applied_ = this->now_;
   this->refresh_();
-  if (wanted == this->level_)
+  if (wanted == this->now_.level)
     return;
   this->report_("limit", steps > 0 ? "right" : "left");
   if (this->ring_level_ != nullptr)
@@ -515,13 +636,74 @@ void Gallery::step_level_(int steps) {
     this->ring_spectrum_->flash_limit();
 }
 
+void Gallery::step_page_(int steps) {
+  const int last = this->page_count_() - 1, wanted = this->now_.page + steps;
+  this->now_.page = std::clamp(wanted, 0, last);
+  if (!this->check_)
+    this->applied_ = this->now_;
+  if (this->middle_options_ != nullptr)
+    this->middle_options_->move_to(this->now_.page);
+  if (this->ring_page_ != nullptr)
+    this->ring_page_->move_to(this->now_.page);
+  this->refresh_();
+  if (wanted == this->now_.page)
+    return;
+  this->report_("limit", steps > 0 ? "right" : "left");
+  if (this->ring_page_ != nullptr)
+    this->ring_page_->flash_limit();
+  if (this->ring_ticks_ != nullptr)
+    this->ring_ticks_->flash_limit();
+}
+
+void Gallery::step_field_(int steps) {
+  const Range range = this->field_range_();
+  int &value = this->now_.fields[this->field_];
+  const int wanted = value + steps;
+  value = std::clamp(wanted, range.first, range.last);
+  const bool limit = wanted != value;
+  if (this->field_ < 2) {
+    // Another month can be shorter
+    const int field = std::exchange(this->field_, 2);
+    this->now_.fields[2] = std::min(this->now_.fields[2], this->field_range_().last);
+    this->field_ = field;
+  }
+  if (!this->check_)
+    this->applied_ = this->now_;
+  this->refresh_();
+  this->middle_fields_->turned(steps > 0);
+  if (!limit)
+    return;
+  this->report_("limit", steps > 0 ? "right" : "left");
+  if (this->ring_ticks_ != nullptr)
+    this->ring_ticks_->flash_limit();
+}
+
+void Gallery::select_field_(int x, int y) {
+  const int part = this->middle_fields_->field_at(x, y);
+  const bool only_time = this->middle_ == Middle::TIME;
+  for (int field = only_time ? 3 : 0; field < 5; field++) {
+    if (part_of_field(field, only_time ? 3 : 0, !only_time) == part)
+      this->field_ = field;
+  }
+  this->report_("tap", "field", this->field_);
+  this->refresh_();
+}
+
 void Gallery::on_tap(int x, int y) {
-  if (this->panel_ != Panel::NONE) {
+  if (this->is_panel_()) {
     const int index = PanelLayout::item_at(this->canvas_, this->items_, x, y);
     // In Knob UX, a tap anywhere is for the current control
     this->tap_item_(this->ux_ == Ux::KNOB && index != PanelLayout::BUTTON ? this->focus_ : index);
   } else if (this->overlay_.is_open()) {
-    this->tap_part_(this->overlay_.part_at(x, y));
+    const OverlayPart part = this->overlay_.part_at(x, y);
+    if (part == OverlayPart::MIDDLE && this->middle_fields_ != nullptr &&
+        this->middle_fields_->field_at(x, y) != MiddleFields::NOTHING) {
+      this->select_field_(x, y);
+      return;
+    }
+    this->tap_part_(part);
+  } else if (this->view_ != View::OVERLAY) {
+    this->tap_cards_(x, y);
   }
 }
 
@@ -529,17 +711,19 @@ void Gallery::tap_part_(OverlayPart part) {
   this->report_("tap", part == OverlayPart::MIDDLE ? "middle" : part == OverlayPart::BUTTON ? "button" : "outside");
   if (part == OverlayPart::BUTTON && this->button_ == Button::ICON) {
     this->on_ = !this->on_;
-    if (this->on_ && this->level_ == 0)
-      this->level_ = 1000;
+    if (this->on_ && this->now_.level == 0)
+      this->now_.level = 1000;
     this->second_at_ = millis();
     this->refresh_();
   } else if (part == OverlayPart::BUTTON) {
-    this->level_ = this->applied_;  // what was not applied is lost
+    this->now_ = this->applied_;  // what was not applied is lost
     this->leave_();
-  } else if (part == OverlayPart::MIDDLE && this->check_ && this->level_ != this->applied_) {
-    this->applied_ = this->level_;
+  } else if (part == OverlayPart::MIDDLE && this->check_ && this->now_ != this->applied_) {
+    this->applied_ = this->now_;
     this->refresh_();
-    this->report_("apply", "", this->level_ / 10);
+    // The level only when it is what was chosen
+    const bool other = this->has_fields_() || this->has_options_() || this->ring_ == Ring::PAGE || this->ring_ == Ring::TICKS;
+    this->report_("apply", "", other ? -1 : this->now_.level / 10);
   } else if (part == OverlayPart::MIDDLE && this->middle_ == Middle::SWITCH) {
     this->on_ = !this->on_;
     this->refresh_();
@@ -551,8 +735,77 @@ void Gallery::tap_part_(OverlayPart part) {
 
 void Gallery::on_hold(int x, int y) { this->report_("hold", ""); }
 void Gallery::on_hold_release() { this->report_("hold_release", ""); }
-void Gallery::on_swipe(Direction direction) { this->report_("swipe", KEY(SWIPES, direction)); }
+void Gallery::on_swipe(Direction direction) {
+  this->report_("swipe", KEY(SWIPES, direction));
+  if (this->view_ == View::SHADE) {
+    if (direction == Direction::UP)
+      this->close_shade_();
+  } else if (direction == Direction::LEFT || direction == Direction::RIGHT) {
+    if (this->view_ == View::HOME || this->view_ == View::WEATHER)
+      this->turn_cards_(direction == Direction::LEFT ? 1 : -1);
+  } else if (direction == Direction::DOWN && this->view_ == View::HOME) {
+    this->view_ = View::SHADE;
+    this->cards_.open_shade(this->cards_values_());
+  }
+}
 void Gallery::on_press_swipe(Direction direction) { this->report_("press_swipe", KEY(SWIPES, direction)); }
+
+// ---------------- Cards ----------------
+
+GalleryCards::Kind Gallery::cards_kind_() const {
+  switch (this->view_) {
+    case View::CARD:
+      return GalleryCards::Kind::NUMBER;
+    case View::CARD_TEXT:
+      return GalleryCards::Kind::TEXT;
+    case View::WEATHER:
+      return GalleryCards::Kind::WEATHER;
+    case View::HOME:
+    case View::SHADE:
+      return GalleryCards::Kind::HOME;
+    default:
+      return GalleryCards::Kind::NONE;
+  }
+}
+
+GalleryCards::Values Gallery::cards_values_() const {
+  return {this->hue_, this->text_, this->icon_, this->now_.level / 10, this->on_};
+}
+
+void Gallery::turn_cards_(int steps) {
+  if (this->reopen_at_ != 0)
+    return;
+  const bool shade = this->view_ == View::SHADE;
+  if (!(shade ? this->cards_.move_shade(steps) : this->cards_.move(steps)))
+    this->report_("limit", steps > 0 ? "right" : "left");
+}
+
+void Gallery::tap_cards_(int x, int y) {
+  if (this->reopen_at_ != 0)
+    return;
+  if (this->view_ == View::HOME) {
+    this->report_("tap", "item", this->cards_.current());
+  } else if (this->view_ != View::SHADE) {
+    const bool inside = ContainerCard::is_inside(this->canvas_, x, y);
+    this->report_("tap", inside ? "middle" : "outside");
+    if (!inside)
+      this->leave_();
+  } else if (const ShadePart part = this->cards_.shade_part_at(x, y); part == ShadePart::OUTSIDE) {
+    this->report_("tap", "outside");
+    this->close_shade_();
+  } else if (part == ShadePart::CURRENT) {
+    this->report_("tap", "item", this->cards_.shade_current());
+    this->cards_.tap_shade();
+  } else {
+    this->report_("tap", part == ShadePart::PREVIOUS ? "left" : "right");
+    this->turn_cards_(part == ShadePart::PREVIOUS ? -1 : 1);
+  }
+}
+
+void Gallery::close_shade_() {
+  this->cards_.close_shade();
+  this->view_ = View::HOME;
+}
 
 // ---------------- Panel ----------------
 
@@ -596,7 +849,7 @@ static std::vector<PanelItem> example_items(const Canvas &canvas, int panel) {
 
 PanelItem Gallery::shown_item_(size_t index) const {
   PanelItem item = this->items_[index];
-  item.focused = this->ux_ == Ux::KNOB && static_cast<int>(index) == this->focus_;
+  item.focused = this->is_panel_() && this->ux_ == Ux::KNOB && static_cast<int>(index) == this->focus_;
   if (item.hue == OWN_HUE)
     item.hue = this->hue_;
   return item;
@@ -607,10 +860,12 @@ void Gallery::open_panel_() {
   this->panel_button_ = nullptr;
   this->panel_pages_ = nullptr;
   lv_obj_clean(this->panel_layer_);
-  if (this->panel_ == Panel::NONE)
+  // A card lies over a panel, so that one is there too
+  const View panel = this->is_panel_() ? this->view_ : View::FEW;
+  if (this->view_ == View::OVERLAY || this->view_ >= View::HOME)
     return;
   if (this->items_.empty())
-    this->items_ = example_items(this->canvas_, static_cast<int>(this->panel_));
+    this->items_ = example_items(this->canvas_, static_cast<int>(panel));
   std::vector<PanelItem> items;
   for (size_t i = 0; i < this->items_.size(); i++)
     items.push_back(this->shown_item_(i));
@@ -620,7 +875,7 @@ void Gallery::open_panel_() {
       {.icon = this->canvas_.glyph("home-variant"), .icon_size = 32, .icon_y = 135, .dark = true});
   this->panel_pages_ =
       std::make_unique<RingPage>(this->canvas_, this->panel_layer_, RingPage::Size::BUTTON, RingPage::Side::BOTTOM);
-  this->panel_pages_->set(static_cast<int>(std::size(PANELS)) - 1, static_cast<int>(this->panel_) - 1);
+  this->panel_pages_->set(PANELS, static_cast<int>(panel) - 1);
   this->changed_ = true;
 }
 
@@ -652,7 +907,7 @@ void Gallery::tap_item_(int index) {
   if (index == PanelLayout::BUTTON) {
     this->report_("tap", "button");
     // The next example, so that the ticks on the button move
-    this->panel_ = static_cast<Panel>(static_cast<size_t>(this->panel_) % (std::size(PANELS) - 1) + 1);
+    this->view_ = static_cast<View>(static_cast<int>(this->view_) % PANELS + 1);
     this->items_.clear();
     this->focus_ = 0;
     this->open_panel_();

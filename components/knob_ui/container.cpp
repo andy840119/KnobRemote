@@ -33,12 +33,12 @@ void ContainerOverlay::set_tone(const Tone &tone) {
   if (this->fill_ == nullptr)
     return;
   const Palette palette(tone.hue);
-  const MiddleColor option = this->canvas_.theme.middle;
-  const bool by_value = option == MiddleColor::BY_VALUE;
+  const MiddleFill option = this->canvas_.theme.middle;
+  const bool by_value = option == MiddleFill::BY_VALUE;
   lv_color_t color = std::isnan(tone.temperature) ? palette.active : style::warm_cool(tone.temperature);
   if (tone.filled) {
     color = palette.active;
-  } else if (option == MiddleColor::BLACK) {
+  } else if (option == MiddleFill::BLACK) {
     color = style::bg();
   } else {
     float share = by_value ? style::MIDDLE_LOW : style::MIDDLE_FIXED;

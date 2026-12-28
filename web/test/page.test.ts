@@ -22,7 +22,7 @@ const newState = (): State => ({
 });
 
 const newLibrary = (): Library => ({
-  active: false, brightness: 100, ring: "level", middle: "value", button: "text", panel: "none", ux: "normal", check: false, hue: 45, level: 60, on: false,
+  active: false, brightness: 100, ring: "level", middle: "value", button: "text", view: "overlay", ux: "normal", check: false, hue: 45, level: 60, on: false,
   text: "亮度", icon: "lightbulb",
   screen: { width: 4, height: 2, swapped: true, picture: 1 }, events: [[1, 1000, "turn", "right", 2], [2, 2000, "tap", "item", 1]],
 });
@@ -188,7 +188,7 @@ async function openLibrary() {
 test("UI library: every example, and what it uses", async () => {
   await openLibrary();
   await has("#library-parts", "container-overlay、ring-level、middle-value、ring-bottom-button");
-  await has("#library-log", "轉動  往右 2 格\n點選  第 2 個控制項");
+  await has("#library-log", "轉動  往右 2 格\n點選  第 2 個");
   const choose = page.getByLabel("範例");
   const tryAll = async () => {
     const keys = await choose.locator("option:not([disabled])").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
@@ -201,23 +201,34 @@ test("UI library: every example, and what it uses", async () => {
     }
     return keys.length;
   };
-  assert.equal(await tryAll(), 13);
+  assert.equal(await tryAll(), 19);
   await page.getByLabel("外圈").selectOption("alert");
   await page.waitForFunction(() => (document.getElementById("library-example") as HTMLSelectElement).value === "custom");
   await page.click("#library-list [data-key=panel]");
-  await sent('{"panel":"few"}');
+  await sent('{"view":"few"}');
   await has("#library-list [aria-pressed=true]", "Panel");
-  assert.equal(await tryAll(), 4);
+  assert.equal(await tryAll(), 7)
+  await choose.selectOption("few");
+  await has("#library-parts", "panel-layout");
   await page.click("#library-ux [data-key=knob]");
   await sent('{"ux":"knob"}');
   await has("#library-try", "轉動移動白框");
   await has("#library-parts", "panel-layout");
   assert.equal(await page.locator("#library-ring").isVisible(), false, "a panel has no ring to choose");
   await page.click("#library-list [data-key=overlay]");
-  await sent('{"panel":"none"}');
+  await sent('{"view":"overlay"}');
   await has("#library-list [aria-pressed=true]", "全螢幕 UI");
   await page.click("#library-list [data-key=panel]");
   await has("#library-list [aria-pressed=true]", "Panel");
+  await page.click("#library-list [data-key=home]");
+  await sent('{"view":"home"}');
+  await has("#library-parts", "container-info-card");
+  assert.equal(await tryAll(), 2);
+  assert.equal(await page.locator("#library-ux").isVisible(), false, "only a panel has two ways to operate it");
+  await page.getByLabel("正在充電").check();
+  await sent('{"on":true}');
+  await page.getByRole("button", { name: "上滑" }).click();
+  await sent('{"do":"swipe_up"}');
   assert.deepEqual(errors, []);
 });
 
@@ -227,7 +238,7 @@ test("UI library: values and operations", async () => {
   await sent('{"brightness":40}');
   await page.getByLabel("外圈").selectOption("spectrum");
   await sent('{"ring":"spectrum"}');
-  await page.getByLabel("色相").fill("200");
+  await page.getByLabel("色相", { exact: true }).fill("200");
   await sent('{"hue":200}');
   await page.getByLabel("沒有顏色").check();
   await sent('{"hue":-1}');

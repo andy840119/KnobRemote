@@ -76,6 +76,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_number_xl_font(font::Font *font, int size, font::Font *second = nullptr) {
     this->canvas_.number_xl.set(font, size, second);
   }
+  void add_number_font(font::Font *font, int size) { this->canvas_.numbers.emplace_back().set(font, size); }
   void add_icon_font(font::Font *font, int size) {
     auto &icons = this->canvas_.icon_fonts.emplace_back();
     icons.set(font, size);

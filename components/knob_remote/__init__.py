@@ -36,6 +36,7 @@ CONF_LIGHT_RING = "light_ring"
 CONF_LIGHT_RING_TOP = "light_ring_top"
 CONF_LVGL_ID = "lvgl_id"
 CONF_MOTOR = "motor"
+CONF_NUMBERS = "numbers"
 CONF_NUMBER_L = "number_l"
 CONF_NUMBER_XL = "number_xl"
 CONF_ON_VIBRATE = "on_vibrate"
@@ -92,6 +93,8 @@ CONFIG_SCHEMA = cv.All(
             cv.Required(CONF_FONTS): cv.Schema(
                 {
                     **{cv.Required(name): FONT_OR_FONTS for name in TEXT_FONTS},
+                    # Digits in the sizes between number_l and the text, for dates and times
+                    cv.Required(CONF_NUMBERS): cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1)),
                     cv.Required(CONF_ICONS): cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1)),
                 }
             ),
@@ -191,6 +194,8 @@ async def to_code(config):
         first, *second = [await cg.get_variable(font_id) for font_id in fonts[name]]
         cg.add(getattr(var, f"set_{name}_font")(first, _font_size(fonts[name][0]), *second))
 
+    for font_id in fonts[CONF_NUMBERS]:
+        cg.add(var.add_number_font(await cg.get_variable(font_id), _font_size(font_id)))
     for font_id in fonts[CONF_ICONS]:
         cg.add(var.add_icon_font(await cg.get_variable(font_id), _font_size(font_id)))
     icons = json.loads((HERE / "icons.json").read_text())

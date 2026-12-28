@@ -248,8 +248,14 @@ async def run(program, shots):
         "meters": {"ring": "meters", "middle": "reading", "button": "none", "level": 60},
         "lights": {"ring": "lights", "middle": "reading", "button": "none"},
         "page": {"ring": "page", "middle": "none", "button": "text"},
+        "color": {"ring": "hues", "middle": "color", "button": "text", "level": 60, "text": "燈光顏色"},
+        "options": {"ring": "page", "middle": "options", "button": "text"},
+        "options-many": {"ring": "page", "middle": "options_many", "button": "text"},
+        "date": {"ring": "ticks", "middle": "date", "button": "text", "hue": 145, "text": "日期"},
+        "time": {"ring": "ticks", "middle": "time", "button": "text", "text": "時間"},
+        "datetime": {"ring": "ticks", "middle": "datetime", "button": "text", "text": "日期時間"},
     }.items():
-        now = await library(check=False, panel="none", **values)
+        now = await library(check=False, view="overlay", **values)
         check(f"library: {name}", {key: now[key] for key in values}, values)
         await web("/api/library", {"do": "turn_right"})
         if name == "countdown":
@@ -264,16 +270,16 @@ async def run(program, shots):
         await shot(f"library-{name}")
     for style in ("thin", "none", "thick"):
         theme = {"overlay_lines": style, "panel_lines": style, "middle": {"thin": "fixed", "none": "black", "thick": "by_value"}[style]}
-        for panel in ("none", "few", "many", "colors", "center"):
-            now = await library(theme=theme, panel=panel, ring="level", middle="value", button="text")
-            check(f"style {style}, panel {panel}", (now["theme"], now["panel"]), (theme, panel))
-            await shot(f"library-{style}-{panel}")
+        for view in ("overlay", "few", "many", "colors", "center"):
+            now = await library(theme=theme, view=view, ring="level", middle="value", button="text")
+            check(f"style {style}, {view}", (now["theme"], now["view"]), (theme, view))
+            await shot(f"library-{style}-{view}")
     last = now["events"][-1][0]
     await tap(180, 180)
     await tap(180, 326)
     now = await library()
     check("a panel tells which control was tapped", kinds_after(now, last), [("tap", "item", 0), ("tap", "button", 0)])
-    check("the button of a panel shows the next one", now["panel"], "few")
+    check("the button of a panel shows the next one", now["view"], "few")
     last = (await library(ux="knob"))["events"][-1][0]
     await turn(2)
     await shot("library-panel-knob-ux")
@@ -286,6 +292,68 @@ async def run(program, shots):
     now = await library(ring="nothing", icon="nothing", hue=999, level=-5)
     check("unknown values change nothing", (now["ring"], now["icon"], now["hue"], now["level"]), ("level", "wifi-sync", 360, 0))
     await library(theme={"overlay_lines": "thin", "panel_lines": "thin", "middle": "black"})
+
+    # Choices that a tap applies
+    last = (await library(view="overlay", ring="ticks", middle="date", button="text", check=True, hue=145, text="日期"))["events"][-1][0]
+    await tap(262, 172)  # the day
+    await turn(1)
+    await turn(-1)
+    await settle()
+    await shot("library-date-day")
+    await tap(180, 240)
+    check("a tap on a number selects it, one below applies", kinds_after(await library(), last), [
+        ("tap", "field", 2), ("turn", "right", 1), ("limit", "right", 0), ("turn", "left", 1), ("tap", "middle", 0), ("apply", "", -1)])
+    last = (await library(ring="page", middle="options", check=True))["events"][-1][0]
+    await turn(-1)
+    await turn(-1)
+    await settle()
+    await shot("library-options-first")
+    check("the options have an end", kinds_after(await library(check=False), last)[-1], ("limit", "left", 0))
+
+    # Cards, Home and the shade
+    for view in ("card", "card_text", "weather", "home", "shade"):
+        now = await library(view=view, text="洗衣機", icon="water-percent", hue=200, level=45, on=False)
+        check(f"library: {view}", now["view"], view)
+        await settle(0.4)
+        await shot(f"library-{view}")
+    await library(on=True, level=15)
+    await shot("library-shade-charging")
+    last = now["events"][-1][0]
+    await turn(1)
+    await settle(0.4)
+    await tap(180, 180)
+    await settle()
+    await shot("library-shade-sound")
+    await tap(300, 180)
+    await web("/api/library", {"do": "swipe_up"})
+    now = await library()
+    check("the shade reacts, and closes", (now["view"], kinds_after(now, last)), ("home", [
+        ("turn", "right", 1), ("tap", "item", 1), ("tap", "right", 0), ("swipe", "up", 0)]))
+    last = now["events"][-1][0]
+    await turn(1)
+    await settle(0.05)
+    await shot("library-home-moving")
+    await web("/api/library", {"do": "swipe_left"})
+    await turn(1)
+    await turn(1)
+    await settle(0.4)
+    await shot("library-home-last")
+    await tap(180, 180)
+    now = await library()
+    check("Home goes from card to card up to its end", kinds_after(now, last)[-2:], [("limit", "right", 0), ("tap", "item", 3)])
+    await web("/api/library", {"do": "swipe_down"})
+    now = await library()
+    check("Home opens the shade", now["view"], "shade")
+    await tap(180, 340)
+    check("a tap below closes the shade", (await library())["view"], "home")
+    last = (await library(view="weather"))["events"][-1][0]
+    await turn(1)
+    await settle(0.4)
+    await shot("library-weather-next")
+    await tap(180, 180)
+    await tap(180, 20)
+    check("only a tap outside closes a card", kinds_after(await library(), last)[1:], [("tap", "middle", 0), ("tap", "outside", 0)])
+    await settle(1.2)
     now = await library(active=False)
     check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 100))
     await turn(-1)
