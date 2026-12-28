@@ -1,0 +1,197 @@
+#pragma once
+
+#include <lvgl.h>
+
+#include <cmath>
+#include <cstdint>
+
+// The look of every part: sizes, colours and what can be changed while the device runs. The numbers come from
+// design/device/constants/README.md. Sizes are px on the 360 x 360 design canvas, see spec/device/canvas.md. Angles
+// start at the top, clockwise.
+
+namespace esphome::knob_ui {
+
+/// A hue is 0-360, or this one: white and grey
+static constexpr int HUE_NONE = -1;
+
+// ---------------- What can be changed ----------------
+
+/// What is between two parts of the ring, and between the ring and the middle
+enum class Lines : uint8_t { THICK, THIN, NONE };
+
+/// The middle of a full-screen UI. BY_VALUE gets lighter with the brightness of a light.
+enum class MiddleColor : uint8_t { BY_VALUE, FIXED, BLACK };
+
+/// Used by everything that is made from then on. Plain data, so that it can be saved as it is.
+struct Theme {
+  Lines overlay_lines{Lines::THICK};
+  Lines panel_lines{Lines::THICK};
+  MiddleColor middle{MiddleColor::BY_VALUE};
+
+  bool operator==(const Theme &) const = default;
+  bool is_valid() const {
+    return this->overlay_lines <= Lines::NONE && this->panel_lines <= Lines::NONE && this->middle <= MiddleColor::BLACK;
+  }
+};
+
+/// Sizes of the ring and what it leaves free, in design px and degrees
+struct Look {
+  Lines lines;
+  // Panel, and the button at the bottom of every UI
+  int ring_r, ring_w, center_r;
+  // Full-screen UI. The ring takes what the button at the bottom leaves free.
+  int arc_r, arc_w, arc_start, arc_sweep, middle_r;
+  int pointer_w;
+  int pointer_gap_w, pointer_gap_deg;  ///< the line around the pointer: px inwards, and degrees on each side
+};
+
+static constexpr Look LOOKS[] = {
+    // As in design/device/
+    {Lines::THICK, 178, 64, 106, 178, 32, 211, 298, 140, 46, 4, 2},
+    // The ring reaches the edge of the screen and the button at the bottom
+    {Lines::THIN, 180, 66, 112, 180, 34, 210, 300, 144, 46, 2, 1},
+    {Lines::NONE, 180, 66, 115, 180, 34, 210, 300, 147, 48, 0, 0},
+};
+inline const Look &look_of(Lines lines) { return LOOKS[static_cast<int>(lines)]; }
+
+namespace style {
+
+static constexpr int CANVAS = 360;
+static constexpr int C = CANVAS / 2;
+
+// ---------------- Ring ----------------
+
+static constexpr int ARC_R = 178;
+static constexpr int ARC_W = 32;
+static constexpr int POINTER_W = 46;
+static constexpr int POINTER_DEG = 8;
+static constexpr int SEAM_W = 2;      ///< of Lines::THIN
+static constexpr int BEFORE_DEG = 2;  ///< the gap at the value from before the change
+static constexpr int SPECTRUM_PARTS = 60;
+static constexpr int TRIGGER_W = 16;  ///< thin ring of ring-trigger
+
+// ring-waiting
+static constexpr int WAITING_BARS = 36;
+static constexpr int WAITING_TAIL = 8;  ///< bars behind the first one that get shorter
+static constexpr int WAITING_W = 12;
+static constexpr int WAITING_LOW = 14, WAITING_HIGH = 30;
+static constexpr int WAITING_BRIGHT = 22;  ///< bars longer than this are bright
+static constexpr uint32_t WAITING_TURN_MS = 2400;
+
+// ring-page
+static constexpr int PAGES_SHOWN = 10;
+static constexpr int PAGES_AHEAD = 2;  ///< the row moves when only this many ticks are left after the current one
+
+/// ring-bottom-button is centred here
+static constexpr int BUTTON_ANGLE = 180;
+static constexpr int BUTTON_DEG = 60;
+
+// ---------------- Panel ----------------
+
+static constexpr int GAP_DEG = 2;  ///< between two parts of the ring with Lines::THICK
+static constexpr int FOCUS_W = 5;  ///< outline of the current control in Knob UX
+
+// ---------------- Middle ----------------
+
+static constexpr int STATUS_R = 106;
+static constexpr int CHECK_X = 266;
+static constexpr int CHECK_Y = 246;
+static constexpr int SIDE_X = 106;  ///< − and +, from the centre
+
+// Share of the vivid colour in the middle of a full-screen UI
+static constexpr float MIDDLE_LOW = 0.08f;
+static constexpr float MIDDLE_HIGH = 0.40f;
+static constexpr float MIDDLE_FIXED = 0.15f;
+
+// ---------------- Times in ms ----------------
+
+static constexpr uint32_t ENTER_MS = 150;
+static constexpr uint32_t LEAVE_MS = 100;
+static constexpr int ENTER_FROM = 50;           ///< px: how far outside of the screen the ring starts
+static constexpr uint32_t FLASH_MS = 600;       ///< Button and Switch
+static constexpr uint32_t SIDE_FLASH_MS = 150;  ///< − and +
+static constexpr uint32_t LIMIT_FLASH_MS = 150;  ///< turned past the end
+static constexpr uint32_t ALERT_FLASH_MS = 500;  ///< on, and the same time off
+
+// ---------------- Colours, dark theme ----------------
+
+inline lv_color_t bg() { return lv_color_hex(0x000000); }
+inline lv_color_t surface() { return lv_color_hex(0x24282D); }
+inline lv_color_t raised() { return lv_color_hex(0x3A4047); }
+inline lv_color_t text() { return lv_color_hex(0xFFFFFF); }
+inline lv_color_t muted() { return lv_color_hex(0xB4BAC2); }
+inline lv_color_t on_active() { return lv_color_hex(0x000000); }
+
+static constexpr int HUE_DANGER = 0;
+static constexpr int HUE_SYSTEM = 210;
+static constexpr int HUE_LIGHT = 45;
+
+/// The background with a share of a colour in it
+inline lv_color_t tint(lv_color_t color, float share) { return lv_color_mix(color, bg(), std::lround(share * 255)); }
+
+/// Colour of light, from warm (0) to cool (1)
+inline lv_color_t warm_cool(float level) {
+  static constexpr uint8_t STOPS[3][3] = {{255, 160, 64}, {255, 240, 225}, {120, 180, 255}};
+  const float t = std::fmin(level * 2, 1.999f);
+  const uint8_t *a = STOPS[static_cast<int>(t)], *b = STOPS[static_cast<int>(t) + 1];
+  const float f = t - static_cast<int>(t);
+  auto mix = [&](int i) { return static_cast<uint8_t>(std::lround(a[i] + (b[i] - a[i]) * f)); };
+  return lv_color_make(mix(0), mix(1), mix(2));
+}
+
+}  // namespace style
+
+/// The shades of one hue. Parts only get the hue.
+struct Palette {
+  lv_color_t active, inactive, track;
+  lv_color_t level;  ///< the filled part of a slider in a panel
+
+  explicit Palette(int hue = HUE_NONE) {
+    if (hue < 0) {
+      this->active = style::text();
+      this->inactive = style::surface();
+      this->track = style::raised();
+      this->level = lv_color_hex(0x5A626C);
+      return;
+    }
+    this->inactive = hsl(hue, 0.55f, 0.15f);
+    this->track = hsl(hue, 0.45f, 0.27f);
+    // Lighter until the contrast with black is at least 7:1, so that blue and purple can be read
+    for (float l = 0.55f; l < 1.0f; l += 0.005f) {
+      this->active = hsl(hue, 0.95f, l);
+      if ((luminance(this->active) + 0.05f) / 0.05f >= 7.0f)
+        break;
+    }
+    // Darker until the contrast with white text is at least 5:1
+    for (float l = 0.4f; l > 0; l -= 1 / 300.0f) {
+      this->level = hsl(hue, 0.8f, l);
+      if (1.05f / (luminance(this->level) + 0.05f) >= 5.0f)
+        break;
+    }
+  }
+
+  /// Without lines, neighbours on a panel take turns with these two backgrounds instead of `inactive`
+  static lv_color_t shade(int hue, bool light) {
+    if (hue < 0)
+      return lv_color_hex(light ? 0x30363C : 0x1C2024);
+    return hsl(hue, 0.55f, light ? 0.20f : 0.12f);
+  }
+
+  static lv_color_t hsl(int hue, float s, float l) {
+    const float a = s * std::fmin(l, 1 - l);
+    auto channel = [&](int n) {
+      const float k = std::fmod(n + hue / 30.0f, 12.0f);
+      return static_cast<uint8_t>(std::lround(255 * (l - a * std::fmax(-1, std::fmin(std::fmin(k - 3, 9 - k), 1)))));
+    };
+    return lv_color_make(channel(0), channel(8), channel(4));
+  }
+  static float luminance(lv_color_t color) {
+    auto linear = [](uint8_t value) {
+      const float c = value / 255.0f;
+      return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
+    };
+    return 0.2126f * linear(color.red) + 0.7152f * linear(color.green) + 0.0722f * linear(color.blue);
+  }
+};
+
+}  // namespace esphome::knob_ui

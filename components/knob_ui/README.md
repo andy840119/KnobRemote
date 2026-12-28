@@ -1,0 +1,69 @@
+# KnobUI
+
+The UI library of KnobRemote: the parts that the screens on the device are made of. It draws with LVGL and knows
+nothing about Home Assistant, settings or gestures. Other components use it from C++; there is nothing to set in YAML.
+
+The design of every part is in [`design/device/ui-library/`](../../design/device/ui-library/README.md), under the same name.
+
+## Try it
+
+Open the web page of the device or of the [simulator](../../dev/README.md) and choose **UI library**. The device shows
+the parts and reacts to the knob and the touches, and the page changes their values and the style. The code behind it
+is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp).
+
+## Parts
+
+| Design | Class | File |
+| --- | --- | --- |
+| `container-overlay` | `ContainerOverlay` | `container.h` |
+| `ring-level` | `RingLevel` | `ring.h` |
+| `ring-progress` | `RingProgress` | `ring.h` |
+| `ring-spectrum` | `RingSpectrum`, only warm to cool light | `ring.h` |
+| `ring-spin-direction` | `RingSpinDirection` | `ring.h` |
+| `ring-trigger` | `RingTrigger` | `ring.h` |
+| `ring-alert` | `RingAlert` | `ring.h` |
+| `ring-waiting` | `RingWaiting` | `ring.h` |
+| `ring-page` | `RingPage` | `ring.h` |
+| `ring-bottom-button` | `RingBottomButton` | `ring_bottom.h` |
+| `middle-value` | `MiddleValue` | `middle.h` |
+| `middle-icon` | `MiddleIcon` | `middle.h` |
+| `middle-status` | `MiddleStatus` | `middle.h` |
+| `middle-check` | `MiddleCheck` | `middle.h` |
+| `panel-layout` | `PanelLayout` | `panel.h` |
+| `panel-segment` | `PanelSegment` | `panel.h` |
+| `panel-center` | `PanelCenter` | `panel.h` |
+
+Not made yet: the cards, the shade, the carousel, `ring-ticks`, `middle-options`, `middle-color`, `middle-fields`,
+`middle-reading` and `indicator-battery`.
+
+## Use
+
+`Canvas` has the size of the screen, the fonts, the icons and the building blocks. There is one for the whole device.
+
+```cpp
+overlay.open();                               // an empty full-screen UI
+auto *ring = overlay.add<RingLevel>(45);      // 45 is the hue
+auto *middle = overlay.add<MiddleValue>();
+overlay.add<RingBottomButton>()->set({.text = "OK"});
+overlay.set_tone({.hue = 45, .brightness = 0.8f});
+ring->set(0.8f);
+middle->set({.title = "亮度", .value = "80", .unit = "%"});
+overlay.enter();                              // the ring comes in from the edge
+
+ring->set(0.85f);                             // later: only new values
+ring->flash_limit();
+if (overlay.part_at(x, y) == OverlayPart::BUTTON)
+  overlay.close();                            // do not use the parts any more
+```
+
+- Parts get values, never a control or an entity.
+- The container keeps its parts until `open()` or `close()`. Parts of a panel belong to the `PanelLayout`.
+- A part runs its own animations. The caller only says what happened, for example `flash_limit()`.
+- A full-screen UI has one ring, one middle and one button. Leave out what it does not need.
+
+## Theme
+
+`Canvas::theme` has what can be changed while the device runs: the lines and the colour in the middle. Everything that
+is made afterwards uses it, so open the screen again after a change. Sizes, times and colours that are fixed are in
+[`theme.h`](theme.h). To make another one changeable, move it into `Theme` and add it to the web page
+(`web/src/ui-library/`) and to `Gallery::on_command()`.
