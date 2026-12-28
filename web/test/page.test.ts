@@ -219,6 +219,34 @@ test("UI library: values, operations and style", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("UI library: exports the style, and imports only a valid file", async () => {
+  await openLibrary();
+  library.theme.middle = "black";
+  await page.locator("#theme-middle [data-key=black][aria-pressed=true]").waitFor();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#theme-export")]);
+  const content = readFileSync(await download.path(), "utf8");
+  assert.deepEqual(JSON.parse(content), { format: "knobremote-theme", version: 1, theme: { overlay_lines: "thick", panel_lines: "thick", middle: "black" } });
+
+  const choose = (text: string) => page.setInputFiles("#theme-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  const before = commands.length;
+  for (const [text, reason] of [
+    ["oops", "這不是 JSON"], ["null", "這不是樣式設定"], ['{"pages":[]}', "這不是樣式設定"],
+    [content.replace('"version": 1', '"version": 2'), "版本不支援"], [content.replace("black", "pink"), "不認得 middle"],
+  ]) {
+    await choose(text);
+    await has("#theme-message.bad", reason);
+  }
+  assert.equal(commands.length, before, "a file that cannot be used changes nothing");
+  await choose(content.replace('"overlay_lines": "thick"', '"overlay_lines": "none"'));
+  await sent('{"theme":{"overlay_lines":"none","panel_lines":"thick","middle":"black"}}');
+  await has("#theme-message:not(.bad)", "已匯入");
+  await page.click("#theme-undo");
+  await sent('{"theme":{"overlay_lines":"thick","panel_lines":"thick","middle":"black"}}');
+  await has("#theme-message", "已復原");
+  assert.equal(await page.locator("#theme-undo").isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
 test("UI library: shows the picture of the device", async () => {
   await openLibrary();
   await page.waitForFunction(() => {

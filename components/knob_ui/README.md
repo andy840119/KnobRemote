@@ -66,4 +66,4 @@ if (overlay.part_at(x, y) == OverlayPart::BUTTON)
 `Canvas::theme` has what can be changed while the device runs: the lines and the colour in the middle. Everything that
 is made afterwards uses it, so open the screen again after a change. Sizes, times and colours that are fixed are in
 [`theme.h`](theme.h). To make another one changeable, move it into `Theme` and add it to the web page
-(`web/src/ui-library/`) and to `Gallery::on_command()`.
+(`web/src/ui-library/`, also in `theme-file.ts` for the exported file) and to `Gallery::on_command()`.

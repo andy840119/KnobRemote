@@ -10,9 +10,9 @@ export const MIDDLES: Record<Middle, string> = {
 };
 export const BUTTONS: Record<Button, string> = { none: "沒有", text: "ring-bottom-button", icon: "ring-bottom-button（播放、暫停）" };
 
-export const OVERLAY_LINES: Record<Lines, string> = { none: "沒有線", thin: "細線（2 px）", thick: "目前（6 px）" };
-export const PANEL_LINES: Record<Lines, string> = { none: "沒有線，深淺交錯", thin: "細線（2 px）", thick: "目前（6 到 8 px）" };
-export const MIDDLE_COLORS: Record<MiddleColor, string> = { black: "黑色", fixed: "淡底色（15%）", by_value: "目前（8% 到 40%，隨亮度變）" };
+export const OVERLAY_LINES: Record<Lines, string> = { none: "沒有線", thin: "細線（2 px）", thick: "粗線（6 px）" };
+export const PANEL_LINES: Record<Lines, string> = { none: "沒有線，深淺交錯", thin: "細線（2 px）", thick: "粗線（6 到 8 px）" };
+export const MIDDLE_COLORS: Record<MiddleColor, string> = { black: "黑色", fixed: "淡底色（15%）", by_value: "隨亮度變（8% 到 40%）" };
 
 export interface Example {
   name: string;
