@@ -10,10 +10,10 @@
 #include <vector>
 
 #include "backlight.h"
+#include "debug.h"
 #include "frame.h"
 #include "gallery_cards.h"
 #include "gesture.h"
-#include "monitor.h"
 
 #include "esphome/components/knob_ui/container.h"
 #include "esphome/components/knob_ui/glide.h"
@@ -30,8 +30,8 @@ namespace esphome::knob_remote {
 /// and the touches like a real screen. No device at home is involved. It is also an example of how to use the library.
 class Gallery final : public GestureListener {
  public:
-  Gallery(knob_ui::Canvas &canvas, Backlight &backlight, Monitor &monitor)
-      : canvas_(canvas), backlight_(backlight), monitor_(monitor), overlay_(canvas), cards_(canvas) {}
+  Gallery(knob_ui::Canvas &canvas, Backlight &backlight, Debug &debug)
+      : canvas_(canvas), backlight_(backlight), debug_(debug), overlay_(canvas), cards_(canvas) {}
 
   void setup(lv_obj_t *screen);
   /// Called before the preview opens, to end what it covers
@@ -44,7 +44,9 @@ class Gallery final : public GestureListener {
   /// JSON with any of the values in to_json(). "active" opens and closes the preview. "do" operates it like a hand on
   /// the device: turn_left, turn_right, tap_middle, tap_button, swipe_left, swipe_right, swipe_up, swipe_down, and
   /// enter and leave for the animations.
-  void on_command(const std::string &json, const Frame &frame);
+  void on_command(const std::string &json);
+  /// Adds what is on the screen to the recording
+  void record_shown();
 
   void turned(int steps);
   void touched(int x, int y, uint32_t now);
@@ -134,13 +136,12 @@ class Gallery final : public GestureListener {
   void tap_part_(knob_ui::OverlayPart part);
   void tap_item_(int index);
   void open_panel_();
-  void record_shown_();
   void operate_(const std::string &operation);
   void report_(const char *kind, const char *detail, int value = 0);
 
   knob_ui::Canvas &canvas_;
   Backlight &backlight_;
-  Monitor &monitor_;
+  Debug &debug_;
   knob_ui::ContainerOverlay overlay_;
   GalleryCards cards_;
   GestureRecognizer gestures_{this};
@@ -201,8 +202,6 @@ class Gallery final : public GestureListener {
   bool drag_opens_{false};  ///< the shade
   float drag_moved_{0};     ///< by the finger, in design px
   knob_ui::Glide drag_glide_{[this](float moved) { this->show_drag_(moved); }};  ///< by the screen
-  uint32_t touches_{0}, touched_at_{0}, touched_since_{0};  ///< reports of the touchscreen while the finger is there
-  int touch_rate_{0};  ///< of them in a second, for the last finger. 0: not known
 
   struct Event {
     uint32_t id, at;

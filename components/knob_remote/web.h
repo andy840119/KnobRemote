@@ -22,8 +22,10 @@ namespace esphome::knob_remote {
 ///                               Tests::on_display_command_() and on_motor_command_()
 ///   GET  /api/library           what the preview of the UI library shows: see Gallery::to_json()
 ///   POST /api/library           what to change in it, or an operation: see Gallery::on_command()
-///   GET  /api/library/screen    the picture on the screen, in RGB565
-///   GET  /api/library/recording the newest recording: see Recorder
+///   GET  /api/debug             the tools of the debug menu: see Debug::to_json()
+///   POST /api/debug             what to change there: see Debug::on_command()
+///   GET  /api/debug/recording   the newest recording: see Recorder
+///   GET  /api/screen            the picture on the screen, in RGB565
 ///
 /// On the ESP32 it uses ESPHome's web server, which also handles the optional password. The host platform
 /// (used by the simulator) has no web server in ESPHome, so there it is a minimal one on localhost.
@@ -34,7 +36,7 @@ class Web
 {
  public:
   using Callback = std::function<void(const std::string &command)>;
-  enum Api : uint8_t { TEST, LIBRARY, APIS };
+  enum Api : uint8_t { TEST, LIBRARY, DEBUG, APIS };
 
   static constexpr size_t MAX_BODY = 1024;
 
@@ -42,12 +44,12 @@ class Web
     this->page_ = data;
     this->page_size_ = size;
   }
-  /// The picture for GET /api/library/screen. It stays where it is and can change while it is sent.
+  /// The picture for GET /api/screen. It stays where it is and can change while it is sent.
   void set_screen(const uint8_t *data, size_t size) {
     this->screen_ = data;
     this->screen_size_ = size;
   }
-  /// For GET /api/library/recording. It stays where it is. nullptr: there is none.
+  /// For GET /api/debug/recording. It stays where it is. nullptr: there is none.
   void set_recording(const uint8_t *data, size_t size);
   void set_on_command(Api api, Callback callback) { this->parts_[api].on_command = std::move(callback); }
   /// Called for every GET of this API, on the ESP32 from another task
@@ -71,9 +73,9 @@ class Web
     std::function<void()> on_read;
     std::string answer;
   };
-  static constexpr const char *PATHS[APIS] = {"/api/test", "/api/library"};  // as Api
-  static constexpr const char *SCREEN_PATH = "/api/library/screen";
-  static constexpr const char *RECORDING_PATH = "/api/library/recording";
+  static constexpr const char *PATHS[APIS] = {"/api/test", "/api/library", "/api/debug"};  // as Api
+  static constexpr const char *SCREEN_PATH = "/api/screen";
+  static constexpr const char *RECORDING_PATH = "/api/debug/recording";
 
   struct File {
     const uint8_t *data{nullptr};

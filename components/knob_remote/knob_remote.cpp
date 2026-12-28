@@ -11,6 +11,7 @@ static const char *const TAG = "knob_remote";
 static constexpr uint32_t ANIMATION_END_MS = 100;  ///< without a new picture
 static constexpr uint32_t LIBRARY_ANSWER_MS = 250;  ///< the page asks about as often
 static constexpr uint32_t MEASURING_ANSWER_MS = 2000;  ///< for a movement without an end
+static constexpr uint32_t DEBUG_ANSWER_MS = 1000;  ///< the page asks about as often
 
 // ---------------- Setup and loop ----------------
 
@@ -29,10 +30,8 @@ void KnobRemote::setup() {
   this->canvas_.circle_line(this->canvas_.layer(screen), knob_ui::style::C * 1.45f, knob_ui::style::C * 0.45f,
                             lv_color_hex(0x000000));
 #endif
-  if (this->complete_pictures_) {
-    this->frame_.set_monitor(&this->monitor_);
+  if (this->complete_pictures_)
     this->frame_.setup(this->lvgl_);
-  }
 #ifdef USE_SENSOR
   if (this->knob_ != nullptr) {
     this->knob_->add_on_state_callback([this](float position) {
@@ -56,6 +55,15 @@ void KnobRemote::setup() {
   this->web_.set_on_read(Web::TEST, [this]() { this->tests_.keep_alive(); });
   this->set_library_answer_();
   this->web_.set_on_command(Web::LIBRARY, [this](const std::string &command) { this->on_library_command_(command); });
+  this->set_debug_answer_();
+  this->web_.set_on_command(Web::DEBUG, [this](const std::string &command) {
+    const bool was_recording = this->debug_.is_recording();
+    if (this->debug_.on_command(command))
+      lv_obj_invalidate(this->lvgl_->get_screen_active());  // draws the monitor, or what was below it
+    if (!was_recording && this->debug_.is_recording() && this->gallery_.is_active())
+      this->gallery_.record_shown();
+    this->set_debug_answer_();
+  });
   if (this->frame_.picture() != nullptr)
     this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());
   this->web_.setup();
@@ -74,13 +82,13 @@ void KnobRemote::loop() {
   this->gestures_.loop(now);
   if (this->tests_.loop(now))
     this->web_.set_answer(Web::TEST, this->tests_.to_json());
-  this->monitor_.loop(now);
   this->answer_library_(now);
+  this->answer_debug_(now);
   this->frame_.loop(now);
   if (this->frame_.sent() != this->pictures_) {
     this->pictures_ = this->frame_.sent();
     this->picture_at_ = now;
-    if (this->monitor_.is_on())  // measures how fast the device is, so there is always a next picture
+    if (this->debug_.is_shown())  // measures how fast the device is, so there is always a next picture
       lv_obj_invalidate(this->lvgl_->get_screen_active());
   }
   this->set_fast_loop_(this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS);
@@ -107,8 +115,7 @@ void KnobRemote::set_fast_loop_(bool fast) {
 void KnobRemote::answer_library_(uint32_t now) {
   this->library_changed_ |= this->gallery_.loop(now);
   const uint32_t passed = now - this->library_at_;
-  const bool is_recorded = this->monitor_.recorder().state() != this->recorder_state_;  // the page waits for it
-  if (!is_recorded && this->monitor_.is_measuring() && now - this->picture_at_ <= ANIMATION_END_MS && passed < MEASURING_ANSWER_MS)
+  if (this->debug_.is_measuring() && now - this->picture_at_ <= ANIMATION_END_MS && passed < MEASURING_ANSWER_MS)
     return;
   const bool is_moved = this->gallery_.is_active() && this->frame_.sent() != this->library_pictures_;
   if (!this->library_changed_ && !(is_moved && passed >= LIBRARY_ANSWER_MS))
@@ -122,7 +129,7 @@ void KnobRemote::answer_library_(uint32_t now) {
 /// The preview covers the tests, and takes the knob and the touches while it is open
 void KnobRemote::on_library_command_(const std::string &command) {
   const bool was_active = this->gallery_.is_active();
-  this->gallery_.on_command(command, this->frame_);
+  this->gallery_.on_command(command);
   if (this->gallery_.is_active() != was_active) {
     this->gestures_.ignore_until_release();
     this->ui_.set_covered(!was_active);
@@ -133,10 +140,22 @@ void KnobRemote::on_library_command_(const std::string &command) {
 }
 
 void KnobRemote::set_library_answer_() {
-  this->recorder_state_ = this->monitor_.recorder().state();
-  // First, because the answer says that it is there
-  this->web_.set_recording(this->monitor_.recorder().data(), this->monitor_.recorder().size());
   this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
+}
+
+// ---------------- Debug menu ----------------
+
+/// Rarely, because the answer takes time that a movement needs
+void KnobRemote::answer_debug_(uint32_t now) {
+  if (this->debug_.loop(now) || (this->debug_.is_measuring() && now - this->debug_at_ >= DEBUG_ANSWER_MS))
+    this->set_debug_answer_();
+}
+
+void KnobRemote::set_debug_answer_() {
+  this->debug_at_ = millis();
+  // First, because the answer says that it is there
+  this->web_.set_recording(this->debug_.recorder().data(), this->debug_.recorder().size());
+  this->web_.set_answer(Web::DEBUG, this->debug_.to_json());
 }
 
 // ---------------- Vibration ----------------
@@ -172,6 +191,7 @@ void KnobRemote::turn(int steps) {
     this->gallery_.turned(steps);
     return;
   }
+  this->debug_.event("turn", steps > 0 ? "right" : "left", std::abs(steps));
   this->tests_.turned(steps);
   this->gestures_.knob_turned();
 }
@@ -182,7 +202,10 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
   const auto &point = points.front();
   if (point.state == touchscreen::STATE_RELEASING)
     return;
+  if (!this->has_finger_)
+    this->debug_.event("finger", "down", 1);
   this->has_finger_ = true;
+  this->debug_.touched(point.x, point.y, millis());
   if (this->gallery_.is_active()) {
     this->gallery_.touched(point.x, point.y, millis());
     return;
@@ -193,6 +216,8 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
 
 void KnobRemote::release() {
   this->has_finger_ = false;
+  this->debug_.event("finger", "up", 0);
+  this->debug_.released();
   this->gallery_.released(millis());
   this->gestures_.release(millis());
   this->tests_.released();

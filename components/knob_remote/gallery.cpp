@@ -22,7 +22,6 @@ static const char *const TAG = "knob_remote.gallery";
 static constexpr const char *RINGS[] = {"none",     "level",  "progress", "spectrum", "spin_direction",
                                         "trigger",  "alert",  "waiting",  "page",     "progress_whole",
                                         "rotation", "meters", "lights",   "hues",     "ticks"};
-static constexpr const char *RECORDINGS[] = {"none", "running", "done", "failed"};
 static constexpr const char *UX[] = {"normal", "knob"};
 static constexpr const char *MIDDLES[] = {"none", "value", "icon", "switch", "plus_minus", "status", "reading",
                                           "color", "options", "options_many", "date", "time", "datetime"};
@@ -91,7 +90,6 @@ bool Gallery::loop(uint32_t now) {
       this->refresh_();
     }
   }
-  this->changed_ |= this->monitor_.recorder().loop();
   const bool changed = this->changed_;
   this->changed_ = false;
   return changed;
@@ -99,8 +97,7 @@ bool Gallery::loop(uint32_t now) {
 
 void Gallery::report_(const char *kind, const char *detail, int value) {
   this->events_.push_back({++this->last_event_, millis(), kind, detail, value});
-  this->monitor_.mark();
-  this->monitor_.recorder().add_event(kind, detail, value);
+  this->debug_.event(kind, detail, value);
   if (this->events_.size() > MAX_EVENTS)
     this->events_.pop_front();
   this->changed_ = true;
@@ -134,25 +131,6 @@ std::string Gallery::to_json(const Frame &frame) const {
     screen["swapped"] = frame.is_swapped();
     screen["picture"] = frame.sent();  // another number: the screen has changed
   }
-  const Monitor::Shown &shown = this->monitor_.shown();
-  JsonObject monitor = doc["monitor"].to<JsonObject>();
-  monitor["fps"] = shown.fps;
-  monitor["chart"] = shown.chart;
-  monitor["cpu"] = shown.cpu;
-  doc["recording"] = KEY(RECORDINGS, this->monitor_.recorder().state());
-  const Monitor::Movement &movement = this->monitor_.movement();
-  if (movement.pictures > 0) {
-    JsonObject newest = doc["movement"].to<JsonObject>();  // averages, in µs
-    newest["pictures"] = movement.pictures;
-    newest["longest"] = movement.longest;
-    newest["draw"] = movement.draw / movement.pictures;
-    newest["send"] = movement.send / movement.pictures;
-    newest["wait"] = movement.wait / movement.pictures;
-    newest["other"] = movement.other / movement.pictures;
-    newest["idle"] = movement.idle / movement.pictures;
-  }
-  if (this->touch_rate_ > 0)
-    doc["touch_rate"] = this->touch_rate_;
   JsonArray events = doc["events"].to<JsonArray>();
   for (const Event &event : this->events_) {
     JsonArray row = events.add<JsonArray>();
@@ -167,7 +145,7 @@ std::string Gallery::to_json(const Frame &frame) const {
   return text;
 }
 
-void Gallery::on_command(const std::string &json, const Frame &frame) {
+void Gallery::on_command(const std::string &json) {
   this->changed_ = true;
   JsonDocument doc;
   if (deserializeJson(doc, json) || !doc.is<JsonObject>()) {
@@ -178,7 +156,6 @@ void Gallery::on_command(const std::string &json, const Frame &frame) {
   if (doc["active"].is<bool>() && doc["active"].as<bool>() != this->active_) {
     this->active_ = doc["active"].as<bool>();
     lv_obj_set_hidden(this->root_, !this->active_);
-    this->monitor_.set_active(this->active_);
     build = this->active_;
     if (this->active_) {
       this->on_open_();
@@ -187,30 +164,11 @@ void Gallery::on_command(const std::string &json, const Frame &frame) {
         this->backlight_.set(this->brightness_);
     } else {
       this->backlight_.set(this->old_brightness_);
-      this->monitor_.recorder().stop();
     }
   }
   if (this->active_ && doc["brightness"].is<int>()) {
     this->backlight_.set(doc["brightness"].as<int>());
     this->brightness_ = this->backlight_.get();
-  }
-  if (JsonObjectConst wanted = doc["monitor"]; !wanted.isNull()) {
-    Monitor::Shown shown = this->monitor_.shown();
-    shown.fps = wanted["fps"] | shown.fps;
-    shown.chart = shown.fps && (wanted["chart"] | shown.chart);
-    shown.cpu = shown.fps && (wanted["cpu"] | shown.cpu);
-    this->monitor_.set_shown(shown);
-    lv_obj_invalidate(this->root_);  // draws it, or what was below it
-  }
-  if (doc["record"].is<int>()) {
-    Recorder &recorder = this->monitor_.recorder();
-    const int seconds = doc["record"].as<int>();
-    if (seconds > 0 && this->active_) {
-      recorder.start(seconds, frame.refresh_period());
-      this->record_shown_();
-    } else {
-      recorder.stop();
-    }
   }
   // Other parts, which come in like a new screen
   if (choose(doc["ring"], RINGS, this->ring_)) {
@@ -271,7 +229,7 @@ void Gallery::on_command(const std::string &json, const Frame &frame) {
     return;
   }
   if (build) {
-    this->record_shown_();
+    this->record_shown();
     this->open_(true);
   } else if (update) {
     // The colours and the style belong to the parts from the start, so they are made again, but without the animation
@@ -281,12 +239,11 @@ void Gallery::on_command(const std::string &json, const Frame &frame) {
     this->operate_(doc["do"].as<const char *>());
 }
 
-void Gallery::record_shown_() {
-  Recorder &recorder = this->monitor_.recorder();
-  recorder.add_event("view", KEY(VIEWS, this->view_), 0);
+void Gallery::record_shown() {
+  this->debug_.event("view", KEY(VIEWS, this->view_), 0);
   if (this->view_ == View::OVERLAY) {
-    recorder.add_event("ring", KEY(RINGS, this->ring_), 0);
-    recorder.add_event("middle", KEY(MIDDLES, this->middle_), 0);
+    this->debug_.event("ring", KEY(RINGS, this->ring_), 0);
+    this->debug_.event("middle", KEY(MIDDLES, this->middle_), 0);
   }
 }
 
@@ -623,24 +580,8 @@ Gallery::Range Gallery::field_range_() const {
 
 // ---------------- Input ----------------
 
-void Gallery::touched(int x, int y, uint32_t now) {
-  if (this->touches_++ == 0)
-    this->touched_since_ = now;
-  this->touched_at_ = now;
-  this->monitor_.recorder().add_touch(x, y);
-  this->gestures_.touch(x, y, now);
-}
-
-void Gallery::released(uint32_t now) {
-  static constexpr uint32_t ENOUGH = 10;  // reports. Fewer say little about the rate.
-  const uint32_t passed = this->touched_at_ - this->touched_since_;
-  if (this->touches_ > ENOUGH && passed > 0) {
-    this->touch_rate_ = std::lround((this->touches_ - 1) * 1000.0f / passed);
-    this->changed_ = true;
-  }
-  this->touches_ = 0;
-  this->gestures_.release(now);
-}
+void Gallery::touched(int x, int y, uint32_t now) { this->gestures_.touch(x, y, now); }
+void Gallery::released(uint32_t now) { this->gestures_.release(now); }
 
 void Gallery::turned(int steps) {
   if (steps == 0)

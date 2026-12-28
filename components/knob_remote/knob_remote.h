@@ -5,6 +5,7 @@
 #include <string>
 
 #include "backlight.h"
+#include "debug.h"
 #include "frame.h"
 #include "gallery.h"
 #include "gesture.h"
@@ -108,6 +109,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void answer_library_(uint32_t now);
   void set_library_answer_();
   void set_fast_loop_(bool fast);
+  void answer_debug_(uint32_t now);
+  void set_debug_answer_();
   void run_vibration_(bool strong);
   void load_motor_();
   void save_motor_();
@@ -126,18 +129,18 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   knob_ui::Canvas canvas_;
   Ui ui_{this->canvas_};
   Frame frame_;
+  Debug debug_{this->frame_};
   bool complete_pictures_{false};
   Backlight backlight_;
   Tests tests_{this->ui_, this->frame_, this->backlight_};
   GestureRecognizer gestures_{&this->tests_};
-  Monitor monitor_;
-  Gallery gallery_{this->canvas_, this->backlight_, this->monitor_};
+  Gallery gallery_{this->canvas_, this->backlight_, this->debug_};
   uint32_t library_pictures_{0}, library_at_{0};  // of the last answer for the page
-  Recorder::State recorder_state_{Recorder::State::NONE};  // the same
   bool library_changed_{false};
-  uint32_t pictures_{0}, picture_at_{0};
   bool has_finger_{false};
-  uint32_t loop_interval_{0};  // of ESPHome, 0 until it is changed
+  uint32_t pictures_{0}, picture_at_{0};  // the last new picture on the screen
+  uint32_t loop_interval_{0};             // of ESPHome, to go back to. 0: it is not changed
+  uint32_t debug_at_{0};                  // of the last answer for the page
 };
 
 template<typename... Ts> class TurnAction final : public esphome::Action<Ts...>, public Parented<KnobRemote> {

@@ -1,5 +1,6 @@
 import "./common/style.css";
 import { $, choices } from "./common/dom";
+import { startDebug } from "./debug";
 import { startTests } from "./hardware-test";
 import { closeLibrary, isLibraryActive, openLibrary } from "./ui-library";
 
@@ -13,6 +14,7 @@ function show(part: keyof typeof PARTS) {
 }
 
 startTests();
+startDebug();
 show("test");
 // The device can already show the preview, for example after loading this page again
 isLibraryActive().then((active) => { if (active) show("library"); });

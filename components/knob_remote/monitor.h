@@ -45,12 +45,11 @@ class Monitor {
 
   /// `size` of the screen
   void setup(int size) { this->size_ = size; }
-  /// What was below has to be drawn again after this and set_active()
+  /// What was below has to be drawn again after this
   void set_shown(const Shown &shown);
   const Shown &shown() const { return this->shown_; }
-  /// Whether it is on the screen. Hidden, it keeps what is chosen.
-  void set_active(bool active);
-  bool is_on() const { return this->active_ && this->shown_.fps; }
+  /// Whether it is on the screen
+  bool is_on() const { return this->shown_.fps; }
   bool is_measuring() const { return this->is_on() || this->recorder_.is_running(); }
   /// The newest one. A single change of the screen is not a movement.
   const Movement &movement() const { return this->movement_; }
@@ -97,7 +96,6 @@ class Monitor {
 
   int size_{360};
   Shown shown_;
-  bool active_{false};
   Recorder recorder_;
 
   bool restarted_{true};       ///< nothing is drawn yet

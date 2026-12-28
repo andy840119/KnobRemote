@@ -35,7 +35,7 @@ static constexpr int ROW = 15;
 static constexpr int TOTAL_ROW = 40, TABLE_ROW = 100, SENT_ROW = 145;  ///< the top of the digits
 static constexpr int CAP = 10;  ///< the height of the digits
 
-// RGB565. The web page explains them, see frames.ts.
+// RGB565. The web page explains them, see web/src/debug/.
 static constexpr uint16_t rgb(uint32_t color) {
   return ((color >> 8) & 0xF800) | ((color >> 5) & 0x07E0) | ((color >> 3) & 0x001F);
 }
@@ -102,11 +102,6 @@ struct Monitor::Target {
 
 void Monitor::set_shown(const Shown &shown) {
   this->shown_ = shown;
-  this->restart_();
-}
-
-void Monitor::set_active(bool active) {
-  this->active_ = active;
   this->restart_();
 }
 

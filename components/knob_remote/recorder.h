@@ -11,7 +11,7 @@ namespace esphome::knob_remote {
 /// the end.
 ///
 /// "rows" is a list in the order of time. Each row starts with its kind, and "columns" says what follows for the
-/// kinds "picture", "cpu" and "touch". All others are what the UI library received or shows: time, detail, value.
+/// kinds "picture", "cpu" and "touch". All others are what the device received or shows: time, detail, value.
 class Recorder {
  public:
   static constexpr int MAX_SECONDS = 30;

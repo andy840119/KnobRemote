@@ -198,6 +198,47 @@ async def run(program, shots):
     now = await state()
     check("back to the knob", (now["tab"], now["position"], "microphone" in now, "lights" in now), ("knob", 10, False, False))
 
+    # ---- Debug menu
+    async def debug(**command):
+        if command:
+            await web("/api/debug", command)
+            await settle()
+        return json.loads((await web("/api/debug"))[1])
+
+    async def pictures():
+        await web("/api/test", b"show display")
+        await web("/api/test", b"display speed knob")
+        before = (await state())["display"]["pictures"]
+        await settle(1)
+        return (await state())["display"]["pictures"] - before
+
+    now = await debug(monitor={"chart": True, "cpu": True})
+    check("the charts need the fps", now["monitor"], {"fps": False, "chart": False, "cpu": False})
+    check("nothing is measured before", "movement" in now, False)
+    check("the picture can be read", len((await web("/api/screen"))[1]), 360 * 360 * 2)
+    check("a still picture is not drawn again", await pictures() < 5, True)
+    await debug(monitor={"fps": True})
+    check("with the fps, it is drawn all the time", await pictures() > 20, True)
+    await shot("debug-fps")
+    await web("/api/test", b"show knob")
+    await debug(monitor={"chart": True, "cpu": True})
+    check("a recording starts", (await debug(record=2))["recording"], "running")
+    await turn(1)
+    await swipe(80, 0)
+    await release()
+    await settle(2.5)
+    now = await debug()
+    check("and ends", now["recording"], "done")
+    check("the speed is measured", now["movement"]["pictures"] > 5 and now["movement"]["draw"] > 0, True)
+    status, body = await web("/api/debug/recording")
+    rows = json.loads(body)["rows"]
+    check("it has the pictures, the processor and what was done",
+          (status, {row[0] for row in rows} >= {"start", "picture", "cpu", "turn", "touch", "finger", "end"}), (200, True))
+    check("each picture has its times", all(len(row) == 8 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
+    await shot("debug-charts")
+    check("without the fps, there are no charts", (await debug(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
+    await shot("debug-off")
+
     # ---- Count again
     await web("/api/test", b"reset")
     now = await state()
@@ -225,8 +266,6 @@ async def run(program, shots):
     await web("/api/test", b"display brightness 40")
     now = await library(active=True, ring="level", middle="value", button="text", level=90, hue=45, text="亮度")
     check("the preview opens", (now["active"], now["level"], now["screen"]["width"]), (True, 90, 360))
-    status, picture = await web("/api/library/screen")
-    check("the picture of the screen arrives", (status, len(picture)), (200, 360 * 360 * 2))
     await turn(3)
     now = await library()
     check("the test of the screen ends, with its brightness", now["brightness"], 100)
@@ -326,35 +365,22 @@ async def run(program, shots):
     await settle()
     await shot("library-date-year")
     check("the years go on", [event for event in kinds_after(await library(), last) if event[0] in ("tap", "limit")], [("tap", "field", 0)])
-    now = await library(monitor={"chart": True, "cpu": True})
-    check("the charts need the fps", now["monitor"], {"fps": False, "chart": False, "cpu": False})
-    check("nothing is measured before", "movement" in now, False)
-    await library(monitor={"fps": True})
-    await settle()
-    await shot("library-monitor-fps")
-    await library(monitor={"chart": True, "cpu": True})
-    now = await library(record=2, do="enter")
-    check("a recording starts", now["recording"], "running")
+    await debug(monitor={"fps": True, "chart": True, "cpu": True}, record=2)
+    await library(do="enter")
     await turn(1)
-    await asyncio.sleep(2.2)
-    check("and ends", (await library())["recording"], "done")
-    status, body = await web("/api/library/recording")
-    rows = json.loads(body)["rows"]
-    kinds = {row[0] for row in rows}
-    check("it has the pictures, the processor and the turn", (status, kinds >= {"start", "view", "picture", "cpu", "turn", "end"}), (200, True))
-    check("each picture has its times", all(len(row) == 8 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
+    await settle(2.2)
+    check("the debug menu records the preview too", (await debug())["recording"], "done")
+    kinds = {row[0] for row in json.loads((await web("/api/debug/recording"))[1])["rows"]}
+    check("with its content and what it received", kinds >= {"view", "ring", "middle", "picture", "turn"}, True)
     await shot("library-monitor")
-    pictures = (await library())["screen"]["picture"]
+    before = (await library())["screen"]["picture"]
     await asyncio.sleep(1)
-    check("the screen is drawn all the time", (await library())["screen"]["picture"] - pictures > 20, True)
-    movement = (await library())["movement"]
-    check("the newest movement was measured", movement["pictures"] > 5 and movement["draw"] > 0, True)
-    check("without the fps, there are no charts", (await library(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
-    await settle()
+    check("the screen is drawn all the time", (await library())["screen"]["picture"] - before > 20, True)
+    await debug(monitor={"fps": False})
     await shot("library-monitor-off")
-    pictures = (await library())["screen"]["picture"]
+    before = (await library())["screen"]["picture"]
     await asyncio.sleep(1)
-    check("then only when something changes", (await library())["screen"]["picture"] - pictures < 5, True)
+    check("then only when something changes", (await library())["screen"]["picture"] - before < 5, True)
     last = (await library(ring="page", middle="options", check=True))["events"][-1][0]
     await turn(-1)
     await turn(-1)
