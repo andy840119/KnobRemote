@@ -32,6 +32,8 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
     return;
   }
   this->areas_.reserve(16);
+  if (this->monitor_ != nullptr)
+    this->monitor_->setup(this->width_);
   if (this->te_pin_ != nullptr) {
     this->te_pin_->setup();
     this->te_pin_->attach_interrupt(Signal::pulse, &this->signal_, gpio::INTERRUPT_RISING_EDGE);
@@ -69,8 +71,18 @@ void Frame::loop(uint32_t now) {
 
 void Frame::collect_(const lv_area_t &area, const uint8_t *pixels) {
   const size_t length = lv_area_get_width(&area) * this->pixel_size_;
-  for (int y = area.y1; y <= area.y2; y++, pixels += length)
-    memcpy(this->picture_ + (y * this->width_ + area.x1) * this->pixel_size_, pixels, length);
+  const bool has_monitor = this->has_monitor_();
+  for (int y = area.y1; y <= area.y2; y++, pixels += length) {
+    uint8_t *row = this->picture_ + y * this->width_ * this->pixel_size_;
+    int from = area.x2 + 1, to = from;  // the part that belongs to the monitor
+    if (has_monitor) {
+      this->monitor_->covered(y, from, to);
+      from = std::clamp<int>(from, area.x1, area.x2 + 1);
+      to = std::clamp<int>(to, from, area.x2 + 1);
+    }
+    memcpy(row + area.x1 * this->pixel_size_, pixels, (from - area.x1) * this->pixel_size_);
+    memcpy(row + to * this->pixel_size_, pixels + (to - area.x1) * this->pixel_size_, (area.x2 + 1 - to) * this->pixel_size_);
+  }
   // LVGL draws an area from top to bottom, so the next part usually continues the last one
   if (!this->areas_.empty()) {
     lv_area_t &last = this->areas_.back();
@@ -82,20 +94,29 @@ void Frame::collect_(const lv_area_t &area, const uint8_t *pixels) {
   this->areas_.push_back(area);
 }
 
+bool Frame::has_monitor_() const {
+  return this->monitor_ != nullptr && this->monitor_->is_on() && this->picture() != nullptr;
+}
+
 /// Goes over the picture once, in the direction in which the screen reads it, and sends all areas in the same rows
 /// together. One area after the other would go back to rows that the screen may be reading by then.
 void Frame::send_(lv_display_t *display) {
   if (this->areas_.empty())
     return;
   const uint32_t drawn = micros();
-  if (this->monitor_ != nullptr && this->monitor_->is_on() && this->picture() != nullptr) {
-    const Monitor::Area area =
-        this->monitor_->draw(reinterpret_cast<uint16_t *>(this->picture_), this->width_, this->swapped_);
-    const bool is_sent = std::any_of(this->areas_.begin(), this->areas_.end(), [&](const lv_area_t &other) {
-      return other.x1 <= area.x1 && other.y1 <= area.y1 && other.x2 >= area.x2 && other.y2 >= area.y2;
-    });
-    if (!is_sent)
-      this->areas_.push_back({area.x1, area.y1, area.x2, area.y2});
+  if (this->has_monitor_()) {
+    std::vector<Monitor::Area> &changed = this->monitor_areas_;
+    changed.clear();
+    this->monitor_->draw(reinterpret_cast<uint16_t *>(this->picture_), this->swapped_, changed);
+    // LVGL often sends the same place anyway
+    const size_t drawn_areas = this->areas_.size();
+    for (const Monitor::Area &area : changed) {
+      const bool is_sent = std::any_of(this->areas_.begin(), this->areas_.begin() + drawn_areas, [&](const lv_area_t &other) {
+        return other.x1 <= area.x1 && other.y1 <= area.y1 && other.x2 >= area.x2 - 1 && other.y2 >= area.y2 - 1;
+      });
+      if (!is_sent)
+        this->areas_.push_back({area.x1, area.y1, area.x2 - 1, area.y2 - 1});
+    }
   }
   int top = this->height_, bottom = 0;
   for (const lv_area_t &area : this->areas_) {

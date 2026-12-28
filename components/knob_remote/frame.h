@@ -68,6 +68,7 @@ class Frame {
 
   void collect_(const lv_area_t &area, const uint8_t *pixels);
   void send_(lv_display_t *display);
+  bool has_monitor_() const;
   void send_part_(lv_display_t *display, const lv_area_t &part);
   Beam beam_() const;
   void wait_for_beam_(int first, int end);
@@ -80,6 +81,7 @@ class Frame {
   Statistics statistics_;
   uint32_t sent_{0};
   Monitor *monitor_{nullptr};
+  std::vector<Monitor::Area> monitor_areas_;
   uint32_t started_{0}, ended_{0};  ///< µs: when LVGL began with this picture, and when the last one was sent
   int width_{0}, height_{0};
   size_t pixel_size_{0};

@@ -99,6 +99,7 @@ bool Gallery::loop(uint32_t now) {
 
 void Gallery::report_(const char *kind, const char *detail, int value) {
   this->events_.push_back({++this->last_event_, millis(), kind, detail, value});
+  this->monitor_.mark();
   this->monitor_.recorder().add_event(kind, detail, value);
   if (this->events_.size() > MAX_EVENTS)
     this->events_.pop_front();

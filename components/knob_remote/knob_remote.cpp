@@ -30,8 +30,8 @@ void KnobRemote::setup() {
                             lv_color_hex(0x000000));
 #endif
   if (this->complete_pictures_) {
-    this->frame_.setup(this->lvgl_);
     this->frame_.set_monitor(&this->monitor_);
+    this->frame_.setup(this->lvgl_);
   }
 #ifdef USE_SENSOR
   if (this->knob_ != nullptr) {

@@ -29,7 +29,7 @@ export function buildFrames(send: (command: Command) => void) {
       h("input", { type: "checkbox", id: `library-monitor-${key}`, onchange: () => send({ monitor: { [key]: input(key).checked } }) }), name)),
     h("p.muted.small", { id: "library-monitor-missing" }, "這塊板子沒有提供。"),
     h("div", { id: "library-frames" },
-      h("p.muted.small", {}, "圖表在裝置螢幕的上方，最新的在右邊，只有畫面在動時才會更新。兩條虛線是 60 和 30 fps。顏色的意思和最近一次動畫的平均："),
+      h("p.muted.small", {}, "圖表在裝置畫面的下半部，被蓋住的地方一樣能操作。一條是一張畫面，越高越慢，從左邊開始畫，到底後再從左邊蓋過去。兩條虛線是 60 和 30 fps，白點是你的操作，灰色直線是停下來後的第一張。白色數字是圖表裡的平均，灰色是最慢，單位是 ms；slow 是慢於 30 fps 的張數，KB 是平均每張傳送的資料。下面是最近一次動畫的平均："),
       h("ul", { id: "library-frames-legend" }, Object.entries(PARTS).map(([part, name]) =>
         h("li", {}, h(`i.part-${part}`, {}), name, " ", h("span.muted", { id: `library-frames-${part}` })))),
       h("p.small", { id: "library-frames-summary" })),

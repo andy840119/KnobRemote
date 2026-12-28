@@ -1,7 +1,10 @@
 #include "monitor.h"
 
 #include <algorithm>
-#include <cstring>
+#include <cmath>
+#include <utility>
+
+#include <lvgl.h>
 
 #include "esphome/core/hal.h"
 
@@ -21,68 +24,109 @@ static constexpr uint32_t SAMPLE_MS = 100;
 static constexpr uint32_t CHART_US = 40000;  ///< the height of the chart
 static constexpr uint32_t SCREEN_US = 1000000 / 60;
 
-static constexpr int TOP = 8, TEXT = 2;  ///< TEXT: px of the screen for each dot of the characters
-static constexpr int CHAR_W = 6 * TEXT, CHAR_H = 7 * TEXT;
-static constexpr int CHART_TOP = TOP + CHAR_H + 10, CHART_H = 28;
-static constexpr int NUMBERS_TOP = CHART_TOP + CHART_H + 2;
-static constexpr int GAP = 8;
+// px of the real screen, and from its middle. Everything has to stay in the circle.
+static constexpr int TOP = 34, BOTTOM = 180;
+static constexpr int RADIUS = 144;      ///< without the ring
+static constexpr float BUTTON = 0.65f;  ///< the part of the ring at the bottom: half its width for each px of height
+static constexpr int CHART_TOP = 56, CHART_END = 92, CHART_WIDTH = 216;
+static constexpr int NEXT = 3;  ///< empty bars after the newest one
+static constexpr int MARK = 4;  ///< the height below the chart
+static constexpr int COLUMN = 44, ROW = 15;  ///< of the table
+static constexpr int TOTAL_ROW = 40, TABLE_ROW = 99, SENT_ROW = 144, CPU_ROW = 159;  ///< the top of the digits
+static constexpr int CAP = 10;  ///< the height of the digits
 
 // RGB565. The web page explains them, see frames.ts.
 static constexpr uint16_t rgb(uint32_t color) {
   return ((color >> 8) & 0xF800) | ((color >> 5) & 0x07E0) | ((color >> 3) & 0x001F);
 }
-static constexpr uint16_t BLACK = 0, WHITE = 0xFFFF, GREY = rgb(0x8A9099);
+static constexpr uint16_t BLACK = 0, WHITE = 0xFFFF, GREY = rgb(0x8A9099), DARK = rgb(0x2A2F36);
 static constexpr uint16_t DRAW = rgb(0x338CED), SEND = rgb(0xE76624), WAIT = rgb(0x00A888), OTHER = rgb(0xD28E05);
 static constexpr uint16_t CPU[] = {rgb(0xE24D8B), rgb(0x9887EF)};
 
-/// 5 x 7 dots, one byte for each row
-struct Glyph {
-  char character;
-  uint8_t rows[7];
-};
-static constexpr Glyph GLYPHS[] = {
-    {'0', {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}}, {'1', {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E}},
-    {'2', {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F}}, {'3', {0x1F, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0E}},
-    {'4', {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}}, {'5', {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E}},
-    {'6', {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}}, {'7', {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08}},
-    {'8', {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}}, {'9', {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}},
-    {'f', {0x06, 0x09, 0x08, 0x1C, 0x08, 0x08, 0x08}}, {'p', {0x00, 0x00, 0x1E, 0x11, 0x1E, 0x10, 0x10}},
-    {'s', {0x00, 0x00, 0x0E, 0x10, 0x0E, 0x01, 0x1E}}, {'m', {0x00, 0x00, 0x1A, 0x15, 0x15, 0x11, 0x11}},
-    {'%', {0x18, 0x19, 0x02, 0x04, 0x08, 0x13, 0x03}}, {'-', {0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00}},
-};
-
+/// (0, 0) is the middle of the screen
 struct Monitor::Target {
   uint16_t *picture;
-  int width;
+  int size;
   bool swapped;
+  std::vector<Area> &changed;
 
   /// Up to, but not including, `x2` and `y2`
   void fill(int x1, int y1, int x2, int y2, uint16_t color) const {
     if (this->swapped)
       color = __builtin_bswap16(color);
-    for (int y = y1; y < y2; y++)
-      std::fill(this->picture + y * this->width + x1, this->picture + y * this->width + x2, color);
+    const int middle = this->size / 2;
+    for (int y = middle + y1; y < middle + y2; y++)
+      std::fill(this->picture + y * this->size + middle + x1, this->picture + y * this->size + middle + x2, color);
   }
-  /// `x` is the middle
-  void text(int x, int y, const std::string &text, uint16_t color = WHITE) const {
-    x -= (static_cast<int>(text.size()) * CHAR_W - TEXT) / 2;
+  /// The screen needs even numbers
+  void send(int x1, int y1, int x2, int y2) const {
+    const int middle = this->size / 2;
+    this->changed.push_back({(middle + x1) & ~1, (middle + y1) & ~1, (middle + x2 + 1) & ~1, (middle + y2 + 1) & ~1});
+  }
+  /// On black. `x` is the middle, or the left side, and `y` the top of the digits.
+  void text(int x, int y, const std::string &text, uint16_t color = WHITE, bool from_left = false) const {
+    static lv_draw_buf_t *const bitmap = lv_draw_buf_create(32, 32, LV_COLOR_FORMAT_A8, LV_STRIDE_AUTO);
+    const lv_font_t *font = LV_FONT_DEFAULT;
+    if (bitmap == nullptr)
+      return;
+    if (!from_left) {
+      int width = 0;
+      for (const char character : text)
+        width += lv_font_get_glyph_width(font, character, 0);
+      x -= width / 2;
+    }
     for (const char character : text) {
-      for (const Glyph &glyph : GLYPHS) {
-        if (glyph.character != character)
-          continue;
-        for (int row = 0; row < 7; row++) {
-          for (int dot = 0; dot < 5; dot++) {
-            if ((glyph.rows[row] >> (4 - dot)) & 1)
-              this->fill(x + dot * TEXT, y + row * TEXT, x + (dot + 1) * TEXT, y + (row + 1) * TEXT, color);
+      lv_font_glyph_dsc_t glyph{};
+      if (!lv_font_get_glyph_dsc(font, &glyph, character, 0) || glyph.box_w > 32 || glyph.box_h > 32)
+        continue;
+      if (glyph.box_w > 0 && glyph.box_h > 0 && lv_font_get_glyph_bitmap(&glyph, bitmap) != nullptr) {
+        const int left = x + glyph.ofs_x, top = y + CAP - glyph.ofs_y - glyph.box_h;
+        const uint32_t stride = lv_draw_buf_width_to_stride(glyph.box_w, LV_COLOR_FORMAT_A8);
+        for (int row = 0; row < glyph.box_h; row++) {
+          const uint8_t *cover = bitmap->data + row * stride;
+          for (int column = 0; column < glyph.box_w; column++) {
+            if (cover[column] != 0)
+              this->fill(left + column, top + row, left + column + 1, top + row + 1, shade(color, cover[column]));
           }
         }
       }
-      x += CHAR_W;
+      lv_font_glyph_release_draw_data(&glyph);
+      x += glyph.adv_w;
     }
+  }
+  static uint16_t shade(uint16_t color, int part) {
+    auto channel = [&](int shift, int mask) { return (((color >> shift) & mask) * part + 127) / 255 << shift; };
+    return channel(11, 31) | channel(5, 63) | channel(0, 31);
   }
 };
 
+void Monitor::set_shown(const Shown &shown) {
+  this->shown_ = shown;
+  this->restart_();
+}
+
+void Monitor::set_active(bool active) {
+  this->active_ = active;
+  this->restart_();
+}
+
+void Monitor::restart_() {
+  this->restarted_ = true;
+  this->count_ = this->drawn_ = 0;
+  this->fps_ = -1;
+  this->samples_ = this->samples_drawn_ = 0;
+}
+
 // ---------------- Measuring ----------------
+
+void Monitor::Movement::add(const Times &times) {
+  this->pictures++;
+  this->longest = std::max(this->longest, times.total());
+  this->draw += times.draw;
+  this->send += times.send;
+  this->wait += times.wait;
+  this->other += times.other;
+}
 
 void Monitor::add(Times times) {
   if (!this->is_measuring())
@@ -91,29 +135,21 @@ void Monitor::add(Times times) {
   const bool first = times.other > REST_US;
   if (first) {
     times.other = 0;
-    this->current_ = {};
-    this->recent_ = this->recent_us_ = 0;
+    this->current_ = this->recent_ = {};
   }
-  this->times_[this->count_++ % PICTURES] = times;
+  this->bars_[this->count_++ % BARS] = {times, first, this->marked_};
+  this->marked_ = false;
   if (first)
     return;
-  const uint32_t total = times.total();
-  Movement &movement = this->current_;
-  movement.pictures++;
-  movement.longest = std::max(movement.longest, total);
-  movement.draw += times.draw;
-  movement.send += times.send;
-  movement.wait += times.wait;
-  movement.other += times.other;
-  if (movement.pictures >= MIN_MOVEMENT)
-    this->movement_ = movement;
-  this->recent_++;
-  this->recent_us_ += total;
-  if (this->recent_us_ < NUMBERS_US)
+  this->current_.add(times);
+  if (this->current_.pictures >= MIN_MOVEMENT)
+    this->movement_ = this->current_;
+  this->recent_.add(times);
+  if (this->recent_.total() < NUMBERS_US)
     return;
-  this->fps_ = (this->recent_ * 1000000 + this->recent_us_ / 2) / this->recent_us_;
-  this->ms_ = (this->recent_us_ / this->recent_ + 500) / 1000;
-  this->recent_ = this->recent_us_ = 0;
+  this->fps_ = (this->recent_.pictures * 1000000 + this->recent_.total() / 2) / this->recent_.total();
+  this->numbers_changed_ = true;
+  this->recent_ = {};
 }
 
 void Monitor::loop(uint32_t now) {
@@ -153,76 +189,204 @@ void Monitor::loop(uint32_t now) {
 
 // ---------------- Drawing ----------------
 
-Monitor::Area Monitor::draw(uint16_t *picture, int width, bool swapped) {
-  const Target target{picture, width, swapped};
-  const int middle = width / 2;
-  const std::string fps = this->fps_ < 0 ? "-" : std::to_string(this->fps_);
-  target.fill(middle - 40, TOP - 2, middle + 40, CHART_TOP - 2, BLACK);
-  target.text(middle, TOP, fps + " fps");
-  if (!this->shown_.chart && !this->shown_.cpu)
-    return {middle - 40, TOP - 2, middle + 39, CHART_TOP - 3};
+/// Side by side when both are shown
+Monitor::Chart Monitor::times_chart_() const { return {-CHART_WIDTH / 2, this->shown_.cpu ? 48 : BARS, 3}; }
 
-  const int chart = this->shown_.chart ? PICTURES * BAR : 0, cpu = this->shown_.cpu ? SAMPLES * BAR : 0;
-  const int size = chart + cpu + (chart > 0 && cpu > 0 ? GAP : 0);
-  const int left = (middle - size / 2) & ~1;
-  const int bottom = NUMBERS_TOP + CHAR_H + 2;
-  target.fill(left - 2, CHART_TOP - 2, left + size + 2, bottom, BLACK);
-  if (this->shown_.chart)
-    this->draw_chart_(target, left, CHART_TOP);
-  if (this->shown_.cpu)
-    this->draw_cpu_(target, left + size - cpu, CHART_TOP);
-  return {std::min(left - 2, middle - 40), TOP - 2, std::max(left + size + 1, middle + 39), bottom - 1};
+Monitor::Chart Monitor::cpu_chart_() const {
+  const int bars = this->shown_.chart ? 32 : SAMPLES;
+  return {CHART_WIDTH / 2 - bars * 2, bars, 2};
 }
 
-/// One bar for each picture, the newest one on the right
-void Monitor::draw_chart_(const Target &target, int left, int top) const {
-  const int shown = std::min<uint32_t>(this->count_, PICTURES), end = top + CHART_H;
-  for (int i = 0; i < shown; i++) {
-    const Times &times = this->times_[(this->count_ - shown + i) % PICTURES];
-    const int x = left + (PICTURES - shown + i) * BAR;
-    uint32_t sum = 0;
-    int from = end;
-    auto part = [&](uint32_t us, uint16_t color) {
-      sum += us;
-      const int to = end - std::min<int>(sum * CHART_H / CHART_US, CHART_H);
-      target.fill(x, to, x + BAR, from, color);
-      from = to;
+void Monitor::covered(int y, int &x1, int &x2) const {
+  const int middle = this->size_ / 2, down = y - middle;
+  x1 = x2 = middle;
+  int half = 0;
+  if (!this->has_charts_()) {
+    half = y >= 8 && y < 26 ? 36 : 0;
+  } else if (down >= TOP && down < BOTTOM) {
+    auto chord = [&](float radius) {
+      const float rest = radius * radius - (down + 0.5f) * (down + 0.5f);
+      return rest > 0 ? std::sqrt(rest) : 0;
     };
-    part(times.draw, DRAW);
-    part(times.send, SEND);
-    part(times.wait, WAIT);
-    part(times.other, OTHER);
+    half = std::max(chord(RADIUS), std::min<float>(down * BUTTON, chord(BOTTOM)));
   }
+  x1 -= half;
+  x2 += half;
+}
+
+void Monitor::draw(uint16_t *picture, bool swapped, std::vector<Area> &changed) {
+  const Target target{picture, this->size_, swapped, changed};
+  if (this->restarted_) {
+    this->draw_frame_(target);
+    const int middle = this->size_ / 2;
+    if (this->has_charts_()) {
+      target.send(-RADIUS, TOP, RADIUS, BOTTOM);
+    } else {
+      target.send(-36, 8 - middle, 36, 26 - middle);
+    }
+  }
+  if (this->restarted_ || this->numbers_changed_)
+    this->draw_numbers_(target);
+  this->restarted_ = this->numbers_changed_ = false;
+  if (this->shown_.chart) {
+    const int bars = this->times_chart_().bars;
+    this->drawn_ = std::max<int>(this->drawn_, static_cast<int>(this->count_) - bars);
+    while (this->drawn_ != this->count_)
+      this->draw_bar_(target, this->drawn_++);
+  }
+  if (this->shown_.cpu) {
+    const int bars = this->cpu_chart_().bars;
+    this->samples_drawn_ = std::max<int>(this->samples_drawn_, static_cast<int>(this->samples_) - bars);
+    if (this->samples_drawn_ != this->samples_)
+      this->draw_cpu_numbers_(target);
+    while (this->samples_drawn_ != this->samples_)
+      this->draw_sample_(target, this->samples_drawn_++);
+  }
+}
+
+/// Everything that stays
+void Monitor::draw_frame_(const Target &target) const {
+  const int middle = this->size_ / 2;
+  for (int y = 0; y < this->size_; y++) {
+    int x1, x2;
+    this->covered(y, x1, x2);
+    target.fill(x1 - middle, y - middle, x2 - middle, y - middle + 1, BLACK);
+  }
+  if (this->shown_.chart) {
+    const Chart chart = this->times_chart_();
+    target.fill(chart.left, CHART_TOP, chart.right(), CHART_END, DARK);
+    static constexpr const char *WORDS[] = {"draw", "send", "wait", "other"};
+    static constexpr uint16_t COLORS[] = {DRAW, SEND, WAIT, OTHER};
+    for (int i = 0; i < 4; i++)
+      target.text(COLUMN * i - COLUMN * 3 / 2, TABLE_ROW, WORDS[i], COLORS[i]);
+  }
+  if (this->shown_.cpu) {
+    const Chart chart = this->cpu_chart_();
+    target.fill(chart.left, CHART_TOP, chart.right(), CHART_END, DARK);
+    target.text(-46, this->cpu_row_(), "cpu", GREY, true);
+  }
+}
+
+/// The table is only there with the chart
+int Monitor::cpu_row_() const { return this->shown_.chart ? CPU_ROW : TABLE_ROW; }
+
+static std::string format_ms(uint64_t us) {
+  const uint32_t tenths = (us + 50) / 100;
+  return tenths < 100 ? std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) : std::to_string((tenths + 5) / 10);
+}
+
+void Monitor::draw_numbers_(const Target &target) const {
+  const std::string fps = (this->fps_ < 0 ? "-" : std::to_string(this->fps_)) + " fps";
+  if (this->has_charts_()) {
+    this->draw_table_(target, fps);
+    return;
+  }
+  const int top = 12 - this->size_ / 2;
+  target.fill(-34, top - 2, 34, top + CAP + 3, BLACK);
+  target.text(0, top, fps);
+  target.send(-34, top - 2, 34, top + CAP + 3);
+}
+
+/// About the pictures in the chart
+void Monitor::draw_table_(const Target &target, const std::string &fps) const {
+  Movement sum;
+  Times longest{};
+  uint32_t slow = 0;
+  uint64_t pixels = 0;
+  for (uint32_t i = this->count_ - std::min<uint32_t>(this->count_, this->times_chart_().bars); i != this->count_; i++) {
+    const Bar &bar = this->bars_[i % BARS];
+    if (bar.first)
+      continue;  // as in the pictures per second
+    sum.add(bar.times);
+    longest.draw = std::max(longest.draw, bar.times.draw);
+    longest.send = std::max(longest.send, bar.times.send);
+    longest.wait = std::max(longest.wait, bar.times.wait);
+    longest.other = std::max(longest.other, bar.times.other);
+    slow += bar.times.total() > 2 * SCREEN_US + 100;
+    pixels += bar.times.pixels;
+  }
+  const uint32_t count = std::max<uint32_t>(sum.pictures, 1);
+  auto row = [&](int half, int y, const std::string &text) {
+    target.fill(-half, y - 1, half, y + CAP + 3, BLACK);
+    target.text(0, y, text);
+    target.send(-half, y - 1, half, y + CAP + 3);
+  };
+  row(120, TOTAL_ROW, fps + "   avg " + format_ms(sum.total() / count) + "   max " + format_ms(sum.longest) + " ms");
+  if (!this->shown_.chart)
+    return;
+  const int averages = TABLE_ROW + ROW;
+  target.fill(-78, averages, 78, averages + 2 * ROW, BLACK);
+  int x = -COLUMN * 3 / 2;
+  for (const auto &[all, most] : {std::pair{sum.draw, longest.draw}, {sum.send, longest.send}, {sum.wait, longest.wait},
+                                  {sum.other, longest.other}}) {
+    target.text(x, averages, format_ms(all / count));
+    target.text(x, averages + ROW, format_ms(most), GREY);
+    x += COLUMN;
+  }
+  target.send(-78, averages, 78, averages + 2 * ROW);
+  row(80, SENT_ROW, std::to_string(pixels * 2 / count / 1000) + " KB   slow " + std::to_string(slow) + "/" +
+                        std::to_string(sum.pictures));
+}
+
+void Monitor::draw_cpu_numbers_(const Target &target) const {
+  const int top = this->cpu_row_(), recent = std::min<uint32_t>(this->samples_, 5);  // half a second
+  target.fill(-14, top, 56, top + CAP + 1, BLACK);
+  for (int core = 0; core < this->cores_; core++) {
+    int sum = 0;
+    for (int i = 1; i <= recent; i++)
+      sum += this->cpu_[(this->samples_ - i) % SAMPLES][core];
+    target.text(core * 36 - 14, top, (recent == 0 ? std::string("-") : std::to_string(sum / recent)) + "%", CPU[core], true);
+  }
+  target.send(-14, top, 56, top + CAP + 1);
+}
+
+/// From the left to the right, and then over the oldest ones
+void Monitor::draw_bar_(const Target &target, uint32_t number) const {
+  static constexpr int HEIGHT = CHART_END - CHART_TOP;
+  const Chart chart = this->times_chart_();
+  const Bar &bar = this->bars_[number % BARS];
+  const int index = number % chart.bars, x = chart.left + index * chart.width, end = x + chart.width - 1;
+  const int right = chart.left + std::min(index + 1 + NEXT, chart.bars) * chart.width;
+  target.fill(x, CHART_TOP, right, CHART_END + MARK, BLACK);
+  uint32_t sum = 0;
+  int from = CHART_END;
+  auto part = [&](uint32_t us, uint16_t color) {
+    sum += us;
+    const int to = CHART_END - std::min<uint64_t>(static_cast<uint64_t>(sum) * HEIGHT / CHART_US, HEIGHT);
+    target.fill(x, to, end, from, color);
+    from = to;
+  };
+  part(bar.times.draw, DRAW);
+  part(bar.times.send, SEND);
+  part(bar.times.wait, WAIT);
+  part(bar.times.other, OTHER);
+  if (sum > CHART_US)  // higher than the chart
+    target.fill(x, CHART_TOP, end, CHART_TOP + 2, WHITE);
+  if (bar.first)
+    target.fill(x, CHART_TOP, x + 1, CHART_END, GREY);
+  if (bar.marked)
+    target.fill(x, CHART_END + 1, end, CHART_END + MARK, WHITE);
   // 60 and 30 pictures per second
   for (const uint32_t us : {SCREEN_US, 2 * SCREEN_US}) {
-    const int y = end - us * CHART_H / CHART_US;
-    for (int x = left; x < left + PICTURES * BAR; x += 4)
-      target.fill(x, y, x + 2, y + 1, WHITE);
+    const int y = CHART_END - us * HEIGHT / CHART_US;
+    target.fill(x, y, x + 1, y + 1, WHITE);
   }
-  target.text(left + PICTURES * BAR / 2, NUMBERS_TOP, (this->ms_ < 0 ? "-" : std::to_string(this->ms_)) + " ms");
+  target.send(x, CHART_TOP, right, CHART_END + MARK);
 }
 
 /// A row for each core
-void Monitor::draw_cpu_(const Target &target, int left, int top) const {
-  const int shown = std::min<uint32_t>(this->samples_, SAMPLES), height = CHART_H / this->cores_ - 1;
-  std::string text;
+void Monitor::draw_sample_(const Target &target, uint32_t number) const {
+  const Chart chart = this->cpu_chart_();
+  const int index = number % chart.bars, x = chart.left + index * chart.width;
+  const int right = chart.left + std::min(index + 1 + NEXT, chart.bars) * chart.width;
+  const int height = (CHART_END - CHART_TOP) / this->cores_;
+  target.fill(x, CHART_TOP, right, CHART_END, BLACK);
   for (int core = 0; core < this->cores_; core++) {
-    const int end = top + (core + 1) * (height + 1);
-    int sum = 0;
-    const int recent = std::min(shown, 5);  // half a second, so that the number can be read
-    for (int i = 0; i < shown; i++) {
-      const int percent = this->cpu_[(this->samples_ - shown + i) % SAMPLES][core];
-      const int x = left + (SAMPLES - shown + i) * BAR;
-      target.fill(x, end - 1 - percent * (height - 1) / 100, x + BAR, end - 1, CPU[core]);
-      sum += i >= shown - recent ? percent : 0;
-    }
-    target.fill(left, end - 1, left + SAMPLES * BAR, end, GREY);
-    text += (core > 0 ? " " : "") + (recent == 0 ? std::string("-") : std::to_string(sum / recent)) + "%";
+    const int end = CHART_TOP + (core + 1) * height - 1;
+    target.fill(x, end - this->cpu_[number % SAMPLES][core] * (height - 2) / 100, x + chart.width, end, CPU[core]);
+    target.fill(x, end, x + chart.width, end + 1, GREY);
   }
-  // Both cores at 100 % are too wide for the chart
-  if (text.size() * CHAR_W > SAMPLES * BAR)
-    text.erase(std::remove(text.begin(), text.end(), '%'), text.end());
-  target.text(left + SAMPLES * BAR / 2, NUMBERS_TOP, text);
+  target.send(x, CHART_TOP, right, CHART_END);
 }
 
 }  // namespace esphome::knob_remote
