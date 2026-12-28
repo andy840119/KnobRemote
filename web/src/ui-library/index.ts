@@ -4,7 +4,9 @@
 import icons from "../../../components/knob_remote/icons.json";
 import { $, choices, h, saveFile, svg } from "../common/dom";
 import { type Command, type Library, type Operation, readLibrary, sendLibrary, type Theme } from "./api";
-import { BUTTONS, currentExample, describe, EXAMPLES, MIDDLE_COLORS, MIDDLES, OVERLAY_LINES, PANEL_LINES, partNames, RINGS } from "./examples";
+import {
+  BUTTONS, currentExample, describe, EXAMPLES, type Kind, kindOf, KINDS, MIDDLE_COLORS, MIDDLES, OVERLAY_LINES, PANEL_LINES, partNames, RINGS, UX, UX_HOW,
+} from "./examples";
 import { forgetScreen, updateScreen } from "./screen";
 import "./style.css";
 import { readTheme, writeTheme } from "./theme-file";
@@ -88,24 +90,41 @@ async function poll(id: number) {
   setTimeout(() => poll(id), POLL_MS);
 }
 
-/** Not while the person is using it */
+/** Not while the person types or moves a slider */
 function setInput(id: string, value: string) {
-  const input = $<HTMLInputElement>(id);
-  if (document.activeElement !== input) input.value = value;
+  const input = $<HTMLInputElement | HTMLSelectElement>(id);
+  if ((input instanceof HTMLSelectElement || document.activeElement !== input) && input.value !== value) input.value = value;
 }
+
+const CUSTOM = "custom";  // parts that are not one of the examples
+function drawExamples(kind: Kind, key = CUSTOM) {
+  const list = $<HTMLSelectElement>("library-example");
+  if (list.dataset.shown !== kind) {
+    list.dataset.shown = kind;
+    list.replaceChildren(...Object.entries(EXAMPLES[kind]).map(([value, { name }]) => h("option", { value }, name)),
+      h("option", { value: CUSTOM, disabled: true, hidden: true }, "自訂"));
+  }
+  setInput("library-example", key);
+}
+/** Each kind comes back with what it showed last */
+const lastValues: Record<Kind, Command> = { overlay: { panel: "none" }, panel: { panel: "few" } };
 
 function draw() {
   if (!library) return;
   const now = library, isPanel = now.panel !== "none", example = currentExample(now);
-  for (const button of $("library-list").querySelectorAll<HTMLElement>("[data-key]"))
-    button.setAttribute("aria-pressed", String(button.dataset.key === example?.[0]));
+  const kind = kindOf(now);
+  if (isPanel) lastValues.panel = { panel: now.panel };
+  choices("library-list", KINDS, kind, (next) => { if (next !== kind) send(lastValues[next]); });
+  drawExamples(kind, example?.[0]);
   $("library-parts").textContent = partNames(now).join("、");
-  $("library-try").textContent = example?.[1].try ?? "自己選的組合。";
+  $("library-try").textContent = [isPanel && UX_HOW[now.ux], example?.[1].try ?? "自己選的組合。"].filter(Boolean).join("");
+  choices("library-ux", UX, now.ux, (ux) => send({ ux }));
   $("library-canvas").hidden = !now.screen;
   $("library-screen-note").hidden = !now.screen;
   if (now.active && $<HTMLInputElement>("library-live").checked) updateScreen($("library-canvas"), now.screen);
 
   for (const part of document.querySelectorAll<HTMLElement>("[data-overlay-only]")) part.hidden = isPanel;
+  for (const part of document.querySelectorAll<HTMLElement>("[data-panel-only]")) part.hidden = !isPanel;
   if (!brightness.sending) {
     setInput("library-brightness", String(now.brightness));
     $("library-brightness-value").textContent = `${now.brightness}%`;
@@ -145,10 +164,7 @@ const checkbox = (id: string, label: string, props: Record<string, unknown>) =>
 function build() {
   const checked = (event: Event) => (event.target as HTMLInputElement).checked;
   $("ui-library").append(
-    h("div.card", { id: "library-list" }, Object.entries(EXAMPLES).map(([group, examples]) => [
-      h("h3", {}, group),
-      Object.entries(examples).map(([key, { name, values }]) => h("button", { "data-key": key, onclick: () => send(values) }, name)),
-    ])),
+    h("div.card", { id: "library-list", "aria-label": "UI 的種類" }),
     h("section.card", {},
       h("canvas", { id: "library-canvas", width: 360, height: 360, role: "img", "aria-label": "裝置的畫面" }),
       h("p.bad.small", { id: "library-message", role: "status" }),
@@ -180,12 +196,16 @@ function build() {
       h("section.card", { id: "library-content" },
         h("h2", {}, "預覽內容"),
         h("p.muted.small", {}, "只用來測試元件，不會儲存，也不會改變任何設定。"),
+        h("label.field", {}, "範例", h("select", { id: "library-example", onchange: (event: Event) => {
+          if (library) send(EXAMPLES[kindOf(library)][(event.target as HTMLSelectElement).value].values);
+        } })),
         h("p.muted.small", {}, "使用的元件：", h("span", { id: "library-parts" })),
         h("div", { "data-overlay-only": true },
           select("library-ring", "外圈", RINGS, (ring) => send({ ring } as Command)),
           select("library-middle", "中間", MIDDLES, (middle) => send({ middle } as Command)),
           select("library-button", "按鈕", BUTTONS, (button) => send({ button } as Command)),
           checkbox("library-check", "需要套用（middle-check）", { onchange: (event: Event) => send({ check: checked(event) }) })),
+        h("div", { "data-panel-only": true }, h("h3", {}, "操作方式"), h("div.actions", { id: "library-ux" })),
         range("library-hue", 360, "色相", (hue) => send({ hue })),
         checkbox("library-no-hue", "沒有顏色", { onchange: (event: Event) => send({ hue: checked(event) ? -1 : Number($<HTMLInputElement>("library-hue").value) }) }),
         h("div", { "data-overlay-only": true },

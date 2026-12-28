@@ -41,7 +41,8 @@ class RingLevel final : public Part {
 /// change it.
 class RingProgress final : public Part {
  public:
-  RingProgress(ContainerOverlay &container, int hue);
+  /// `whole`: all around, for a UI without a button at the bottom
+  RingProgress(ContainerOverlay &container, int hue, bool whole = false);
   void set(float level);
 
  protected:
@@ -81,27 +82,53 @@ class RingSpinDirection final : public Part {
 /// ring-trigger: an action can run, or was sent
 class RingTrigger final : public Part {
  public:
-  /// Add it before the middle, because the light can touch a long text
   RingTrigger(ContainerOverlay &container, int hue);
   void stop() override;
   /// The thin ring: one step of the knob runs the action
   void set_waiting(bool waiting);
-  /// A light fades in at the outer third of the screen, goes to the edge, flashes there, and becomes the thin ring
-  /// again. Takes FLASH_MS.
+  /// The ring lights up and fades back to the thin one. Nothing moves, so it stays clean on a slow screen. Takes
+  /// FLASH_MS.
   void play();
 
  protected:
   static void step(void *ring, int32_t ms);
-  static void draw(lv_event_t *event);
-  void show_(float outer, float width, lv_color_t color, float opacity);
-  Canvas &canvas_;
   Palette palette_;
-  int edge_;
-  lv_obj_t *ring_;
-  // The light, in design px. The thin ring stays below it.
-  float outer_, width_{style::TRIGGER_W};
-  lv_color_t color_;
-  float opacity_{1};
+  lv_obj_t *waiting_, *light_;
+};
+
+/// ring-rotation: a pointer that goes all around with the knob, for something without a start and an end
+class RingRotation final : public Part {
+ public:
+  RingRotation(ContainerOverlay &container, int hue);
+  void set(float degrees);
+
+ protected:
+  Canvas &canvas_;
+  int gap_deg_;
+  lv_obj_t *gap_, *pointer_;
+};
+
+/// ring-meters: two values beside each other, such as left and right. Both fill from the bottom.
+class RingMeters final : public Part {
+ public:
+  RingMeters(ContainerOverlay &container, int hue);
+  /// Both from 0 to 1
+  void set(float left, float right);
+
+ protected:
+  Canvas &canvas_;
+  lv_obj_t *arcs_[2];
+};
+
+/// ring-lights: one dot for each light of a ring, the first one at the top
+class RingLights final : public Part {
+ public:
+  RingLights(ContainerOverlay &container, int hue, int count);
+  void set(int index, bool on, lv_color_t color);
+
+ protected:
+  Palette palette_;
+  std::vector<lv_obj_t *> lights_;
 };
 
 /// ring-alert: needs the user now. 60 ticks like a clock, all of them flash together.

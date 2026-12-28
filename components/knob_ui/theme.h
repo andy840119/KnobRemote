@@ -70,9 +70,14 @@ static constexpr int BEFORE_DEG = 2;  ///< the gap at the value from before the 
 static constexpr int SPECTRUM_PARTS = 60;
 
 // ring-trigger
-static constexpr int TRIGGER_W = 16;     ///< of the thin ring that waits
-static constexpr int RIPPLE_FROM = 120;  ///< the light starts here and goes out to the edge: only the outer third
-static constexpr int RIPPLE_W = 32;      ///< of the light when it reaches the edge
+static constexpr int TRIGGER_W = 16;  ///< of the thin ring that waits
+
+// ring-meters
+static constexpr int METER_DEG = 160;  ///< length of each side
+
+// ring-lights
+static constexpr int LIGHT_R = 158;  ///< from the middle of the screen to each light
+static constexpr int LIGHT_SIZE_R = 15;
 
 // ring-waiting
 static constexpr int WAITING_BARS = 36;
@@ -113,6 +118,7 @@ static constexpr uint32_t ENTER_MS = 150;
 static constexpr uint32_t LEAVE_MS = 100;
 static constexpr int ENTER_FROM = 50;           ///< px: how far outside of the screen the ring starts
 static constexpr uint32_t FLASH_MS = 600;       ///< Button and Switch
+static constexpr uint32_t FLASH_FULL_MS = 100;  ///< of these at full brightness, then it fades
 static constexpr uint32_t SIDE_FLASH_MS = 150;  ///< − and +
 static constexpr uint32_t LIMIT_FLASH_MS = 150;  ///< turned past the end
 static constexpr uint32_t ALERT_FLASH_MS = 500;  ///< on, and the same time off

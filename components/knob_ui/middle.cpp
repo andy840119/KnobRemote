@@ -19,6 +19,39 @@ void MiddleValue::set(const Value &value) {
   this->canvas_.set_number(this->value_, this->unit_, value.value, value.unit, C, VALUE_Y, true, 250);
 }
 
+// ---------------- Reading ----------------
+
+static constexpr int READING_TITLE_Y = 82, READING_VALUE_Y = 162, READING_DETAIL_Y = 236, READING_FOOTER_Y = 272;
+static constexpr int READING_SIDE_X = 60;  ///< from the centre
+
+MiddleReading::MiddleReading(ContainerOverlay &container) : canvas_(container.canvas()) {
+  auto add = [&](const Font &font, lv_color_t color, float x, float y, int width = 0) {
+    return this->canvas_.label(container.middle(), font, "", color, x, y, width);
+  };
+  this->title_ = add(this->canvas_.text_s, style::muted(), C, READING_TITLE_Y);
+  this->value_ = add(this->canvas_.number_xl, style::text(), C, READING_VALUE_Y);
+  this->left_ = add(this->canvas_.text_s, style::text(), C - READING_SIDE_X, READING_DETAIL_Y);
+  this->right_ = add(this->canvas_.text_s, style::text(), C + READING_SIDE_X, READING_DETAIL_Y);
+  this->text_ = add(this->canvas_.text_s, style::text(), C, C);
+  this->footer_ = add(this->canvas_.text_s, style::muted(), C, READING_FOOTER_Y, 212);
+  lv_label_set_long_mode(this->footer_, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
+}
+
+void MiddleReading::set(const Value &value) {
+  const Font &small = this->canvas_.text_s;
+  this->canvas_.set_text(this->title_, small, value.title, C, READING_TITLE_Y);
+  this->canvas_.set_text(this->value_, this->canvas_.number_xl, value.value, C, READING_VALUE_Y);
+  this->canvas_.set_text(this->left_, small, value.left, C - READING_SIDE_X, READING_DETAIL_Y);
+  this->canvas_.set_text(this->right_, small, value.right, C + READING_SIDE_X, READING_DETAIL_Y);
+  this->canvas_.set_text(this->footer_, small, value.footer, C, READING_FOOTER_Y);
+  const float text_y = value.value.empty() ? C : READING_DETAIL_Y;
+  this->canvas_.set_text(this->text_, small, value.text, C, text_y);
+  if (this->has_value_ == value.value.empty()) {
+    this->has_value_ = !value.value.empty();
+    this->canvas_.move_label(this->text_, small, C, text_y);
+  }
+}
+
 // ---------------- Icon ----------------
 
 MiddleIcon::MiddleIcon(ContainerOverlay &container, int hue, Kind kind) : palette_(hue) {

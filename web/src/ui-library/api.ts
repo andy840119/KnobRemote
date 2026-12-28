@@ -1,10 +1,13 @@
 // What the device sends and takes, see Gallery::to_json() and Gallery::on_command() in components/knob_remote/gallery.cpp
 
-export type Ring = "none" | "level" | "progress" | "spectrum" | "spin_direction" | "trigger" | "alert" | "waiting" | "page";
-export type Middle = "none" | "value" | "icon" | "switch" | "plus_minus" | "status";
+export type Ring = "none" | "level" | "progress" | "spectrum" | "spin_direction" | "trigger" | "alert" | "waiting" | "page"
+  | "progress_whole" | "rotation" | "meters" | "lights";
+export type Middle = "none" | "value" | "icon" | "switch" | "plus_minus" | "status" | "reading";
 export type Button = "none" | "text" | "icon";
 /** An example panel. "none" is a full-screen UI. */
 export type Panel = "none" | "few" | "many" | "colors" | "center";
+/** How a panel is operated, see spec/device/interaction.md */
+export type Ux = "normal" | "knob";
 export type Lines = "none" | "thin" | "thick";
 export type MiddleColor = "black" | "fixed" | "by_value";
 export type Operation = "turn_left" | "turn_right" | "tap_middle" | "tap_button" | "enter" | "leave";
@@ -21,6 +24,7 @@ export interface Values {
   middle: Middle;
   button: Button;
   panel: Panel;
+  ux: Ux;
   check: boolean;
   hue: number;  // -1: no colour
   level: number;  // percent

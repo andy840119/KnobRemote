@@ -24,17 +24,24 @@ is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp).
 | `ring-alert` | `RingAlert` | `ring.h` |
 | `ring-waiting` | `RingWaiting` | `ring.h` |
 | `ring-page` | `RingPage` | `ring.h` |
+| `ring-rotation`: a pointer that goes all around | `RingRotation` | `ring.h` |
+| `ring-meters`: two values, left and right | `RingMeters` | `ring.h` |
+| `ring-lights`: one dot for each light | `RingLights` | `ring.h` |
 | `ring-bottom-button` | `RingBottomButton` | `ring_bottom.h` |
 | `middle-value` | `MiddleValue` | `middle.h` |
 | `middle-icon` | `MiddleIcon` | `middle.h` |
+| `middle-reading`, without an icon | `MiddleReading` | `middle.h` |
 | `middle-status` | `MiddleStatus` | `middle.h` |
 | `middle-check` | `MiddleCheck` | `middle.h` |
 | `panel-layout` | `PanelLayout` | `panel.h` |
 | `panel-segment` | `PanelSegment` | `panel.h` |
 | `panel-center` | `PanelCenter` | `panel.h` |
 
-Not made yet: the cards, the shade, the carousel, `ring-ticks`, `middle-options`, `middle-color`, `middle-fields`,
-`middle-reading` and `indicator-battery`.
+`ring-rotation`, `ring-meters` and `ring-lights` come from the hardware test and have no drawings in the UI library yet.
+The hardware test uses the same parts, so the style changes it too.
+
+Not made yet: the cards, the shade, the carousel, `ring-ticks`, `middle-options`, `middle-color`, `middle-fields`
+and `indicator-battery`.
 
 ## Use
 

@@ -3,7 +3,6 @@
 #include <lvgl.h>
 
 #include <string>
-#include <vector>
 
 #include "battery.h"
 #include "device_test.h"
@@ -13,14 +12,16 @@
 #include "style.h"
 #include "tab.h"
 
-#include "esphome/components/knob_ui/canvas.h"
+#include "esphome/components/knob_ui/container.h"
+#include "esphome/components/knob_ui/middle.h"
+#include "esphome/components/knob_ui/ring.h"
 
 namespace esphome::knob_remote {
 
-/// Draws the screens of the tests and nothing else. Tests decides what to show.
+/// Draws the screens of the tests and nothing else, with the parts of the UI library. Tests decides what to show.
 class Ui {
  public:
-  explicit Ui(knob_ui::Canvas &canvas) : canvas_(canvas) {}
+  explicit Ui(knob_ui::Canvas &canvas) : canvas_(canvas), overlay_(canvas) {}
 
   void setup(lv_obj_t *screen);
   /// Something else covers the tests, so they need no drawing
@@ -45,19 +46,24 @@ class Ui {
 
  protected:
   knob_ui::Canvas &canvas_;
+  knob_ui::ContainerOverlay overlay_;
   lv_obj_t *base_{nullptr};
 
   static void draw_pattern(lv_event_t *event);
-  void set_number_(int number);
-  void set_sides_(int left, int right);
+  /// Starts an empty screen
+  void clear_();
+  void show_reading_();
 
   Tab tab_{Tab::KNOB};
-  /// The parts of the screen that is shown. The ones that it does not have are nullptr.
+  knob_ui::MiddleReading::Value reading_;  ///< what the text in the middle shows
+  /// The parts of the screen that is shown. They belong to the overlay; the ones that it does not have are nullptr.
   struct View {
-    lv_obj_t *message{nullptr}, *number{nullptr}, *left{nullptr}, *right{nullptr};
-    lv_obj_t *pointer{nullptr}, *finger{nullptr}, *bar{nullptr}, *fps{nullptr};
-    lv_obj_t *meters[2]{};
-    std::vector<lv_obj_t *> lights;
+    knob_ui::MiddleReading *reading{nullptr};
+    knob_ui::RingRotation *rotation{nullptr};
+    knob_ui::RingProgress *progress{nullptr};
+    knob_ui::RingMeters *meters{nullptr};
+    knob_ui::RingLights *lights{nullptr};
+    lv_obj_t *finger{nullptr}, *bar{nullptr}, *fps{nullptr};
   } view_;
 };
 

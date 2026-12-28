@@ -85,6 +85,8 @@ class Tests final : public GestureListener {
 
   /// Shows the first test. Needs a Ui that is set up.
   void setup();
+  /// Another style: makes the screen again
+  void redraw() { this->show_tab_(this->tab_); }
   /// Returns true when there is a new answer for the web page, only while a page is open
   bool loop(uint32_t now);
   /// The answer for the web page

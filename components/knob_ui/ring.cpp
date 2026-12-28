@@ -14,6 +14,13 @@ static lv_obj_t *full_arc(ContainerOverlay &container, int width, lv_color_t col
                              look.arc_r);
 }
 
+// All around, without room for a button
+static lv_obj_t *whole_ring(ContainerOverlay &container, lv_color_t color) {
+  const Look &look = container.look();
+  return container.ring_part(container.canvas().circle_line(container.ring(), look.arc_r, look.arc_w, color),
+                             look.arc_r);
+}
+
 // ---------------- Pointer ----------------
 
 RingPointer::RingPointer(ContainerOverlay &container)
@@ -55,10 +62,18 @@ void RingLevel::set(float level, float before) {
   this->pointer_.set(level, before);
 }
 
-RingProgress::RingProgress(ContainerOverlay &container, int hue)
-    : canvas_(container.canvas()),
-      palette_(hue),
-      arc_(full_arc(container, container.look().arc_w, this->palette_.track)) {}
+RingProgress::RingProgress(ContainerOverlay &container, int hue, bool whole)
+    : canvas_(container.canvas()), palette_(hue) {
+  const Look &look = container.look();
+  if (!whole) {
+    this->arc_ = full_arc(container, look.arc_w, this->palette_.track);
+    return;
+  }
+  // An arc cannot end where it starts, so the track is a circle below it
+  whole_ring(container, this->palette_.track);
+  this->arc_ = container.ring_part(
+      this->canvas_.arc(container.ring(), 0, 359, look.arc_r, look.arc_w, this->palette_.track), look.arc_r);
+}
 
 void RingProgress::set(float level) { this->canvas_.set_arc_level(this->arc_, level, this->palette_.active); }
 
@@ -128,73 +143,94 @@ void RingSpinDirection::step(void *ring, int32_t lit) {
 
 // ---------------- Trigger ----------------
 
-RingTrigger::RingTrigger(ContainerOverlay &container, int hue)
-    : canvas_(container.canvas()),
-      palette_(hue),
-      edge_(container.look().arc_r),
-      outer_(this->edge_),
-      color_(this->palette_.track) {
-  this->ring_ = container.ring_part(this->canvas_.circle(container.middle(), C, C, this->edge_, style::bg()), this->edge_);
-  lv_obj_set_style_bg_opa(this->ring_, LV_OPA_TRANSP, 0);
-  lv_obj_add_event_cb(this->ring_, draw, LV_EVENT_DRAW_MAIN, this);
+RingTrigger::RingTrigger(ContainerOverlay &container, int hue) : palette_(hue) {
+  const Look &look = container.look();
+  auto ring = [&](int width, lv_color_t color) {
+    return container.ring_part(container.canvas().circle_line(container.ring(), look.arc_r, width, color), look.arc_r);
+  };
+  this->waiting_ = ring(style::TRIGGER_W, this->palette_.track);
+  this->light_ = ring(look.arc_w, this->palette_.active);
+  lv_obj_set_hidden(this->light_, true);
 }
 
 void RingTrigger::stop() { lv_anim_delete(this, step); }
 
-void RingTrigger::set_waiting(bool waiting) { lv_obj_set_hidden(this->ring_, !waiting); }
-
-void RingTrigger::show_(float outer, float width, lv_color_t color, float opacity) {
-  this->outer_ = outer;
-  this->width_ = width;
-  this->color_ = color;
-  this->opacity_ = opacity;
-  invalidate_ring(this->ring_, this->canvas_.px(style::RIPPLE_FROM - style::TRIGGER_W));
-}
+void RingTrigger::set_waiting(bool waiting) { lv_obj_set_hidden(this->waiting_, !waiting); }
 
 void RingTrigger::play() {
   this->set_waiting(true);
   animate(this, step, 0, style::FLASH_MS, style::FLASH_MS);
 }
 
-/// The first half: outwards, wider and brighter. The second half: back to the thin, dark ring.
 void RingTrigger::step(void *ring, int32_t ms) {
   auto *self = static_cast<RingTrigger *>(ring);
-  const float t = 2.0f * ms / style::FLASH_MS;
-  auto between = [](float from, float to, float share) { return from + (to - from) * share; };
-  auto color = [self](float share) {
-    return lv_color_mix(self->palette_.active, self->palette_.track, std::lround(255 * share));
+  const float faded = std::max<float>(ms - static_cast<int32_t>(style::FLASH_FULL_MS), 0) /
+                      (style::FLASH_MS - style::FLASH_FULL_MS);
+  const lv_opa_t opacity = std::lround(LV_OPA_COVER * (1 - faded));
+  lv_obj_set_hidden(self->light_, opacity == 0);
+  if (opacity == lv_obj_get_style_border_opa(self->light_, LV_PART_MAIN) && ms > 0)
+    return;
+  lv_obj_set_style_border_opa(self->light_, opacity, 0);
+}
+
+// ---------------- Rotation, meters and lights ----------------
+
+RingRotation::RingRotation(ContainerOverlay &container, int hue)
+    : canvas_(container.canvas()), gap_deg_(container.look().pointer_gap_deg) {
+  const Look &look = container.look();
+  whole_ring(container, Palette(hue).track);
+  auto arc = [&](int width, lv_color_t color) {
+    return container.ring_part(this->canvas_.arc(container.ring(), 0, 1, look.arc_r, width, color), look.arc_r);
   };
-  if (t < 1) {
-    const float out = ease_out(t);
-    self->show_(between(style::RIPPLE_FROM, self->edge_, out), between(style::TRIGGER_W, style::RIPPLE_W, out), color(t),
-                std::fmin(4 * t, 1.0f));
-  } else {
-    const float back = t - 1;
-    self->show_(self->edge_, between(style::RIPPLE_W, style::TRIGGER_W, back), color(1 - back), 1);
+  this->gap_ = arc(look.pointer_w + look.pointer_gap_w, style::bg());
+  lv_obj_set_hidden(this->gap_, look.pointer_gap_deg == 0);
+  this->pointer_ = arc(look.pointer_w, style::text());
+  this->set(0);
+}
+
+void RingRotation::set(float degrees) {
+  const float half = style::POINTER_DEG / 2.0f, middle = std::round(degrees);
+  this->canvas_.set_angles(this->gap_, middle - half - this->gap_deg_, middle + half + this->gap_deg_);
+  this->canvas_.set_angles(this->pointer_, middle - half, middle + half);
+}
+
+RingMeters::RingMeters(ContainerOverlay &container, int hue) : canvas_(container.canvas()) {
+  const Look &look = container.look();
+  const Palette palette(hue);
+  const float half = style::METER_DEG / 2.0f;
+  for (int right = 0; right < 2; right++) {
+    const float middle = right ? 90 : 270;
+    auto arc = [&](lv_color_t color) {
+      return container.ring_part(
+          this->canvas_.arc(container.ring(), middle - half, middle + half, look.arc_r, look.arc_w, color), look.arc_r);
+    };
+    arc(palette.track);
+    this->arcs_[right] = arc(palette.active);
+  }
+  this->set(0, 0);
+}
+
+void RingMeters::set(float left, float right) {
+  const float half = style::METER_DEG / 2.0f;
+  const float lengths[] = {std::clamp(left, 0.0f, 1.0f) * style::METER_DEG,
+                           std::clamp(right, 0.0f, 1.0f) * style::METER_DEG};
+  for (int side = 0; side < 2; side++)
+    lv_obj_set_hidden(this->arcs_[side], lengths[side] < 1);
+  this->canvas_.set_angles(this->arcs_[0], 270 - half, 270 - half + lengths[0]);
+  this->canvas_.set_angles(this->arcs_[1], 90 + half - lengths[1], 90 + half);
+}
+
+RingLights::RingLights(ContainerOverlay &container, int hue, int count) : palette_(hue) {
+  for (int i = 0; i < count; i++) {
+    const float angle = 360.0f * i / count;
+    this->lights_.push_back(container.canvas().circle(container.ring(), polar_x(angle, style::LIGHT_R),
+                                                      polar_y(angle, style::LIGHT_R), style::LIGHT_SIZE_R,
+                                                      this->palette_.track));
   }
 }
 
-void RingTrigger::draw(lv_event_t *event) {
-  auto *self = static_cast<RingTrigger *>(lv_event_get_user_data(event));
-  lv_area_t area;
-  lv_obj_get_coords(self->ring_, &area);
-  lv_draw_arc_dsc_t arc;
-  lv_draw_arc_dsc_init(&arc);
-  arc.center.x = (area.x1 + area.x2 + 1) / 2;
-  arc.center.y = (area.y1 + area.y2 + 1) / 2;
-  arc.start_angle = 0;
-  arc.end_angle = 360;
-  auto ring = [&](float outer, float width, lv_color_t color, float opacity) {
-    // The obj is larger while the ring enters or leaves
-    arc.radius = lv_area_get_width(&area) / 2 - self->canvas_.px(self->edge_ - outer);
-    arc.width = self->canvas_.px(width);
-    arc.color = color;
-    arc.opa = std::lround(255 * opacity);
-    lv_draw_arc(lv_event_get_layer(event), &arc);
-  };
-  if (self->outer_ < self->edge_)
-    ring(self->edge_, style::TRIGGER_W, self->palette_.track, 1);
-  ring(self->outer_, self->width_, self->color_, self->opacity_);
+void RingLights::set(int index, bool on, lv_color_t color) {
+  lv_obj_set_style_bg_color(this->lights_[index], on ? color : this->palette_.track, 0);
 }
 
 // ---------------- Alert and waiting ----------------

@@ -22,7 +22,7 @@ const newState = (): State => ({
 });
 
 const newLibrary = (): Library => ({
-  active: false, brightness: 100, ring: "level", middle: "value", button: "text", panel: "none", check: false, hue: 45, level: 60, on: false,
+  active: false, brightness: 100, ring: "level", middle: "value", button: "text", panel: "none", ux: "normal", check: false, hue: 45, level: 60, on: false,
   text: "亮度", icon: "lightbulb", theme: { overlay_lines: "thick", panel_lines: "thick", middle: "by_value" },
   screen: { width: 4, height: 2, swapped: true, picture: 1 }, events: [[1, 1000, "turn", "right", 2], [2, 2000, "tap", "item", 1]],
 });
@@ -70,11 +70,11 @@ after(async () => {
   server.close();
 });
 beforeEach(async () => {
+  await page?.close();  // first, so that its last commands do not change the new state
   state = newState();
   library = newLibrary();
   commands = [];
   errors.length = 0;
-  await page?.close();
   page = await browser.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
@@ -182,17 +182,35 @@ test("log: restart of the device and download", async () => {
 async function openLibrary() {
   await page.click("#parts [data-key=library]");
   await sent('{"active":true}');
-  await has("#library-list [aria-pressed=true]", "Slider");
+  await has("#library-list [aria-pressed=true]", "全螢幕 UI");
 }
 
 test("UI library: every example, and what it uses", async () => {
   await openLibrary();
   await has("#library-parts", "container-overlay、ring-level、middle-value、ring-bottom-button");
   await has("#library-log", "轉動  往右 2 格\n點選  第 2 個控制項");
-  for (const button of await page.locator("#library-list button").all()) {
-    await button.click();
-    await page.locator(`#library-list [data-key=${await button.getAttribute("data-key")}][aria-pressed=true]`).waitFor();
-  }
+  const choose = page.getByLabel("範例");
+  const tryAll = async () => {
+    const keys = await choose.locator("option:not([disabled])").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+    for (const key of keys) {
+      const before = commands.length;
+      await choose.selectOption(key);
+      for (let i = 0; i < 100 && commands.length === before; i++) await new Promise((done) => setTimeout(done, 20));
+      assert.equal(commands.length, before + 1);
+      assert.equal(await choose.inputValue(), key);
+    }
+    return keys.length;
+  };
+  assert.equal(await tryAll(), 13);
+  await page.getByLabel("外圈").selectOption("alert");
+  await page.waitForFunction(() => (document.getElementById("library-example") as HTMLSelectElement).value === "custom");
+  await page.click("#library-list [data-key=panel]");
+  await sent('{"panel":"few"}');
+  await has("#library-list [aria-pressed=true]", "Panel");
+  assert.equal(await tryAll(), 4);
+  await page.click("#library-ux [data-key=knob]");
+  await sent('{"ux":"knob"}');
+  await has("#library-try", "轉動移動白框");
   await has("#library-parts", "panel-layout");
   assert.equal(await page.locator("#library-ring").isVisible(), false, "a panel has no ring to choose");
   assert.deepEqual(errors, []);

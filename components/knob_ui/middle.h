@@ -23,6 +23,25 @@ class MiddleValue final : public Part {
   lv_obj_t *title_, *value_, *unit_;
 };
 
+/// middle-reading: something that can only be read. A small title, a large value, and up to two lines of details.
+class MiddleReading final : public Part {
+ public:
+  struct Value {
+    std::string title, value;
+    std::string left, right;  ///< below the value, beside each other
+    std::string text;         ///< below the value, or in its place when there is none
+    std::string footer;       ///< scrolls when it is long
+  };
+  explicit MiddleReading(ContainerOverlay &container);
+  /// Only what is different is drawn again
+  void set(const Value &value);
+
+ protected:
+  Canvas &canvas_;
+  lv_obj_t *title_, *value_, *left_, *right_, *text_, *footer_;
+  bool has_value_{false};
+};
+
 /// middle-icon: a large icon and one line, for an action without a value
 class MiddleIcon final : public Part {
  public:

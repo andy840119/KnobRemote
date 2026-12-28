@@ -1,6 +1,5 @@
-#ui-library { padding: 20px; max-width: 1240px; margin: auto; display: grid; grid-template-columns: 190px 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+#ui-library { padding: 20px; max-width: 1240px; margin: auto; display: grid; grid-template-columns: 130px 340px minmax(0, 1fr); gap: 16px; align-items: start; }
 #library-list { display: grid; gap: 4px; padding: 8px; }
-#library-list h3 { margin: 8px 12px 2px; }
 #library-list button { border: 0; padding: 9px 12px; text-align: left; }
 #library-list button[aria-pressed=true] { color: var(--accent); }
 #library-canvas { display: block; width: 100%; max-width: 360px; margin: 0 auto 12px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #6b737d; }

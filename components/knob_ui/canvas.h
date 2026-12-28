@@ -60,6 +60,8 @@ class Canvas {
   lv_obj_t *label(lv_obj_t *parent, const Font &font, const char *text, lv_color_t color, float x, float y,
                   int max_width = 0);
   lv_obj_t *icon(lv_obj_t *parent, int size, const char *glyph, lv_color_t color, float x, float y);
+  /// Does nothing when it is the same, so that it is not drawn again
+  void set_text(lv_obj_t *label, const Font &font, const std::string &text, float x, float y);
   void move_label(lv_obj_t *label, const Font &font, float x, float y);
   void set_font(lv_obj_t *label, const Font &font);
   /// A number and its unit, centred together. Smaller when it is wider than max_width.
@@ -84,9 +86,6 @@ class Canvas {
 static constexpr float DEG = static_cast<float>(M_PI) / 180.0f;
 inline float polar_x(float angle, float radius) { return style::C + radius * std::sin(angle * DEG); }
 inline float polar_y(float angle, float radius) { return style::C - radius * std::cos(angle * DEG); }
-/// Draws an obj that is a circle again, but only the ring between `inner` px and its edge. Much less than all of it, and
-/// the text in the middle is not drawn again.
-void invalidate_ring(lv_obj_t *obj, int inner);
 /// Is this point of the canvas on a part of the outer ring, for touching it?
 bool in_ring(float x, float y, float angle, float width);
 

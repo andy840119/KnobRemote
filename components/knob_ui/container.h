@@ -58,6 +58,8 @@ class ContainerOverlay {
     return pointer;
   }
   void set_tone(const Tone &tone);
+  /// For a black middle on a black screen: the circle behind it is not drawn
+  void hide_background() { lv_obj_set_hidden(this->fill_, true); }
   /// Shows it. The ring comes in from the edge.
   void enter();
   /// Shows it at once, for another state of the same UI

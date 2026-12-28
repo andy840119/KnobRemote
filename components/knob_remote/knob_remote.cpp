@@ -95,6 +95,8 @@ void KnobRemote::on_library_command_(const std::string &command) {
   if (this->gallery_.is_active() != was_active) {
     this->gestures_.ignore_until_release();
     this->ui_.set_covered(!was_active);
+    if (was_active)
+      this->tests_.redraw();
   }
   this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
 }

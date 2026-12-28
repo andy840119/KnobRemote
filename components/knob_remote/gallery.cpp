@@ -16,9 +16,11 @@ using namespace knob_ui;
 static const char *const TAG = "knob_remote.gallery";
 
 // The names for the web page, in the order of the enums
-static constexpr const char *RINGS[] = {"none",    "level", "progress", "spectrum", "spin_direction",
-                                        "trigger", "alert", "waiting",  "page"};
-static constexpr const char *MIDDLES[] = {"none", "value", "icon", "switch", "plus_minus", "status"};
+static constexpr const char *RINGS[] = {"none",     "level",  "progress", "spectrum", "spin_direction",
+                                        "trigger",  "alert",  "waiting",  "page",     "progress_whole",
+                                        "rotation", "meters", "lights"};
+static constexpr const char *UX[] = {"normal", "knob"};
+static constexpr const char *MIDDLES[] = {"none", "value", "icon", "switch", "plus_minus", "status", "reading"};
 static constexpr const char *BUTTONS[] = {"none", "text", "icon"};
 static constexpr const char *PANELS[] = {"none", "few", "many", "colors", "center"};
 static constexpr const char *LINES[] = {"thick", "thin", "none"};
@@ -31,6 +33,7 @@ static constexpr uint32_t REOPEN_MS = 900;      ///< after a tap on the button, 
 static constexpr uint32_t TRIGGER_MS = 700;     ///< until the next step runs ring-trigger again
 static constexpr size_t MAX_EVENTS = 40;
 static constexpr size_t MAX_TEXT = 60;
+static constexpr float RIGHT_METER = 0.7f;  ///< the right side of ring-meters shows this share of the level
 static constexpr int OWN_HUE = -2;  ///< of an example control: the hue of the web page
 
 static const char *key(const char *const *names, size_t count, size_t index) {
@@ -102,6 +105,7 @@ std::string Gallery::to_json(const Frame &frame) const {
   doc["middle"] = KEY(MIDDLES, this->middle_);
   doc["button"] = KEY(BUTTONS, this->button_);
   doc["panel"] = KEY(PANELS, this->panel_);
+  doc["ux"] = KEY(UX, this->ux_);
   doc["check"] = this->check_;
   doc["hue"] = this->hue_;
   doc["level"] = this->level_ / 10;
@@ -160,7 +164,10 @@ void Gallery::on_command(const std::string &json) {
     this->brightness_ = this->backlight_.get();
   }
   // Other parts, which come in like a new screen
-  build |= choose(doc["ring"], RINGS, this->ring_);
+  if (choose(doc["ring"], RINGS, this->ring_)) {
+    build = true;
+    this->position_ = this->left_ = this->right_ = 0;
+  }
   build |= choose(doc["middle"], MIDDLES, this->middle_);
   build |= choose(doc["button"], BUTTONS, this->button_);
   if (choose(doc["panel"], PANELS, this->panel_)) {
@@ -168,6 +175,7 @@ void Gallery::on_command(const std::string &json) {
     this->items_.clear();
     this->focus_ = 0;
   }
+  update |= choose(doc["ux"], UX, this->ux_);
   if (doc["check"].is<bool>()) {
     this->check_ = doc["check"].as<bool>();
     build = true;
@@ -241,7 +249,11 @@ void Gallery::open_(bool with_animation) {
   this->ring_spin_ = nullptr;
   this->ring_trigger_ = nullptr;
   this->ring_page_ = nullptr;
+  this->ring_rotation_ = nullptr;
+  this->ring_meters_ = nullptr;
+  this->ring_lights_ = nullptr;
   this->middle_value_ = nullptr;
+  this->middle_reading_ = nullptr;
   this->middle_icon_ = nullptr;
   this->middle_status_ = nullptr;
   this->bottom_ = nullptr;
@@ -253,7 +265,9 @@ void Gallery::open_(bool with_animation) {
   }
 
   const bool beside_ring = this->ring_ == Ring::LEVEL || this->ring_ == Ring::PROGRESS ||
-                           this->ring_ == Ring::SPECTRUM || this->ring_ == Ring::SPIN_DIRECTION;
+                           this->ring_ == Ring::SPECTRUM || this->ring_ == Ring::SPIN_DIRECTION ||
+                           this->ring_ == Ring::PROGRESS_WHOLE || this->ring_ == Ring::ROTATION ||
+                           this->ring_ == Ring::METERS;
   this->overlay_.open(!beside_ring);
   switch (this->ring_) {
     case Ring::NONE:
@@ -282,6 +296,18 @@ void Gallery::open_(bool with_animation) {
     case Ring::PAGE:
       this->ring_page_ = this->overlay_.add<RingPage>(RingPage::Size::LARGE, RingPage::Side::TOP);
       break;
+    case Ring::PROGRESS_WHOLE:
+      this->ring_progress_ = this->overlay_.add<RingProgress>(this->hue_, true);
+      break;
+    case Ring::ROTATION:
+      this->ring_rotation_ = this->overlay_.add<RingRotation>(this->hue_);
+      break;
+    case Ring::METERS:
+      this->ring_meters_ = this->overlay_.add<RingMeters>(this->hue_);
+      break;
+    case Ring::LIGHTS:
+      this->ring_lights_ = this->overlay_.add<RingLights>(this->hue_, LIGHTS);
+      break;
   }
   switch (this->middle_) {
     case Middle::NONE:
@@ -300,6 +326,9 @@ void Gallery::open_(bool with_animation) {
       break;
     case Middle::STATUS:
       this->middle_status_ = this->overlay_.add<MiddleStatus>();
+      break;
+    case Middle::READING:
+      this->middle_reading_ = this->overlay_.add<MiddleReading>();
       break;
   }
   if (this->button_ != Button::NONE)
@@ -363,12 +392,20 @@ void Gallery::refresh_() {
     this->ring_trigger_->set_waiting(this->trigger_at_ == 0 && !filled);
   if (this->ring_page_ != nullptr)
     this->ring_page_->set(PAGES, this->page_);
+  if (this->ring_rotation_ != nullptr)
+    this->ring_rotation_->set(360.0f * this->position_ / this->steps_per_turn_);
+  if (this->ring_meters_ != nullptr)
+    this->ring_meters_->set(level, level * RIGHT_METER);
+  for (int i = 0; this->ring_lights_ != nullptr && i < LIGHTS; i++)
+    this->ring_lights_->set(i, i == (this->position_ % LIGHTS + LIGHTS) % LIGHTS, Palette(this->hue_).active);
   this->overlay_.set_tone(tone);
 
   if (this->middle_value_ != nullptr) {
     const char *unit = this->ring_ == Ring::SPECTRUM ? "K" : this->ring_ == Ring::PROGRESS ? "" : "%";
     this->middle_value_->set({.title = this->text_, .value = this->number_(), .unit = unit});
   }
+  if (this->middle_reading_ != nullptr)
+    this->refresh_reading_();
   if (this->middle_icon_ != nullptr) {
     this->middle_icon_->set({.icon = glyph,
                              .text = this->middle_ != Middle::SWITCH ? this->text_ : this->on_ ? "開啟" : "關閉",
@@ -389,6 +426,21 @@ void Gallery::refresh_() {
   }
   if (this->middle_check_ != nullptr)
     this->middle_check_->set(waiting);
+}
+
+void Gallery::refresh_reading_() {
+  MiddleReading::Value value{.title = this->text_, .value = this->number_()};
+  if (this->ring_ == Ring::ROTATION) {
+    value.value = std::to_string(this->position_);
+    value.left = "左 " + std::to_string(this->left_);
+    value.right = "右 " + std::to_string(this->right_);
+  } else if (this->ring_ == Ring::LIGHTS) {
+    value.value = std::to_string((this->position_ % LIGHTS + LIGHTS) % LIGHTS + 1);
+  } else if (this->ring_ == Ring::METERS) {
+    value.left = "左 " + value.value;
+    value.right = "右 " + std::to_string(std::lround(this->level_ * RIGHT_METER / 10));
+  }
+  this->middle_reading_->set(value);
 }
 
 // ---------------- Input ----------------
@@ -414,6 +466,7 @@ void Gallery::turned(int steps) {
   switch (this->ring_) {
     case Ring::LEVEL:
     case Ring::SPECTRUM:
+    case Ring::METERS:
       this->step_level_(steps);
       break;
     case Ring::SPIN_DIRECTION:
@@ -425,6 +478,12 @@ void Gallery::turned(int steps) {
         this->ring_trigger_->play();
         this->report_("run", "");
       }
+      break;
+    case Ring::ROTATION:
+    case Ring::LIGHTS:
+      this->position_ += steps;
+      (steps > 0 ? this->right_ : this->left_) += std::abs(steps);
+      this->refresh_();
       break;
     case Ring::PAGE: {
       const int page = std::clamp(this->page_ + steps, 0, PAGES - 1);
@@ -458,7 +517,9 @@ void Gallery::step_level_(int steps) {
 
 void Gallery::on_tap(int x, int y) {
   if (this->panel_ != Panel::NONE) {
-    this->tap_item_(PanelLayout::item_at(this->canvas_, this->items_, x, y));
+    const int index = PanelLayout::item_at(this->canvas_, this->items_, x, y);
+    // In Knob UX, a tap anywhere is for the current control
+    this->tap_item_(this->ux_ == Ux::KNOB && index != PanelLayout::BUTTON ? this->focus_ : index);
   } else if (this->overlay_.is_open()) {
     this->tap_part_(this->overlay_.part_at(x, y));
   }
@@ -533,6 +594,14 @@ static std::vector<PanelItem> example_items(const Canvas &canvas, int panel) {
   }
 }
 
+PanelItem Gallery::shown_item_(size_t index) const {
+  PanelItem item = this->items_[index];
+  item.focused = this->ux_ == Ux::KNOB && static_cast<int>(index) == this->focus_;
+  if (item.hue == OWN_HUE)
+    item.hue = this->hue_;
+  return item;
+}
+
 void Gallery::open_panel_() {
   this->layout_ = nullptr;
   this->panel_button_ = nullptr;
@@ -542,12 +611,9 @@ void Gallery::open_panel_() {
     return;
   if (this->items_.empty())
     this->items_ = example_items(this->canvas_, static_cast<int>(this->panel_));
-  std::vector<PanelItem> items = this->items_;
-  for (size_t i = 0; i < items.size(); i++) {
-    items[i].focused = static_cast<int>(i) == this->focus_;
-    if (items[i].hue == OWN_HUE)
-      items[i].hue = this->hue_;
-  }
+  std::vector<PanelItem> items;
+  for (size_t i = 0; i < this->items_.size(); i++)
+    items.push_back(this->shown_item_(i));
   this->layout_ = std::make_unique<PanelLayout>(this->canvas_, this->panel_layer_, items);
   this->panel_button_ = std::make_unique<RingBottomButton>(this->canvas_, this->panel_layer_, this->canvas_.panel_look());
   this->panel_button_->set(
@@ -558,11 +624,28 @@ void Gallery::open_panel_() {
   this->changed_ = true;
 }
 
-/// The knob goes from one control to the next, in the order of the list
+/// In Knob UX, the knob goes from one control to the next, in the order of the list. Otherwise it adjusts the main one,
+/// which is the first that it can adjust.
 void Gallery::turn_panel_(int steps) {
+  if (this->ux_ == Ux::NORMAL) {
+    for (size_t i = 0; i < this->items_.size(); i++) {
+      if (std::isnan(this->items_[i].level))
+        continue;
+      set_level_(this->items_[i], this->items_[i].level + steps * STEP / 1000.0f);
+      this->layout_->set(i, this->shown_item_(i));
+      return;
+    }
+    return;
+  }
   const int count = this->items_.size();
   this->focus_ = ((this->focus_ + steps) % count + count) % count;
   this->open_panel_();
+}
+
+void Gallery::set_level_(PanelItem &item, float level) {
+  item.level = std::clamp(level, 0.0f, 1.0f);
+  if (!item.number.empty())
+    item.number = std::to_string(std::lround(16 + 14 * item.level));
 }
 
 void Gallery::tap_item_(int index) {
@@ -580,9 +663,7 @@ void Gallery::tap_item_(int index) {
     return;
   PanelItem &item = this->items_[index];
   if (!std::isnan(item.level)) {
-    item.level = item.level > 0.95f ? 0 : std::fmin(item.level + 0.1f, 1.0f);
-    if (!item.number.empty())
-      item.number = std::to_string(std::lround(16 + 14 * item.level));
+    set_level_(item, item.level > 0.95f ? 0 : item.level + 0.1f);
   } else if (!item.plus_minus) {
     item.on = !item.on;
   }

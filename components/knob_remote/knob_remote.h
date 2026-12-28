@@ -44,7 +44,10 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
     this->tests_.set_complete_pictures(from_bottom);
   }
   void set_pulses_per_step(int pulses) { this->pulses_per_step_ = pulses; }
-  void set_steps_per_turn(int steps) { this->tests_.set_steps_per_turn(steps); }
+  void set_steps_per_turn(int steps) {
+    this->tests_.set_steps_per_turn(steps);
+    this->gallery_.set_steps_per_turn(steps);
+  }
   void set_test_pin(size_t line, int pin) { this->tests_.set_pin(line, pin); }
   /// The vibration chip. Without one, vibrating runs the `on_vibrate` automation.
   void set_motor(MotorBus *bus) { this->motor_ = std::make_unique<Motor>(bus); }

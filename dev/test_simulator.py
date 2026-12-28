@@ -243,6 +243,10 @@ async def run(program, shots):
         "countdown": {"ring": "progress", "middle": "value", "button": "icon", "level": 100, "on": False, "hue": 200},
         "alert": {"ring": "alert", "middle": "status", "button": "none", "icon": "bell-ring", "hue": 0},
         "waiting": {"ring": "waiting", "middle": "status", "button": "none", "icon": "wifi-sync", "hue": 210},
+        "rotation": {"ring": "rotation", "middle": "reading", "button": "none", "text": "旋鈕"},
+        "battery": {"ring": "progress_whole", "middle": "reading", "button": "none", "level": 60},
+        "meters": {"ring": "meters", "middle": "reading", "button": "none", "level": 60},
+        "lights": {"ring": "lights", "middle": "reading", "button": "none"},
         "page": {"ring": "page", "middle": "none", "button": "text"},
     }.items():
         now = await library(check=False, panel="none", **values)
@@ -253,6 +257,8 @@ async def run(program, shots):
             await settle(2.3)
             now = await library()
             check("the time runs", (now["on"], now["level"] < 100), (True, True))
+        if name == "meters":
+            check("the knob changes the meters", (await library())["level"], 65)
         if name == "switch":
             check("the knob switches it on", (await library())["on"], True)
         await shot(f"library-{name}")
@@ -268,6 +274,14 @@ async def run(program, shots):
     now = await library()
     check("a panel tells which control was tapped", kinds_after(now, last), [("tap", "item", 0), ("tap", "button", 0)])
     check("the button of a panel shows the next one", now["panel"], "few")
+    last = (await library(ux="knob"))["events"][-1][0]
+    await turn(2)
+    await shot("library-panel-knob-ux")
+    await tap(180, 40)
+    check("in Knob UX, a tap anywhere is for the current control", kinds_after(await library(), last)[-1], ("tap", "item", 2))
+    await library(ux="normal")
+    await turn(-4)
+    await shot("library-panel-normal-ux")
     await web("/api/library", b"oops")
     now = await library(ring="nothing", icon="nothing", hue=999, level=-5)
     check("unknown values change nothing", (now["ring"], now["icon"], now["hue"], now["level"]), ("level", "wifi-sync", 360, 0))
