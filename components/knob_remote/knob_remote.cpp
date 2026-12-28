@@ -17,6 +17,8 @@ void KnobRemote::setup() {
   this->canvas_.setup(this->lvgl_->get_width(), this->lvgl_->get_height());
   this->ui_.setup(screen);
   this->gallery_.setup(screen);
+  // Ends a test that is still running, such as the LEDs
+  this->gallery_.set_on_open([this]() { this->tests_.on_command("show knob"); });
 #ifdef USE_HOST
   // The window of the simulator is square, the real screen is round
   this->canvas_.circle_line(this->canvas_.layer(screen), knob_ui::style::C * 1.45f, knob_ui::style::C * 0.45f,
@@ -91,8 +93,6 @@ void KnobRemote::on_library_command_(const std::string &command) {
       !(this->theme_preference_.save(&this->canvas_.theme) && global_preferences->sync()))
     ESP_LOGW(TAG, "The style could not be saved");
   if (this->gallery_.is_active() != was_active) {
-    if (!was_active)
-      this->tests_.on_command("show knob");  // ends a test that is still running, such as the LEDs
     this->gestures_.ignore_until_release();
     this->ui_.set_covered(!was_active);
   }

@@ -28,7 +28,7 @@ static constexpr const char *SWIPES[] = {"left", "right", "up", "down"};  // as 
 static constexpr int STEP = 50;                 ///< of the level for one step of the knob: 5 %
 static constexpr int DURATION_S = 60;           ///< of ring-progress
 static constexpr uint32_t REOPEN_MS = 900;      ///< after a tap on the button, so that both animations are seen
-static constexpr uint32_t TRIGGER_MS = 1200;    ///< until ring-trigger waits again
+static constexpr uint32_t TRIGGER_MS = 700;     ///< until the next step runs ring-trigger again
 static constexpr size_t MAX_EVENTS = 40;
 static constexpr size_t MAX_TEXT = 60;
 static constexpr int OWN_HUE = -2;  ///< of an example control: the hue of the web page
@@ -68,7 +68,7 @@ bool Gallery::loop(uint32_t now) {
       this->open_(true);
     if (this->trigger_at_ != 0 && now - this->trigger_at_ >= TRIGGER_MS) {
       this->trigger_at_ = 0;
-      this->open_(false);
+      this->refresh_();
     }
     if (this->ring_ == Ring::PROGRESS && this->on_ && now - this->second_at_ >= 1000) {
       this->second_at_ = now;
@@ -108,6 +108,7 @@ std::string Gallery::to_json(const Frame &frame) const {
   doc["on"] = this->on_;
   doc["text"] = this->text_;
   doc["icon"] = this->icon_;
+  doc["brightness"] = this->backlight_.get();
   JsonObject theme = doc["theme"].to<JsonObject>();
   theme["overlay_lines"] = KEY(LINES, this->canvas_.theme.overlay_lines);
   theme["panel_lines"] = KEY(LINES, this->canvas_.theme.panel_lines);
@@ -145,6 +146,18 @@ void Gallery::on_command(const std::string &json) {
     this->active_ = doc["active"].as<bool>();
     lv_obj_set_hidden(this->root_, !this->active_);
     build = this->active_;
+    if (this->active_) {
+      this->on_open_();
+      this->old_brightness_ = this->backlight_.get();
+      if (this->brightness_ != 0)
+        this->backlight_.set(this->brightness_);
+    } else {
+      this->backlight_.set(this->old_brightness_);
+    }
+  }
+  if (this->active_ && doc["brightness"].is<int>()) {
+    this->backlight_.set(doc["brightness"].as<int>());
+    this->brightness_ = this->backlight_.get();
   }
   // Other parts, which come in like a new screen
   build |= choose(doc["ring"], RINGS, this->ring_);

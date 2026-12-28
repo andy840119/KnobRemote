@@ -68,7 +68,11 @@ static constexpr int POINTER_DEG = 8;
 static constexpr int SEAM_W = 2;      ///< of Lines::THIN
 static constexpr int BEFORE_DEG = 2;  ///< the gap at the value from before the change
 static constexpr int SPECTRUM_PARTS = 60;
-static constexpr int TRIGGER_W = 16;  ///< thin ring of ring-trigger
+
+// ring-trigger
+static constexpr int TRIGGER_W = 16;     ///< of the thin ring that waits
+static constexpr int RIPPLE_FROM = 120;  ///< the light starts here and goes out to the edge: only the outer third
+static constexpr int RIPPLE_W = 32;      ///< of the light when it reaches the edge
 
 // ring-waiting
 static constexpr int WAITING_BARS = 36;

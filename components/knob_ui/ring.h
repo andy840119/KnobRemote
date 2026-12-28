@@ -81,20 +81,27 @@ class RingSpinDirection final : public Part {
 /// ring-trigger: an action can run, or was sent
 class RingTrigger final : public Part {
  public:
-  /// Add it before the middle, because the light grows behind the text
+  /// Add it before the middle, because the light can touch a long text
   RingTrigger(ContainerOverlay &container, int hue);
   void stop() override;
   /// The thin ring: one step of the knob runs the action
   void set_waiting(bool waiting);
-  /// A ring grows from the centre once
+  /// A light fades in at the outer third of the screen, goes to the edge, flashes there, and becomes the thin ring
+  /// again. Takes FLASH_MS.
   void play();
 
  protected:
-  static void step(void *ring, int32_t diameter);
+  static void step(void *ring, int32_t ms);
+  static void draw(lv_event_t *event);
+  void show_(float outer, float width, lv_color_t color, float opacity);
   Canvas &canvas_;
   Palette palette_;
-  int outer_;
-  lv_obj_t *waiting_, *light_;
+  int edge_;
+  lv_obj_t *ring_;
+  // The light, in design px. The thin ring stays below it.
+  float outer_, width_{style::TRIGGER_W};
+  lv_color_t color_;
+  float opacity_{1};
 };
 
 /// ring-alert: needs the user now. 60 ticks like a clock, all of them flash together.

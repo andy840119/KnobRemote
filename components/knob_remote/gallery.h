@@ -2,9 +2,11 @@
 
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <string>
 #include <vector>
 
+#include "backlight.h"
 #include "frame.h"
 #include "gesture.h"
 
@@ -20,9 +22,11 @@ namespace esphome::knob_remote {
 /// and the touches like a real screen. No device at home is involved. It is also an example of how to use the library.
 class Gallery final : public GestureListener {
  public:
-  explicit Gallery(knob_ui::Canvas &canvas) : canvas_(canvas), overlay_(canvas) {}
+  Gallery(knob_ui::Canvas &canvas, Backlight &backlight) : canvas_(canvas), backlight_(backlight), overlay_(canvas) {}
 
   void setup(lv_obj_t *screen);
+  /// Called before the preview opens, to end what it covers
+  void set_on_open(std::function<void()> on_open) { this->on_open_ = std::move(on_open); }
   bool is_active() const { return this->active_; }
   /// Returns true when there is a new answer for the web page
   bool loop(uint32_t now);
@@ -63,11 +67,16 @@ class Gallery final : public GestureListener {
   void report_(const char *kind, const char *detail, int value = 0);
 
   knob_ui::Canvas &canvas_;
+  Backlight &backlight_;
   knob_ui::ContainerOverlay overlay_;
   GestureRecognizer gestures_{this};
   lv_obj_t *root_{nullptr}, *panel_layer_{nullptr};
+  std::function<void()> on_open_;
   bool active_{false};
   bool changed_{false};
+
+  int brightness_{0};      ///< percent, 0 until the page changes it. Comes back when the preview opens again.
+  int old_brightness_{0};  ///< from before the preview, for the tests
 
   // What is shown. Everything here comes from the web page or changes with the knob.
   Ring ring_{Ring::LEVEL};

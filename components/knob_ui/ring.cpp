@@ -129,31 +129,72 @@ void RingSpinDirection::step(void *ring, int32_t lit) {
 // ---------------- Trigger ----------------
 
 RingTrigger::RingTrigger(ContainerOverlay &container, int hue)
-    : canvas_(container.canvas()), palette_(hue), outer_(container.look().arc_r) {
-  this->light_ = this->canvas_.circle_line(container.middle(), style::ARC_W, style::ARC_W, this->palette_.track);
-  lv_obj_set_hidden(this->light_, true);
-  this->waiting_ = container.ring_part(
-      this->canvas_.circle_line(container.ring(), this->outer_, style::TRIGGER_W, this->palette_.track), this->outer_);
+    : canvas_(container.canvas()),
+      palette_(hue),
+      edge_(container.look().arc_r),
+      outer_(this->edge_),
+      color_(this->palette_.track) {
+  this->ring_ = container.ring_part(this->canvas_.circle(container.middle(), C, C, this->edge_, style::bg()), this->edge_);
+  lv_obj_set_style_bg_opa(this->ring_, LV_OPA_TRANSP, 0);
+  lv_obj_add_event_cb(this->ring_, draw, LV_EVENT_DRAW_MAIN, this);
 }
 
 void RingTrigger::stop() { lv_anim_delete(this, step); }
 
-void RingTrigger::set_waiting(bool waiting) { lv_obj_set_hidden(this->waiting_, !waiting); }
+void RingTrigger::set_waiting(bool waiting) { lv_obj_set_hidden(this->ring_, !waiting); }
 
-void RingTrigger::play() {
-  this->set_waiting(false);
-  lv_obj_set_hidden(this->light_, false);
-  // Dark until it is at the edge, so that the name on it is readable
-  lv_obj_set_style_border_color(this->light_, this->palette_.track, 0);
-  animate(this, step, this->canvas_.px(2 * style::ARC_W), this->canvas_.px(2 * this->outer_), style::FLASH_MS * 3 / 4,
-          ease_out_path, [](lv_anim_t *anim) {
-            auto *self = static_cast<RingTrigger *>(anim->var);
-            lv_obj_set_style_border_color(self->light_, self->palette_.active, 0);
-          });
+void RingTrigger::show_(float outer, float width, lv_color_t color, float opacity) {
+  this->outer_ = outer;
+  this->width_ = width;
+  this->color_ = color;
+  this->opacity_ = opacity;
+  invalidate_ring(this->ring_, this->canvas_.px(style::RIPPLE_FROM - style::TRIGGER_W));
 }
 
-void RingTrigger::step(void *ring, int32_t diameter) {
-  lv_obj_set_size(static_cast<RingTrigger *>(ring)->light_, diameter, diameter);
+void RingTrigger::play() {
+  this->set_waiting(true);
+  animate(this, step, 0, style::FLASH_MS, style::FLASH_MS);
+}
+
+/// The first half: outwards, wider and brighter. The second half: back to the thin, dark ring.
+void RingTrigger::step(void *ring, int32_t ms) {
+  auto *self = static_cast<RingTrigger *>(ring);
+  const float t = 2.0f * ms / style::FLASH_MS;
+  auto between = [](float from, float to, float share) { return from + (to - from) * share; };
+  auto color = [self](float share) {
+    return lv_color_mix(self->palette_.active, self->palette_.track, std::lround(255 * share));
+  };
+  if (t < 1) {
+    const float out = ease_out(t);
+    self->show_(between(style::RIPPLE_FROM, self->edge_, out), between(style::TRIGGER_W, style::RIPPLE_W, out), color(t),
+                std::fmin(4 * t, 1.0f));
+  } else {
+    const float back = t - 1;
+    self->show_(self->edge_, between(style::RIPPLE_W, style::TRIGGER_W, back), color(1 - back), 1);
+  }
+}
+
+void RingTrigger::draw(lv_event_t *event) {
+  auto *self = static_cast<RingTrigger *>(lv_event_get_user_data(event));
+  lv_area_t area;
+  lv_obj_get_coords(self->ring_, &area);
+  lv_draw_arc_dsc_t arc;
+  lv_draw_arc_dsc_init(&arc);
+  arc.center.x = (area.x1 + area.x2 + 1) / 2;
+  arc.center.y = (area.y1 + area.y2 + 1) / 2;
+  arc.start_angle = 0;
+  arc.end_angle = 360;
+  auto ring = [&](float outer, float width, lv_color_t color, float opacity) {
+    // The obj is larger while the ring enters or leaves
+    arc.radius = lv_area_get_width(&area) / 2 - self->canvas_.px(self->edge_ - outer);
+    arc.width = self->canvas_.px(width);
+    arc.color = color;
+    arc.opa = std::lround(255 * opacity);
+    lv_draw_arc(lv_event_get_layer(event), &arc);
+  };
+  if (self->outer_ < self->edge_)
+    ring(self->edge_, style::TRIGGER_W, self->palette_.track, 1);
+  ring(self->outer_, self->width_, self->color_, self->opacity_);
 }
 
 // ---------------- Alert and waiting ----------------

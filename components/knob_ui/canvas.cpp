@@ -195,6 +195,32 @@ void Canvas::draw_seam(lv_event_t *event) {
   lv_draw_line(lv_event_get_layer(event), &line);
 }
 
+void invalidate_ring(lv_obj_t *obj, int inner) {
+  static constexpr int BANDS = 12;
+  lv_area_t all;
+  lv_obj_get_coords(obj, &all);
+  const int size = lv_area_get_width(&all);
+  const float middle = size / 2.0f;
+  for (int i = 0; i < BANDS; i++) {
+    const int top = size * i / BANDS, bottom = size * (i + 1) / BANDS - 1;
+    // The rows of the band that are the furthest from and the closest to the middle
+    const float far = std::fmax(std::fabs(top - middle), std::fabs(bottom + 1 - middle));
+    const float near = top < middle && bottom + 1 > middle ? 0 : std::fmin(std::fabs(top - middle), std::fabs(bottom + 1 - middle));
+    const int outside = std::ceil(std::sqrt(std::fmax(middle * middle - near * near, 0.0f))) + 1;
+    const int hole = far < inner ? static_cast<int>(std::sqrt(inner * inner - far * far)) - 1 : 0;
+    auto invalidate = [&](int left, int right) {
+      const lv_area_t area{all.x1 + std::max(left, 0), all.y1 + top, all.x1 + std::min(right, size - 1), all.y1 + bottom};
+      lv_obj_invalidate_area(obj, &area);
+    };
+    if (hole <= 0) {
+      invalidate(middle - outside, middle + outside);
+    } else {
+      invalidate(middle - outside, middle - hole);
+      invalidate(middle + hole, middle + outside);
+    }
+  }
+}
+
 bool in_ring(float x, float y, float angle, float width) {
   if (std::hypot(x - C, y - C) <= look_of(Lines::THICK).center_r)
     return false;

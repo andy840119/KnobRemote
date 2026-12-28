@@ -34,13 +34,14 @@ export type LibraryEvent = [id: number, ms: number, kind: string, detail: string
 
 export interface Library extends Values {
   active: boolean;
+  brightness: number;  // percent, of the real screen
   theme: Theme;
   /** Only when the board collects complete pictures. Another `picture`: the screen has changed. */
   screen?: { width: number; height: number; swapped: boolean; picture: number };
   events: LibraryEvent[];
 }
 
-export type Command = Partial<Values> & { active?: boolean; theme?: Partial<Theme>; do?: Operation };
+export type Command = Partial<Values> & { active?: boolean; brightness?: number; theme?: Partial<Theme>; do?: Operation };
 
 async function check(answer: Response) {
   if (!answer.ok) throw new Error(String(answer.status));

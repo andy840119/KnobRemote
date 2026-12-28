@@ -59,6 +59,20 @@ async function importTheme(input: HTMLInputElement) {
   else sendTheme(theme, "已匯入，並儲存到裝置", before);
 }
 
+/** Sends while the slider moves, but only the newest value when the device is slower */
+const brightness = { wanted: 0, sending: false };
+async function sendBrightness(value: number) {
+  brightness.wanted = value;
+  $("library-brightness-value").textContent = `${value}%`;
+  if (brightness.sending) return;  // the loop below also sends this one
+  brightness.sending = true;
+  for (let sent = 0; sent !== brightness.wanted;) {
+    sent = brightness.wanted;
+    await send({ brightness: sent });
+  }
+  brightness.sending = false;
+}
+
 async function poll(id: number) {
   if (id !== run || !isOpen()) return;
   try {
@@ -92,6 +106,10 @@ function draw() {
   if (now.active && $<HTMLInputElement>("library-live").checked) updateScreen($("library-canvas"), now.screen);
 
   for (const part of document.querySelectorAll<HTMLElement>("[data-overlay-only]")) part.hidden = isPanel;
+  if (!brightness.sending) {
+    setInput("library-brightness", String(now.brightness));
+    $("library-brightness-value").textContent = `${now.brightness}%`;
+  }
   setInput("library-ring", now.ring);
   setInput("library-middle", now.middle);
   setInput("library-button", now.button);
@@ -135,6 +153,9 @@ function build() {
       h("canvas", { id: "library-canvas", width: 360, height: 360, role: "img", "aria-label": "裝置的畫面" }),
       h("p.bad.small", { id: "library-message", role: "status" }),
       h("p", { id: "library-try" }),
+      h("h3", {}, h("label", { htmlFor: "library-brightness" }, "裝置的螢幕亮度"), " ", h("span", { id: "library-brightness-value" })),
+      h("input", { type: "range", id: "library-brightness", min: "1", max: "100", oninput: (event: Event) => sendBrightness(Number((event.target as HTMLInputElement).value)) }),
+      h("p.muted.small", {}, "只在這個頁面使用，切回硬體測試會恢復。上面的畫面不會跟著變暗。"),
       h("p.muted.small", {}, "可以直接操作裝置，或用這些按鈕："),
       h("div.actions", { id: "library-operations" }, (Object.entries(OPERATIONS) as [Operation, string][]).map(([key, name]) =>
         h("button", { "data-key": key, "data-overlay-only": key === "enter" || key === "leave", onclick: () => send({ do: key }) }, name))),

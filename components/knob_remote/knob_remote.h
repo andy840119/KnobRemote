@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 
+#include "backlight.h"
 #include "frame.h"
 #include "gallery.h"
 #include "gesture.h"
@@ -57,7 +58,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_microphone(microphone::Microphone *microphone) { this->tests_.set_microphone(microphone); }
 #endif
 #ifdef USE_LIGHT
-  void set_backlight(light::LightState *light) { this->tests_.set_backlight(light); }
+  void set_backlight(light::LightState *light) { this->backlight_.set_light(light); }
   void set_light_ring(light::LightState *light, size_t top) { this->tests_.set_light_ring(light, top); }
 #endif
   void set_text_s_font(font::Font *font, int size, font::Font *second = nullptr) {
@@ -121,9 +122,10 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   Ui ui_{this->canvas_};
   Frame frame_;
   bool complete_pictures_{false};
-  Tests tests_{this->ui_, this->frame_};
+  Backlight backlight_;
+  Tests tests_{this->ui_, this->frame_, this->backlight_};
   GestureRecognizer gestures_{&this->tests_};
-  Gallery gallery_{this->canvas_};
+  Gallery gallery_{this->canvas_, this->backlight_};
   uint32_t library_pictures_{0};  // in the last answer for the page
   HighFrequencyLoopRequester fast_loop_;  // while a finger is on the screen
 };

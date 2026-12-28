@@ -209,11 +209,16 @@ async def run(program, shots):
         return [(kind, detail, value) for id, _, kind, detail, value in now["events"] if id > last]
 
     check("the preview is closed at the start", (await library())["active"], False)
+    await web("/api/test", b"show display")
+    await web("/api/test", b"display brightness 40")
     now = await library(active=True, ring="level", middle="value", button="text", level=90, hue=45, text="亮度")
     check("the preview opens", (now["active"], now["level"], now["screen"]["width"]), (True, 90, 360))
     status, picture = await web("/api/library/screen")
     check("the picture of the screen arrives", (status, len(picture)), (200, 360 * 360 * 2))
     await turn(3)
+    now = await library()
+    check("the test of the screen ends, with its brightness", now["brightness"], 100)
+    check("the brightness changes, but not to nothing", [(await library(brightness=value))["brightness"] for value in (25, 0, 30)], [25, 1, 30])
     now = await library()
     check("the knob changes the level up to its end", (now["level"], kinds_after(now, 0)), (100, [
         ("turn", "right", 1), ("turn", "right", 1), ("turn", "right", 1), ("limit", "right", 0)]))
@@ -267,7 +272,8 @@ async def run(program, shots):
     now = await library(ring="nothing", icon="nothing", hue=999, level=-5)
     check("unknown values change nothing", (now["ring"], now["icon"], now["hue"], now["level"]), ("level", "wifi-sync", 360, 0))
     await library(theme={"middle": "black"})
-    check("the preview closes", (await library(active=False))["active"], False)
+    now = await library(active=False)
+    check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 100))
     await turn(-1)
     await web("/api/test")
     check("the test goes on", (await state())["position"], -3)

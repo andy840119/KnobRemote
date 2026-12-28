@@ -6,6 +6,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "backlight.h"
 #include "battery.h"
 #include "device_test.h"
 #include "display_test.h"
@@ -35,7 +36,7 @@ namespace esphome::knob_remote {
 /// makes the answer for it. The parts that only a test uses belong to this class, the others to KnobRemote.
 class Tests final : public GestureListener {
  public:
-  Tests(Ui &ui, Frame &frame) : ui_(ui), frame_(frame) {}
+  Tests(Ui &ui, Frame &frame, Backlight &backlight) : ui_(ui), frame_(frame), backlight_(backlight) {}
 
   /// The parts to test. The ones that are not set have no test.
   void set_complete_pictures(bool from_bottom) {
@@ -75,7 +76,6 @@ class Tests final : public GestureListener {
   }
 #endif
 #ifdef USE_LIGHT
-  void set_backlight(light::LightState *light) { this->backlight_ = light; }
   void set_light_ring(light::LightState *light, size_t top) {
     this->lights_.set_light(light);
     this->lights_.set_top(top);
@@ -115,11 +115,11 @@ class Tests final : public GestureListener {
   bool on_motor_command_(const std::string &command);
   void on_gesture_(const char *kind, const char *detail, const char *text);
   void reset_display_options_();
-  void set_brightness_(int percent);
   void loop_display_(uint32_t now);
 
   Ui &ui_;
   Frame &frame_;
+  Backlight &backlight_;
   Tab tab_{Tab::KNOB};
   DeviceTest device_;
   bool changed_{false};  // since the last answer for the page
@@ -130,10 +130,7 @@ class Tests final : public GestureListener {
   bool complete_pictures_{false};
   bool from_bottom_{false};
   bool draw_whole_{false};
-#ifdef USE_LIGHT
-  light::LightState *backlight_{nullptr};
-#endif
-  int brightness_{100}, old_brightness_{100};  // percent
+  int old_brightness_{100};  // percent, from before the test
   bool show_fps_{true};
   int fps_{0};
   uint32_t fps_at_{0}, fps_sent_{0};

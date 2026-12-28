@@ -84,6 +84,9 @@ class Canvas {
 static constexpr float DEG = static_cast<float>(M_PI) / 180.0f;
 inline float polar_x(float angle, float radius) { return style::C + radius * std::sin(angle * DEG); }
 inline float polar_y(float angle, float radius) { return style::C - radius * std::cos(angle * DEG); }
+/// Draws an obj that is a circle again, but only the ring between `inner` px and its edge. Much less than all of it, and
+/// the text in the middle is not drawn again.
+void invalidate_ring(lv_obj_t *obj, int inner);
 /// Is this point of the canvas on a part of the outer ring, for touching it?
 bool in_ring(float x, float y, float angle, float width);
 

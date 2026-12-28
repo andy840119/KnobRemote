@@ -22,7 +22,7 @@ const newState = (): State => ({
 });
 
 const newLibrary = (): Library => ({
-  active: false, ring: "level", middle: "value", button: "text", panel: "none", check: false, hue: 45, level: 60, on: false,
+  active: false, brightness: 100, ring: "level", middle: "value", button: "text", panel: "none", check: false, hue: 45, level: 60, on: false,
   text: "亮度", icon: "lightbulb", theme: { overlay_lines: "thick", panel_lines: "thick", middle: "by_value" },
   screen: { width: 4, height: 2, swapped: true, picture: 1 }, events: [[1, 1000, "turn", "right", 2], [2, 2000, "tap", "item", 1]],
 });
@@ -200,6 +200,8 @@ test("UI library: every example, and what it uses", async () => {
 
 test("UI library: values, operations and style", async () => {
   await openLibrary();
+  await page.getByLabel("裝置的螢幕亮度").fill("40");
+  await sent('{"brightness":40}');
   await page.getByLabel("外圈").selectOption("spectrum");
   await sent('{"ring":"spectrum"}');
   await page.getByLabel("色相").fill("200");
