@@ -1,6 +1,7 @@
-"""KnobRemote. For now it drives the hardware of a knob and shows a test screen."""
+"""KnobRemote. For now it drives the hardware of a knob, and shows test screens and the UI library."""
 
 import gzip
+import json
 from pathlib import Path
 
 from esphome import automation, pins
@@ -18,7 +19,7 @@ DEPENDENCIES = ["font", "lvgl", "network"]
 
 def AUTO_LOAD():
     # The host platform has no web server in ESPHome, so web.cpp brings a small one for the simulator
-    return ["json", "web_server_base"] if CORE.is_esp32 else ["json"]
+    return ["json", "knob_ui", "web_server_base"] if CORE.is_esp32 else ["json", "knob_ui"]
 
 
 CONF_AMPLIFIER_PIN = "amplifier_pin"
@@ -28,11 +29,14 @@ CONF_BATTERY_VOLTAGE = "battery_voltage"
 CONF_COMPLETE_PICTURES = "complete_pictures"
 CONF_FONTS = "fonts"
 CONF_FROM_BOTTOM = "from_bottom"
+CONF_ICONS = "icons"
+CONF_ICON_DATA_ID = "icon_data_id"
 CONF_KNOB = "knob"
 CONF_LIGHT_RING = "light_ring"
 CONF_LIGHT_RING_TOP = "light_ring_top"
 CONF_LVGL_ID = "lvgl_id"
 CONF_MOTOR = "motor"
+CONF_NUMBER_L = "number_l"
 CONF_NUMBER_XL = "number_xl"
 CONF_ON_VIBRATE = "on_vibrate"
 CONF_PAGE_DATA_ID = "page_data_id"
@@ -42,18 +46,20 @@ CONF_SPEAKER = "speaker"
 CONF_STEPS = "steps"
 CONF_STEPS_PER_TURN = "steps_per_turn"
 CONF_TEXT_S = "text_s"
+CONF_TEXT_M = "text_m"
 CONF_TE_PIN = "te_pin"
 CONF_TEST_PINS = "test_pins"
 CONF_TOUCHSCREEN_ID = "touchscreen_id"
 CONF_VIBRATION = "vibration"
 
 knob_remote_ns = cg.esphome_ns.namespace("knob_remote")
+Icon = cg.esphome_ns.namespace("knob_ui").struct("Icon")
 KnobRemote = knob_remote_ns.class_("KnobRemote", cg.Component)
 MotorI2C = knob_remote_ns.class_("MotorI2C", i2c.I2CDevice)
 TurnAction = knob_remote_ns.class_("TurnAction", automation.Action, cg.Parented.template(KnobRemote))
 
 HERE = Path(__file__).parent
-TEXT_FONTS = (CONF_TEXT_S, CONF_NUMBER_XL)
+TEXT_FONTS = (CONF_TEXT_S, CONF_TEXT_M, CONF_NUMBER_L, CONF_NUMBER_XL)
 # One font, or a second one for the characters that the first does not have
 FONT_OR_FONTS = cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1, max=2))
 
@@ -80,9 +86,15 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(): cv.declare_id(KnobRemote),
             cv.GenerateID(CONF_LVGL_ID): cv.use_id(LvglComponent),
             cv.GenerateID(CONF_TOUCHSCREEN_ID): cv.use_id(touchscreen.Touchscreen),
+            cv.GenerateID(CONF_ICON_DATA_ID): cv.declare_id(Icon),
             cv.GenerateID(CONF_PAGE_DATA_ID): cv.declare_id(cg.uint8),
             cv.Optional(CONF_KNOB): cv.use_id(sensor.Sensor),
-            cv.Required(CONF_FONTS): cv.Schema({cv.Required(name): FONT_OR_FONTS for name in TEXT_FONTS}),
+            cv.Required(CONF_FONTS): cv.Schema(
+                {
+                    **{cv.Required(name): FONT_OR_FONTS for name in TEXT_FONTS},
+                    cv.Required(CONF_ICONS): cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1)),
+                }
+            ),
             cv.Optional(CONF_ON_VIBRATE): automation.validate_automation(single=True),
             # A DRV2605 or DRV2605L. Without it, `on_vibrate` has to do the vibrating.
             cv.Optional(CONF_MOTOR): cv.All(
@@ -178,6 +190,12 @@ async def to_code(config):
     for name in TEXT_FONTS:
         first, *second = [await cg.get_variable(font_id) for font_id in fonts[name]]
         cg.add(getattr(var, f"set_{name}_font")(first, _font_size(fonts[name][0]), *second))
+
+    for font_id in fonts[CONF_ICONS]:
+        cg.add(var.add_icon_font(await cg.get_variable(font_id), _font_size(font_id)))
+    icons = json.loads((HERE / "icons.json").read_text())
+    rows = [cg.ArrayInitializer(name, chr(int(icon["code"], 16))) for name, icon in icons.items()]
+    cg.add(var.set_icons(cg.static_const_array(config[CONF_ICON_DATA_ID], cg.ArrayInitializer(*rows)), len(rows)))
 
     page = _build_page()
     cg.add(var.set_web_page(cg.progmem_array(config[CONF_PAGE_DATA_ID], [HexInt(b) for b in page]), len(page)))

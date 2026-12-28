@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import { type Browser, chromium, type Page } from "playwright";
 import type { State, Tab } from "../src/hardware-test/api";
+import type { Command, Library } from "../src/ui-library/api";
 
 const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
 const newState = (): State => ({
@@ -20,7 +21,13 @@ const newState = (): State => ({
   motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
 });
 
-let state = newState(), commands: string[] = [];
+const newLibrary = (): Library => ({
+  active: false, ring: "level", middle: "value", button: "text", panel: "none", check: false, hue: 45, level: 60, on: false,
+  text: "亮度", icon: "lightbulb", theme: { overlay_lines: "thick", panel_lines: "thick", middle: "by_value" },
+  screen: { width: 4, height: 2, swapped: true, picture: 1 }, events: [[1, 1000, "turn", "right", 2], [2, 2000, "tap", "item", 1]],
+});
+
+let state = newState(), library = newLibrary(), commands: string[] = [];
 const errors: string[] = [];
 let browser: Browser, page: Page;
 const server = createServer((request, answer) => {
@@ -29,6 +36,18 @@ const server = createServer((request, answer) => {
     answer.end(readFileSync(PAGE));
   } else if (request.url === "/api/test" && request.method === "GET") {
     answer.end(JSON.stringify(state));
+  } else if (request.url === "/api/library/screen") {
+    answer.end(Buffer.from([0xf8, 0x00, ...Array(14).fill(0)]));  // the first pixel is red
+  } else if (request.url === "/api/library" && request.method === "GET") {
+    answer.end(JSON.stringify(library));
+  } else if (request.url === "/api/library") {
+    let body = "";
+    request.on("data", (part) => { body += part; }).on("end", () => {
+      commands.push(body);
+      const { theme, do: _, ...values } = JSON.parse(body) as Command;
+      library = { ...library, ...values, theme: { ...library.theme, ...theme } };
+      answer.end();
+    });
   } else if (request.url === "/api/test") {
     let body = "";
     request.on("data", (part) => { body += part; }).on("end", () => {
@@ -52,6 +71,7 @@ after(async () => {
 });
 beforeEach(async () => {
   state = newState();
+  library = newLibrary();
   commands = [];
   errors.length = 0;
   await page?.close();
@@ -157,4 +177,62 @@ test("log: restart of the device and download", async () => {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
   const content = readFileSync(await download.path(), "utf8");
   assert.ok(content.startsWith("右 4，左 1\n完整轉一格："), content);
+});
+
+async function openLibrary() {
+  await page.click("#parts [data-key=library]");
+  await sent('{"active":true}');
+  await has("#library-list [aria-pressed=true]", "Slider");
+}
+
+test("UI library: every example, and what it uses", async () => {
+  await openLibrary();
+  await has("#library-parts", "container-overlay、ring-level、middle-value、ring-bottom-button");
+  await has("#library-log", "轉動  往右 2 格\n點選  第 2 個控制項");
+  for (const button of await page.locator("#library-list button").all()) {
+    await button.click();
+    await page.locator(`#library-list [data-key=${await button.getAttribute("data-key")}][aria-pressed=true]`).waitFor();
+  }
+  await has("#library-parts", "panel-layout");
+  assert.equal(await page.locator("#library-ring").isVisible(), false, "a panel has no ring to choose");
+  assert.deepEqual(errors, []);
+});
+
+test("UI library: values, operations and style", async () => {
+  await openLibrary();
+  await page.getByLabel("外圈").selectOption("spectrum");
+  await sent('{"ring":"spectrum"}');
+  await page.getByLabel("色相").fill("200");
+  await sent('{"hue":200}');
+  await page.getByLabel("沒有顏色").check();
+  await sent('{"hue":-1}');
+  await page.locator("#library-text").fill("客廳");
+  await page.keyboard.press("Tab");
+  await sent('{"text":"客廳"}');
+  await page.click("#library-icons [data-key=fan]");
+  await sent('{"icon":"fan"}');
+  await page.getByRole("button", { name: "往左轉" }).click();
+  await sent('{"do":"turn_left"}');
+  await page.click("#theme-overlay [data-key=none]");
+  await sent('{"theme":{"overlay_lines":"none"}}');
+  await page.locator("#theme-overlay [data-key=none][aria-pressed=true]").waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test("UI library: shows the picture of the device", async () => {
+  await openLibrary();
+  await page.waitForFunction(() => {
+    const canvas = document.getElementById("library-canvas") as HTMLCanvasElement;
+    return canvas.width === 4 && canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data.join() === "255,0,0,255";
+  });
+});
+
+test("UI library: opens again after loading the page, and the test closes it", async () => {
+  library.active = true;
+  await page.reload();
+  await page.locator("#ui-library:visible").waitFor();
+  await page.click("#parts [data-key=test]");
+  await sent('{"active":false}');
+  await page.locator("#hardware-test:visible").waitFor();
+  assert.equal(await page.locator("#ui-library").isVisible(), false);
 });

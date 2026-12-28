@@ -33,6 +33,10 @@ function receive(state: State) {
 }
 
 async function poll() {
+  if ($("hardware-test").hidden) {
+    setTimeout(poll, POLL_MS);
+    return;
+  }
   try {
     receive(await readState());
   } catch {

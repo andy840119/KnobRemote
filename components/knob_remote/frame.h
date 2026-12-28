@@ -35,6 +35,12 @@ class Frame {
   /// All pictures since the start
   uint32_t sent() const { return this->sent_; }
   void reset_statistics() { this->statistics_ = {}; }
+  /// The picture that is on the screen, or nullptr. RGB565, row by row.
+  const uint8_t *picture() const { return this->pixel_size_ == 2 ? this->picture_ : nullptr; }
+  size_t picture_size() const { return this->width_ * this->height_ * this->pixel_size_; }
+  int width() const { return this->width_; }
+  int height() const { return this->height_; }
+  bool is_swapped() const { return this->swapped_; }  ///< the high byte of each pixel comes first
   /// µs between two pictures of the screen, or 0 without a refresh signal
   uint32_t refresh_period() const;
 
@@ -71,6 +77,7 @@ class Frame {
   uint32_t sent_{0};
   int width_{0}, height_{0};
   size_t pixel_size_{0};
+  bool swapped_{false};
   uint8_t *picture_{nullptr};
   uint8_t *chunk_{nullptr};
   std::vector<lv_area_t> areas_;

@@ -198,6 +198,80 @@ async def run(program, shots):
     await web("/api/test")
     check("the test does not end by itself", (await state())["position"], -2)
 
+    # ---- UI library: every part, and what it reports
+    async def library(**values):
+        if values:
+            await web("/api/library", values)
+        await settle(0.25)
+        return json.loads((await web("/api/library"))[1])
+
+    def kinds_after(now, last):
+        return [(kind, detail, value) for id, _, kind, detail, value in now["events"] if id > last]
+
+    check("the preview is closed at the start", (await library())["active"], False)
+    now = await library(active=True, ring="level", middle="value", button="text", level=90, hue=45, text="亮度")
+    check("the preview opens", (now["active"], now["level"], now["screen"]["width"]), (True, 90, 360))
+    status, picture = await web("/api/library/screen")
+    check("the picture of the screen arrives", (status, len(picture)), (200, 360 * 360 * 2))
+    await turn(3)
+    now = await library()
+    check("the knob changes the level up to its end", (now["level"], kinds_after(now, 0)), (100, [
+        ("turn", "right", 1), ("turn", "right", 1), ("turn", "right", 1), ("limit", "right", 0)]))
+    check("the tests do not count these steps", (await state())["position"], -2)
+    await shot("library-level")
+    await tap(180, 326)
+    await settle(1.3)
+    now = await library()
+    check("the button closes it, and it opens again", (now["events"][-1][2:4], now["level"]), (["tap", "button"], 100))
+    last = (await library(check=True, level=50))["events"][-1][0]
+    await turn(-1)
+    await settle()
+    await shot("library-check")
+    await tap(180, 180)
+    check("a tap in the middle applies", kinds_after(await library(), last), [
+        ("turn", "left", 1), ("tap", "middle", 0), ("apply", "", 45)])
+    for name, values in {
+        "temperature": {"ring": "spectrum", "middle": "value", "button": "text", "text": "色溫"},
+        "plus-minus": {"ring": "spin_direction", "middle": "plus_minus", "button": "text", "icon": "brightness-6"},
+        "button": {"ring": "trigger", "middle": "icon", "button": "none", "icon": "movie-open", "hue": 280},
+        "switch": {"ring": "trigger", "middle": "switch", "button": "none", "icon": "lightbulb", "hue": 45},
+        "countdown": {"ring": "progress", "middle": "value", "button": "icon", "level": 100, "on": False, "hue": 200},
+        "alert": {"ring": "alert", "middle": "status", "button": "none", "icon": "bell-ring", "hue": 0},
+        "waiting": {"ring": "waiting", "middle": "status", "button": "none", "icon": "wifi-sync", "hue": 210},
+        "page": {"ring": "page", "middle": "none", "button": "text"},
+    }.items():
+        now = await library(check=False, panel="none", **values)
+        check(f"library: {name}", {key: now[key] for key in values}, values)
+        await web("/api/library", {"do": "turn_right"})
+        if name == "countdown":
+            await web("/api/library", {"do": "tap_button"})
+            await settle(2.3)
+            now = await library()
+            check("the time runs", (now["on"], now["level"] < 100), (True, True))
+        if name == "switch":
+            check("the knob switches it on", (await library())["on"], True)
+        await shot(f"library-{name}")
+    for style in ("thin", "none", "thick"):
+        theme = {"overlay_lines": style, "panel_lines": style, "middle": {"thin": "fixed", "none": "black", "thick": "by_value"}[style]}
+        for panel in ("none", "few", "many", "colors", "center"):
+            now = await library(theme=theme, panel=panel, ring="level", middle="value", button="text")
+            check(f"style {style}, panel {panel}", (now["theme"], now["panel"]), (theme, panel))
+            await shot(f"library-{style}-{panel}")
+    last = now["events"][-1][0]
+    await tap(180, 180)
+    await tap(180, 326)
+    now = await library()
+    check("a panel tells which control was tapped", kinds_after(now, last), [("tap", "item", 0), ("tap", "button", 0)])
+    check("the button of a panel shows the next one", now["panel"], "few")
+    await web("/api/library", b"oops")
+    now = await library(ring="nothing", icon="nothing", hue=999, level=-5)
+    check("unknown values change nothing", (now["ring"], now["icon"], now["hue"], now["level"]), ("level", "wifi-sync", 360, 0))
+    await library(theme={"middle": "black"})
+    check("the preview closes", (await library(active=False))["active"], False)
+    await turn(-1)
+    await web("/api/test")
+    check("the test goes on", (await state())["position"], -3)
+
     # ---- A full log is more than the 5 KB that ESPHome's own JSON functions can send
     for _ in range(160):
         await web("/api/test", b"vibrate_long")
@@ -232,6 +306,14 @@ async def main():
         try:
             await wait_until_ready()
             failures = await run(program, shots)
+            device.kill()
+            device.wait()
+            device = start(program, folder)
+            await wait_until_ready()
+            style = json.loads((await web("/api/library"))[1])["theme"]["middle"]
+            print("ok  " if style == "black" else "FAIL", "the style is kept after a restart", flush=True)
+            if style != "black":
+                failures.append("the style is kept after a restart")
         finally:
             device.kill()
             screen.terminate()

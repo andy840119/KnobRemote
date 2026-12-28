@@ -9,7 +9,19 @@ static const char *const TAG = "knob_remote";
 // ---------------- Setup and loop ----------------
 
 void KnobRemote::setup() {
-  this->ui_.setup(this->lvgl_->get_screen_active(), this->lvgl_->get_width(), this->lvgl_->get_height());
+  // KnobRemote reads the touchscreen itself, so LVGL's widgets must not react to it
+  for (lv_indev_t *indev = lv_indev_get_next(nullptr); indev != nullptr; indev = lv_indev_get_next(indev))
+    lv_indev_enable(indev, false);
+  this->load_theme_();
+  lv_obj_t *screen = this->lvgl_->get_screen_active();
+  this->canvas_.setup(this->lvgl_->get_width(), this->lvgl_->get_height());
+  this->ui_.setup(screen);
+  this->gallery_.setup(screen);
+#ifdef USE_HOST
+  // The window of the simulator is square, the real screen is round
+  this->canvas_.circle_line(this->canvas_.layer(screen), knob_ui::style::C * 1.45f, knob_ui::style::C * 0.45f,
+                            lv_color_hex(0x000000));
+#endif
   if (this->complete_pictures_)
     this->frame_.setup(this->lvgl_);
 #ifdef USE_SENSOR
@@ -30,9 +42,13 @@ void KnobRemote::setup() {
       this->motor_.get(), [this](bool strong) { this->run_vibration_(strong); }, [this]() { this->save_motor_(); });
   this->tests_.setup();
 
-  this->web_.set_test(this->tests_.to_json());
-  this->web_.set_on_test([this](const std::string &command) { this->tests_.on_command(command); });
-  this->web_.set_on_test_read([this]() { this->tests_.keep_alive(); });
+  this->web_.set_answer(Web::TEST, this->tests_.to_json());
+  this->web_.set_on_command(Web::TEST, [this](const std::string &command) { this->tests_.on_command(command); });
+  this->web_.set_on_read(Web::TEST, [this]() { this->tests_.keep_alive(); });
+  this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
+  this->web_.set_on_command(Web::LIBRARY, [this](const std::string &command) { this->on_library_command_(command); });
+  if (this->frame_.picture() != nullptr)
+    this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());
   this->web_.setup();
 }
 
@@ -48,8 +64,39 @@ void KnobRemote::loop() {
   this->web_.loop();
   this->gestures_.loop(now);
   if (this->tests_.loop(now))
-    this->web_.set_test(this->tests_.to_json());
+    this->web_.set_answer(Web::TEST, this->tests_.to_json());
+  if (this->gallery_.loop(now) || (this->gallery_.is_active() && this->frame_.sent() != this->library_pictures_)) {
+    this->library_pictures_ = this->frame_.sent();
+    this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
+  }
   this->frame_.loop(now);
+}
+
+// ---------------- UI library ----------------
+
+void KnobRemote::load_theme_() {
+  this->theme_preference_ = global_preferences->make_preference<knob_ui::Theme>(fnv1_hash("knob_remote_theme"));
+  knob_ui::Theme saved;
+  if (this->theme_preference_.load(&saved) && saved.is_valid())
+    this->canvas_.theme = saved;
+}
+
+/// The preview covers the tests, and takes the knob and the touches while it is open
+void KnobRemote::on_library_command_(const std::string &command) {
+  const knob_ui::Theme before = this->canvas_.theme;
+  const bool was_active = this->gallery_.is_active();
+  this->gallery_.on_command(command);
+  // At once, because ESPHome otherwise writes it a minute later
+  if (this->canvas_.theme != before &&
+      !(this->theme_preference_.save(&this->canvas_.theme) && global_preferences->sync()))
+    ESP_LOGW(TAG, "The style could not be saved");
+  if (this->gallery_.is_active() != was_active) {
+    if (!was_active)
+      this->tests_.on_command("show knob");  // ends a test that is still running, such as the LEDs
+    this->gestures_.ignore_until_release();
+    this->ui_.set_covered(!was_active);
+  }
+  this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
 }
 
 // ---------------- Vibration ----------------
@@ -81,6 +128,10 @@ void KnobRemote::save_motor_() {
 // ---------------- Input ----------------
 
 void KnobRemote::turn(int steps) {
+  if (this->gallery_.is_active()) {
+    this->gallery_.turned(steps);
+    return;
+  }
   this->tests_.turned(steps);
   this->gestures_.knob_turned();
 }
@@ -91,13 +142,18 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
   const auto &point = points.front();
   if (point.state == touchscreen::STATE_RELEASING)
     return;
-  this->tests_.touched(point.x, point.y);
   this->fast_loop_.start();
+  if (this->gallery_.is_active()) {
+    this->gallery_.touched(point.x, point.y, millis());
+    return;
+  }
+  this->tests_.touched(point.x, point.y);
   this->gestures_.touch(point.x, point.y, millis());
 }
 
 void KnobRemote::release() {
   this->fast_loop_.stop();
+  this->gallery_.released();
   this->gestures_.release();
   this->tests_.released();
 }

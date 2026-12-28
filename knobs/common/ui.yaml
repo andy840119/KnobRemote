@@ -1,4 +1,4 @@
-# LVGL and the fonts of the test screen. Every preset includes this file.
+# LVGL and the fonts of the screens. Every preset includes this file.
 # Sizes are for a 360 x 360 screen, see design/device/README.md. The fonts are downloaded while compiling.
 
 lvgl:
@@ -7,25 +7,134 @@ lvgl:
   buffer_size: 25%
 
 font:
+  # Latin letters, digits and symbols
   - file: "gfonts://Barlow@600"
     id: knob_latin_24
     size: 24
     bpp: 4
-    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
-  # Only the characters of the test screens, see components/knob_remote/style.h
+    glyphs: &latin " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°—…²³µ·"
+  - file: "gfonts://Barlow@600"
+    id: knob_latin_40
+    size: 40
+    bpp: 4
+    glyphs: *latin
+
+  # Common traditional and simplified Chinese characters. These take most of the flash.
   - file: "gfonts://Noto Sans TC@600"
     id: knob_chinese_24
     size: 24
     bpp: 2
-    glyphs: "旋鈕觸控螢幕震動喇叭麥克風燈環電池左右在網頁上操作碰一下短按住放開往滑長檢查馬達中完成播失敗啟沒有訊號量測供讀數異常約關閉紅色綠藍白"
+    glyphs: &chinese !include glyphs-chinese.yaml
+  - file: "gfonts://Noto Sans TC@600"
+    id: knob_chinese_40
+    size: 40
+    bpp: 2
+    glyphs: *chinese
+
+  # Large numbers
+  - file: "gfonts://Barlow@600"
+    id: knob_number_l
+    size: 64
+    bpp: 4
+    glyphs: &digits "0123456789.-—:"
   - file: "gfonts://Barlow@600"
     id: knob_number_xl
     size: 96
     bpp: 4
-    glyphs: "0123456789-."
+    glyphs: *digits
+
+  # Icons, from Material Design Icons
+  - file: &mdi
+      type: web
+      url: https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: knob_icons_32
+    size: 32
+    bpp: 4
+    glyphs: &icons !include glyphs-icons.yaml
+  - file: *mdi
+    id: knob_icons_36
+    size: 36
+    bpp: 4
+    glyphs: *icons
+  - file: *mdi
+    id: knob_icons_56
+    size: 56
+    bpp: 4
+    glyphs: *icons
+  - file: *mdi
+    id: knob_icons_72
+    size: 72
+    bpp: 4
+    glyphs: *icons
+  - file: *mdi
+    id: knob_icons_80
+    size: 80
+    bpp: 4
+    glyphs: *icons
+  - file: *mdi
+    id: knob_icons_96
+    size: 96
+    bpp: 4
+    glyphs: *icons
+  - file: *mdi
+    id: knob_icons_120
+    size: 120
+    bpp: 4
+    glyphs: *icons
+  # Only the plus-minus sign
+  - file: *mdi
+    id: knob_icons_22
+    size: 22
+    bpp: 4
+    glyphs: ["\U000F14C9"]
+  - file: *mdi
+    id: knob_icons_28
+    size: 28
+    bpp: 4
+    glyphs: ["\U000F14C9"]
+
+  # Only what is drawn in this size
+  - file: *mdi
+    id: knob_icons_40
+    size: 40
+    bpp: 4
+    glyphs:  # battery: empty, 10 % ... 90 %, full
+      ["\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D", "\U000F007E", "\U000F007F",
+       "\U000F0080", "\U000F0081", "\U000F0082", "\U000F0079"]
+  - file: *mdi
+    id: knob_icons_44
+    size: 44
+    bpp: 4
+    glyphs: &shade_icons ["\U000F00DF", "\U000F051B"]  # brightness-6, timer-outline
+  - file: *mdi
+    id: knob_icons_48
+    size: 48
+    bpp: 4
+    glyphs: ["\U000F040A", "\U000F03E4"]  # play, pause
+  - file: *mdi
+    id: knob_icons_76
+    size: 76
+    bpp: 4
+    glyphs: *shade_icons
 
 knob_remote:
-  id: knob_ui
+  id: knob_main
   fonts:
     text_s: [knob_latin_24, knob_chinese_24]  # the first font that has the character is used
+    text_m: [knob_latin_40, knob_chinese_40]
+    number_l: knob_number_l
     number_xl: knob_number_xl
+    icons:
+      - knob_icons_22
+      - knob_icons_28
+      - knob_icons_32
+      - knob_icons_36
+      - knob_icons_40
+      - knob_icons_44
+      - knob_icons_48
+      - knob_icons_56
+      - knob_icons_72
+      - knob_icons_76
+      - knob_icons_80
+      - knob_icons_96
+      - knob_icons_120

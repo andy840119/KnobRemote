@@ -23,6 +23,7 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
   this->width_ = lv_display_get_horizontal_resolution(display);
   this->height_ = lv_display_get_vertical_resolution(display);
   this->pixel_size_ = lv_color_format_get_size(lv_display_get_color_format(display));
+  this->swapped_ = lv_display_get_color_format(display) == LV_COLOR_FORMAT_RGB565_SWAPPED;
   const size_t row = this->width_ * this->pixel_size_;
   this->picture_ = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_EXTERNAL).allocate(row * this->height_);
   this->chunk_ = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_INTERNAL).allocate(row * CHUNK_ROWS);

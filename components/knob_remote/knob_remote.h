@@ -5,6 +5,7 @@
 #include <string>
 
 #include "frame.h"
+#include "gallery.h"
 #include "gesture.h"
 #include "motor.h"
 #include "tests.h"
@@ -24,8 +25,8 @@
 
 namespace esphome::knob_remote {
 
-/// Connects the parts of the device. For now it only runs the tests (tests.h), which start with the device. Pages and
-/// controls are not part of this yet.
+/// Connects the parts of the device. For now it runs the tests (tests.h), which start with the device, and the preview
+/// of the UI library (gallery.h), which the web page opens. Pages and controls are not part of this yet.
 class KnobRemote final : public Component, public touchscreen::TouchListener {
  public:
   void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
@@ -60,10 +61,25 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_light_ring(light::LightState *light, size_t top) { this->tests_.set_light_ring(light, top); }
 #endif
   void set_text_s_font(font::Font *font, int size, font::Font *second = nullptr) {
-    this->ui_.text_s.set(font, size, second);
+    this->canvas_.text_s.set(font, size, second);
+  }
+  void set_text_m_font(font::Font *font, int size, font::Font *second = nullptr) {
+    this->canvas_.text_m.set(font, size, second);
+  }
+  void set_number_l_font(font::Font *font, int size, font::Font *second = nullptr) {
+    this->canvas_.number_l.set(font, size, second);
   }
   void set_number_xl_font(font::Font *font, int size, font::Font *second = nullptr) {
-    this->ui_.number_xl.set(font, size, second);
+    this->canvas_.number_xl.set(font, size, second);
+  }
+  void add_icon_font(font::Font *font, int size) {
+    auto &icons = this->canvas_.icon_fonts.emplace_back();
+    icons.set(font, size);
+    icons.icon = true;
+  }
+  void set_icons(const knob_ui::Icon *icons, size_t count) {
+    this->canvas_.icons = icons;
+    this->canvas_.icon_count = count;
   }
   void set_web_page(const uint8_t *data, size_t size) { this->web_.set_page(data, size); }
   /// Called with true for the long vibration
@@ -83,6 +99,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void release() override;
 
  protected:
+  void load_theme_();
+  void on_library_command_(const std::string &command);
   void run_vibration_(bool strong);
   void load_motor_();
   void save_motor_();
@@ -98,11 +116,15 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   esphome::Trigger<bool> vibrate_trigger_;
 
   Web web_;
-  Ui ui_;
+  knob_ui::Canvas canvas_;
+  ESPPreferenceObject theme_preference_;
+  Ui ui_{this->canvas_};
   Frame frame_;
   bool complete_pictures_{false};
   Tests tests_{this->ui_, this->frame_};
   GestureRecognizer gestures_{&this->tests_};
+  Gallery gallery_{this->canvas_};
+  uint32_t library_pictures_{0};  // in the last answer for the page
   HighFrequencyLoopRequester fast_loop_;  // while a finger is on the screen
 };
 
