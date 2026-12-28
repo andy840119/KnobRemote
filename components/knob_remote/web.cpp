@@ -21,6 +21,16 @@ void Web::set_answer(Api api, const std::string &json) {
   this->parts_[api].answer = json;
 }
 
+void Web::set_recording(const uint8_t *data, size_t size) {
+  LockGuard guard(this->lock_);
+  this->recording_ = {data, size};
+}
+
+Web::File Web::get_recording_() {
+  LockGuard guard(this->lock_);
+  return this->recording_;
+}
+
 std::string Web::get_answer_(size_t api) {
   if (this->parts_[api].on_read)
     this->parts_[api].on_read();
@@ -39,7 +49,7 @@ bool Web::canHandle(AsyncWebServerRequest *request) const {
   char buffer[AsyncWebServerRequest::URL_BUF_SIZE];
   const StringRef url = request->url_to(buffer);
   if (request->method() == HTTP_GET)
-    return url == "/" || find_api_(url) < APIS || (url == SCREEN_PATH && this->screen_ != nullptr);
+    return url == "/" || find_api_(url) < APIS || (url == SCREEN_PATH && this->screen_ != nullptr) || url == RECORDING_PATH;
   return request->method() == HTTP_POST && find_api_(url) < APIS;
 }
 
@@ -67,6 +77,17 @@ void Web::handleRequest(AsyncWebServerRequest *request) {
   if (url == SCREEN_PATH) {
     AsyncWebServerResponse *response =
         request->beginResponse(200, "application/octet-stream", this->screen_, this->screen_size_);
+    response->addHeader("Cache-Control", "no-store");
+    request->send(response);
+    return;
+  }
+  if (url == RECORDING_PATH) {
+    const File file = this->get_recording_();
+    if (file.data == nullptr) {
+      request->send(404);
+      return;
+    }
+    AsyncWebServerResponse *response = request->beginResponse(200, "application/json", file.data, file.size);
     response->addHeader("Cache-Control", "no-store");
     request->send(response);
     return;
@@ -176,6 +197,8 @@ void Web::answer_(int client) {
     if (method == "GET" && path == SCREEN_PATH && this->screen_ != nullptr) {
       type = "application/octet-stream";
       body.assign(reinterpret_cast<const char *>(this->screen_), this->screen_size_);
+    } else if (method == "GET" && path == RECORDING_PATH && this->recording_.data != nullptr) {
+      body.assign(reinterpret_cast<const char *>(this->recording_.data), this->recording_.size);
     } else if (method == "GET" && api < APIS) {
       body = this->get_answer_(api);
     } else if (method == "POST" && api < APIS) {

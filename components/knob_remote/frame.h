@@ -1,9 +1,9 @@
 #pragma once
 
-#include <array>
 #include <vector>
 
 #include "beam.h"
+#include "monitor.h"
 
 #include "esphome/components/lvgl/lvgl_esphome.h"
 #include "esphome/core/hal.h"
@@ -33,13 +33,8 @@ class Frame {
     uint32_t longest{0};  ///< µs to send one
   };
   const Statistics &statistics() const { return this->statistics_; }
-  /// Where the time of one picture went, in µs
-  struct Times {
-    uint32_t other;  ///< since the picture before: moving the parts, the knob, the web page, or nothing to draw
-    uint32_t draw, wait, send;  ///< wait: for the screen, see Beam
-  };
-  /// The newest pictures. Number `i` (see sent()) is at i % size.
-  const std::array<Times, 48> &times() const { return this->times_; }
+  /// Gets the times of each picture, and is drawn over it
+  void set_monitor(Monitor *monitor) { this->monitor_ = monitor; }
   /// All pictures since the start
   uint32_t sent() const { return this->sent_; }
   void reset_statistics() { this->statistics_ = {}; }
@@ -49,6 +44,7 @@ class Frame {
   int width() const { return this->width_; }
   int height() const { return this->height_; }
   bool is_swapped() const { return this->swapped_; }  ///< the high byte of each pixel comes first
+
   /// µs between two pictures of the screen, or 0 without a refresh signal
   uint32_t refresh_period() const;
 
@@ -83,7 +79,7 @@ class Frame {
   bool reported_{false};
   Statistics statistics_;
   uint32_t sent_{0};
-  std::array<Times, 48> times_{};
+  Monitor *monitor_{nullptr};
   uint32_t started_{0}, ended_{0};  ///< µs: when LVGL began with this picture, and when the last one was sent
   int width_{0}, height_{0};
   size_t pixel_size_{0};

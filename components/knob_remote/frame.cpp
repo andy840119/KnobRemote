@@ -87,6 +87,16 @@ void Frame::collect_(const lv_area_t &area, const uint8_t *pixels) {
 void Frame::send_(lv_display_t *display) {
   if (this->areas_.empty())
     return;
+  const uint32_t drawn = micros();
+  if (this->monitor_ != nullptr && this->monitor_->is_on() && this->picture() != nullptr) {
+    const Monitor::Area area =
+        this->monitor_->draw(reinterpret_cast<uint16_t *>(this->picture_), this->width_, this->swapped_);
+    const bool is_sent = std::any_of(this->areas_.begin(), this->areas_.end(), [&](const lv_area_t &other) {
+      return other.x1 <= area.x1 && other.y1 <= area.y1 && other.x2 >= area.x2 && other.y2 >= area.y2;
+    });
+    if (!is_sent)
+      this->areas_.push_back({area.x1, area.y1, area.x2, area.y2});
+  }
   int top = this->height_, bottom = 0;
   for (const lv_area_t &area : this->areas_) {
     top = std::min<int>(top, area.y1);
@@ -94,7 +104,6 @@ void Frame::send_(lv_display_t *display) {
   }
   // Rows in the order of the screen
   auto in_order = [this](int row) { return this->from_bottom_ ? this->height_ - 1 - row : row; };
-  const uint32_t drawn = micros();
   const int one = in_order(top), other = in_order(bottom - 1);
   this->wait_for_beam_(std::min(one, other), std::max(one, other) + 1);
 
@@ -102,6 +111,7 @@ void Frame::send_(lv_display_t *display) {
   const uint32_t start = micros();
   const bool check = beam.is_running(start);
   int picture = 0;
+  uint32_t pixels = 0;
   bool torn = false, first = true;
   const int first_band = top / CHUNK_ROWS, last_band = (bottom - 1) / CHUNK_ROWS;
   for (int i = 0; i <= last_band - first_band; i++) {
@@ -115,6 +125,7 @@ void Frame::send_(lv_display_t *display) {
       const uint32_t before = micros();
       this->send_part_(display, part);
       const uint32_t after = micros();
+      pixels += lv_area_get_size(&part);
       for (const int row : {part.y1, part.y2}) {
         for (const uint32_t time : {before, after}) {
           const int shown_in = check ? beam.first_picture(in_order(row), time) : 0;
@@ -127,8 +138,10 @@ void Frame::send_(lv_display_t *display) {
   }
   this->areas_.clear();
   const uint32_t end = micros();
-  this->times_[this->sent_ % this->times_.size()] = {this->started_ - this->ended_, drawn - this->started_,
-                                                     start - drawn, end - start};
+  if (this->monitor_ != nullptr) {
+    this->monitor_->add({.draw = drawn - this->started_, .send = end - start, .wait = start - drawn,
+                         .other = this->started_ - this->ended_, .pixels = pixels});
+  }
   this->ended_ = end;
   this->sent_++;
   this->statistics_.pictures++;

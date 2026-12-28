@@ -326,10 +326,29 @@ async def run(program, shots):
     await settle()
     await shot("library-date-year")
     check("the years go on", [event for event in kinds_after(await library(), last) if event[0] in ("tap", "limit")], [("tap", "field", 0)])
-    check("the times of the pictures are only sent when asked for", "frames" in await library(), False)
-    frames = (await library(measure=True))["frames"]
-    check("how long each picture took", (len(frames["times"]), all(len(times) == 4 for times in frames["times"])), (48, True))
-    await library(measure=False)
+    now = await library(monitor={"chart": True, "cpu": True})
+    check("the charts need the fps", now["monitor"], {"fps": False, "chart": False, "cpu": False})
+    check("nothing is measured before", "movement" in now, False)
+    await library(monitor={"fps": True})
+    await settle()
+    await shot("library-monitor-fps")
+    await library(monitor={"chart": True, "cpu": True})
+    now = await library(record=2, do="enter")
+    check("a recording starts", now["recording"], "running")
+    await turn(1)
+    await asyncio.sleep(2.2)
+    check("and ends", (await library())["recording"], "done")
+    status, body = await web("/api/library/recording")
+    rows = json.loads(body)["rows"]
+    kinds = {row[0] for row in rows}
+    check("it has the pictures, the processor and the turn", (status, kinds >= {"start", "view", "picture", "cpu", "turn", "end"}), (200, True))
+    check("each picture has its times", all(len(row) == 7 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
+    await shot("library-monitor")
+    movement = (await library())["movement"]
+    check("the newest movement was measured", movement["pictures"] > 5 and movement["draw"] > 0, True)
+    check("without the fps, there are no charts", (await library(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
+    await settle()
+    await shot("library-monitor-off")
     last = (await library(ring="page", middle="options", check=True))["events"][-1][0]
     await turn(-1)
     await turn(-1)

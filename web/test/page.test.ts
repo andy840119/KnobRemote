@@ -22,12 +22,12 @@ const newState = (): State => ({
 });
 
 const newLibrary = (): Library => ({
-  active: false, brightness: 100, measure: false, ring: "level", middle: "value", button: "text", view: "overlay", ux: "normal", check: false, hue: 45, level: 60, on: false,
+  active: false, brightness: 100, monitor: { fps: false, chart: false, cpu: false }, recording: "none", ring: "level", middle: "value", button: "text", view: "overlay", ux: "normal", check: false, hue: 45, level: 60, on: false,
   text: "亮度", icon: "lightbulb",
   screen: { width: 4, height: 2, swapped: true, picture: 1 }, events: [[1, 1000, "turn", "right", 2], [2, 2000, "tap", "item", 1]],
 });
 
-let state = newState(), library = newLibrary(), commands: string[] = [];
+let state = newState(), library = newLibrary(), commands: string[] = [], screenReads = 0;
 const errors: string[] = [];
 let browser: Browser, page: Page;
 const server = createServer((request, answer) => {
@@ -36,7 +36,10 @@ const server = createServer((request, answer) => {
     answer.end(readFileSync(PAGE));
   } else if (request.url === "/api/test" && request.method === "GET") {
     answer.end(JSON.stringify(state));
+  } else if (request.url === "/api/library/recording") {
+    answer.end('{"rows":[]}');
   } else if (request.url === "/api/library/screen") {
+    screenReads++;
     answer.end(Buffer.from([0xf8, 0x00, ...Array(14).fill(0)]));  // the first pixel is red
   } else if (request.url === "/api/library" && request.method === "GET") {
     answer.end(JSON.stringify(library));
@@ -44,8 +47,10 @@ const server = createServer((request, answer) => {
     let body = "";
     request.on("data", (part) => { body += part; }).on("end", () => {
       commands.push(body);
-      const { do: _, ...values } = JSON.parse(body) as Command;
-      library = { ...library, ...values };
+      const { do: _, monitor, record, ...values } = JSON.parse(body) as Command;
+      const shown = { ...library.monitor, ...monitor };
+      library = { ...library, ...values, monitor: shown.fps ? shown : { fps: false, chart: false, cpu: false } };
+      if (record !== undefined) library.recording = record ? "running" : "done";
       answer.end();
     });
   } else if (request.url === "/api/test") {
@@ -252,18 +257,40 @@ test("UI library: values and operations", async () => {
   assert.deepEqual(errors, []);
 });
 
-test("UI library: the time of each picture", async () => {
-  library.frames = { refresh_us: 16000, last: 3, times: [[900000, 9000, 0, 5000], [1000, 10000, 4000, 5000], [2000, 20000, 3000, 5000]] };
+test("UI library: the device shows its speed", async () => {
   await openLibrary();
-  assert.equal(await page.locator("#library-frames").isVisible(), false, "only when the person wants it");
-  await page.getByLabel("顯示 fps").check();
-  await sent('{"measure":true}');
-  await has("#library-fps", "40 fps");  // without the first one, which comes after a rest
-  await has("#library-frames-summary", "平均 25 ms，最慢 30 ms");
+  const chart = page.getByLabel("每張畫面的時間"), cpu = page.getByLabel("CPU 使用率");
+  assert.equal(await chart.isDisabled() && await cpu.isDisabled(), true, "only together with FPS");
+  await page.getByLabel("FPS", { exact: true }).check();
+  await sent('{"monitor":{"fps":true}}');
+  await page.waitForFunction(() => !(document.getElementById("library-monitor-chart") as HTMLInputElement).disabled);
+  assert.equal(await page.locator("#library-paused").isVisible(), true);
+  const before = screenReads;
+  library.screen!.picture++;
+  library.movement = { pictures: 12, longest: 30000, draw: 15000, send: 5000, wait: 3500, other: 1500 };
+  await chart.check();
+  await sent('{"monitor":{"chart":true}}');
+  await has("#library-frames-summary", "40 fps，平均 25 ms，最慢 30 ms，共 12 張");
   await has("#library-frames-draw", "15 ms");
-  assert.equal(await page.locator("#library-frames-chart g").count(), 3);
-  library.frames = { refresh_us: 16000, last: 4, times: [...library.frames.times, [1000, 5000, 4000, 5000]] };
-  await page.waitForFunction(() => document.querySelectorAll("#library-frames-chart g").length === 4);
+  assert.equal(screenReads, before, "the copy of the screen waits");
+  await page.getByLabel("FPS", { exact: true }).uncheck();
+  await page.waitForFunction(() => !(document.getElementById("library-monitor-chart") as HTMLInputElement).checked);
+  assert.equal(await page.locator("#library-paused").isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+test("UI library: records the speed and exports it", async () => {
+  await openLibrary();
+  assert.equal(await page.locator("#library-record-save").isVisible(), false);
+  await page.getByRole("button", { name: "錄製 30 秒" }).click();
+  await sent('{"record":30}');
+  await has("#library-record-state", "錄製中，剩 30 秒。請操作裝置。");
+  assert.equal(await page.locator("#library-paused").isVisible(), true);
+  await page.getByRole("button", { name: "停止錄製" }).click();
+  await sent('{"record":0}');
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "匯出錄製結果" }).click()]);
+  assert.match(file.suggestedFilename(), /^knobremote-performance-\d{8}-\d{6}\.json$/);
+  assert.equal(readFileSync(await file.path(), "utf8"), '{"rows":[]}');
   assert.deepEqual(errors, []);
 });
 

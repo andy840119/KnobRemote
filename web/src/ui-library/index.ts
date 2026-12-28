@@ -11,6 +11,7 @@ import { forgetScreen, updateScreen } from "./screen";
 import "./style.css";
 
 const POLL_MS = 300;
+const MEASURING_POLL_MS = 1000;  // disturbs the device less
 const OPERATIONS: Partial<Record<Operation, string>> = {
   turn_left: "往左轉", turn_right: "往右轉", tap_middle: "點中間", tap_button: "點按鈕", swipe_left: "左滑", swipe_right: "右滑", swipe_up: "上滑",
   swipe_down: "下滑", enter: "播放進場", leave: "播放退場",
@@ -26,6 +27,7 @@ let library: Library | null = null;
 let run = 0;  // the poll that counts: opening the part again starts a new one
 let sending = 0;
 
+const isMeasuring = ({ monitor, recording }: Library) => monitor.fps || recording === "running";
 const isOpen = () => !$("ui-library").hidden;
 const message = (text: string) => { $("library-message").textContent = text; };
 
@@ -68,7 +70,7 @@ async function poll(id: number) {
     message("連不上裝置，正在重試");
   }
   draw();
-  setTimeout(() => poll(id), POLL_MS);
+  setTimeout(() => poll(id), library && isMeasuring(library) ? MEASURING_POLL_MS : POLL_MS);
 }
 
 /** Not while the person types or moves a slider */
@@ -101,7 +103,12 @@ function draw() {
   choices("library-ux", UX, now.ux, (ux) => send({ ux }));
   $("library-canvas").hidden = !now.screen;
   $("library-screen-note").hidden = !now.screen;
-  if (now.active && $<HTMLInputElement>("library-live").checked) updateScreen($("library-canvas"), now.screen);
+  // Sending the picture takes time from the device, which would change what it measures
+  const paused = isMeasuring(now);
+  $("library-paused").hidden = !paused;
+  $<HTMLInputElement>("library-live").disabled = paused;
+  $("library-canvas").classList.toggle("paused", paused);
+  if (now.active && !paused && $<HTMLInputElement>("library-live").checked) updateScreen($("library-canvas"), now.screen);
 
   updateFrames(now);
 
@@ -146,18 +153,19 @@ function build() {
     h("div.card", { id: "library-list", "aria-label": "UI 的種類" }),
     h("section.card", {},
       h("canvas", { id: "library-canvas", width: 360, height: 360, role: "img", "aria-label": "裝置的畫面" }),
+      h("p.muted.small", { id: "library-paused", role: "status" }, "正在測量效能，這裡的畫面暫停更新。"),
       h("p.bad.small", { id: "library-message", role: "status" }),
       h("p", { id: "library-try" }),
       h("h3", {}, h("label", { htmlFor: "library-brightness" }, "裝置的螢幕亮度"), " ", h("span", { id: "library-brightness-value" })),
       h("input", { type: "range", id: "library-brightness", min: "1", max: "100", oninput: (event: Event) => sendBrightness(Number((event.target as HTMLInputElement).value)) }),
       h("p.muted.small", {}, "只在這個頁面使用，切回硬體測試會恢復。上面的畫面不會跟著變暗。"),
-      buildFrames((measure) => send({ measure })),
+      buildFrames(send),
       h("p.muted.small", {}, "可以直接操作裝置，或用這些按鈕："),
       h("div.actions", { id: "library-operations" }, (Object.entries(OPERATIONS) as [Operation, string][]).map(([key, name]) =>
         h("button", { "data-key": key, "data-views": OPERATED_IN[key], onclick: () => send({ do: key }) }, name))),
       h("div", { id: "library-screen-note" },
         checkbox("library-live", "在這裡顯示裝置的畫面", { checked: true, onchange: () => { forgetScreen(); draw(); } }),
-        h("p.muted.small", {}, "畫面每秒約更新 2 次。評估動畫順不順時請看裝置，並先取消勾選，因為傳送畫面會佔用裝置。")),
+        h("p.muted.small", {}, "畫面每秒約更新 2 次。傳送畫面會佔用裝置，所以顯示 FPS 時會暫停。")),
       h("h3", {}, "收到的操作"),
       h("pre", { id: "library-log", tabindex: "0" })),
     h("section.card", { id: "library-content" },

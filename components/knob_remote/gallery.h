@@ -13,6 +13,7 @@
 #include "frame.h"
 #include "gallery_cards.h"
 #include "gesture.h"
+#include "monitor.h"
 
 #include "esphome/components/knob_ui/container.h"
 #include "esphome/components/knob_ui/middle.h"
@@ -28,7 +29,8 @@ namespace esphome::knob_remote {
 /// and the touches like a real screen. No device at home is involved. It is also an example of how to use the library.
 class Gallery final : public GestureListener {
  public:
-  Gallery(knob_ui::Canvas &canvas, Backlight &backlight) : canvas_(canvas), backlight_(backlight), overlay_(canvas), cards_(canvas) {}
+  Gallery(knob_ui::Canvas &canvas, Backlight &backlight, Monitor &monitor)
+      : canvas_(canvas), backlight_(backlight), monitor_(monitor), overlay_(canvas), cards_(canvas) {}
 
   void setup(lv_obj_t *screen);
   /// Called before the preview opens, to end what it covers
@@ -41,7 +43,7 @@ class Gallery final : public GestureListener {
   /// JSON with any of the values in to_json(). "active" opens and closes the preview. "do" operates it like a hand on
   /// the device: turn_left, turn_right, tap_middle, tap_button, swipe_left, swipe_right, swipe_up, swipe_down, and
   /// enter and leave for the animations.
-  void on_command(const std::string &json);
+  void on_command(const std::string &json, const Frame &frame);
 
   void turned(int steps);
   void touched(int x, int y, uint32_t now) { this->gestures_.touch(x, y, now); }
@@ -130,11 +132,13 @@ class Gallery final : public GestureListener {
   void tap_part_(knob_ui::OverlayPart part);
   void tap_item_(int index);
   void open_panel_();
+  void record_shown_();
   void operate_(const std::string &operation);
   void report_(const char *kind, const char *detail, int value = 0);
 
   knob_ui::Canvas &canvas_;
   Backlight &backlight_;
+  Monitor &monitor_;
   knob_ui::ContainerOverlay overlay_;
   GalleryCards cards_;
   GestureRecognizer gestures_{this};
@@ -142,7 +146,6 @@ class Gallery final : public GestureListener {
   std::function<void()> on_open_;
   bool active_{false};
   bool changed_{false};
-  bool measure_{false};  ///< the web page shows how long each picture takes
 
   int brightness_{0};      ///< percent, 0 until the page changes it. Comes back when the preview opens again.
   int old_brightness_{0};  ///< from before the preview, for the tests

@@ -105,6 +105,9 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
 
  protected:
   void on_library_command_(const std::string &command);
+  void answer_library_(uint32_t now);
+  void set_library_answer_();
+  void set_fast_loop_(bool fast);
   void run_vibration_(bool strong);
   void load_motor_();
   void save_motor_();
@@ -127,11 +130,13 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   Backlight backlight_;
   Tests tests_{this->ui_, this->frame_, this->backlight_};
   GestureRecognizer gestures_{&this->tests_};
-  Gallery gallery_{this->canvas_, this->backlight_};
+  Monitor monitor_;
+  Gallery gallery_{this->canvas_, this->backlight_, this->monitor_};
   uint32_t library_pictures_{0}, library_at_{0};  // of the last answer for the page
-  HighFrequencyLoopRequester animation_loop_;  // while the pictures change
+  bool library_changed_{false};
   uint32_t pictures_{0}, picture_at_{0};
-  HighFrequencyLoopRequester fast_loop_;  // while a finger is on the screen
+  bool has_finger_{false};
+  uint32_t loop_interval_{0};  // of ESPHome, 0 until it is changed
 };
 
 template<typename... Ts> class TurnAction final : public esphome::Action<Ts...>, public Parented<KnobRemote> {

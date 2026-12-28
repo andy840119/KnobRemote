@@ -23,6 +23,7 @@ namespace esphome::knob_remote {
 ///   GET  /api/library           what the preview of the UI library shows: see Gallery::to_json()
 ///   POST /api/library           what to change in it, or an operation: see Gallery::on_command()
 ///   GET  /api/library/screen    the picture on the screen, in RGB565
+///   GET  /api/library/recording the newest recording: see Recorder
 ///
 /// On the ESP32 it uses ESPHome's web server, which also handles the optional password. The host platform
 /// (used by the simulator) has no web server in ESPHome, so there it is a minimal one on localhost.
@@ -46,6 +47,8 @@ class Web
     this->screen_ = data;
     this->screen_size_ = size;
   }
+  /// For GET /api/library/recording. It stays where it is. nullptr: there is none.
+  void set_recording(const uint8_t *data, size_t size);
   void set_on_command(Api api, Callback callback) { this->parts_[api].on_command = std::move(callback); }
   /// Called for every GET of this API, on the ESP32 from another task
   void set_on_read(Api api, std::function<void()> callback) { this->parts_[api].on_read = std::move(callback); }
@@ -70,6 +73,12 @@ class Web
   };
   static constexpr const char *PATHS[APIS] = {"/api/test", "/api/library"};  // as Api
   static constexpr const char *SCREEN_PATH = "/api/library/screen";
+  static constexpr const char *RECORDING_PATH = "/api/library/recording";
+
+  struct File {
+    const uint8_t *data{nullptr};
+    size_t size{0};
+  };
 
   /// APIS for another path
   template<typename T> static size_t find_api_(const T &path) {
@@ -79,12 +88,14 @@ class Web
     return api;
   }
   std::string get_answer_(size_t api);
+  File get_recording_();
 
   const uint8_t *page_{nullptr};  // gzip
   size_t page_size_{0};
   const uint8_t *screen_{nullptr};
   size_t screen_size_{0};
-  Mutex lock_;  // for the answers: the ESP32 answers requests in another task
+  File recording_;
+  Mutex lock_;  // for the answers and the recording: the ESP32 answers requests in another task
   Part parts_[APIS];
 
 #ifdef USE_ESP32

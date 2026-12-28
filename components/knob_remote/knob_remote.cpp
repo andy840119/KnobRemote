@@ -1,5 +1,8 @@
 #include "knob_remote.h"
 
+#include <algorithm>
+
+#include "esphome/core/application.h"
 #include "esphome/core/log.h"
 
 namespace esphome::knob_remote {
@@ -7,6 +10,7 @@ namespace esphome::knob_remote {
 static const char *const TAG = "knob_remote";
 static constexpr uint32_t ANIMATION_END_MS = 100;  ///< without a new picture
 static constexpr uint32_t LIBRARY_ANSWER_MS = 250;  ///< the page asks about as often
+static constexpr uint32_t MEASURING_ANSWER_MS = 2000;  ///< for a movement without an end
 
 // ---------------- Setup and loop ----------------
 
@@ -25,8 +29,10 @@ void KnobRemote::setup() {
   this->canvas_.circle_line(this->canvas_.layer(screen), knob_ui::style::C * 1.45f, knob_ui::style::C * 0.45f,
                             lv_color_hex(0x000000));
 #endif
-  if (this->complete_pictures_)
+  if (this->complete_pictures_) {
     this->frame_.setup(this->lvgl_);
+    this->frame_.set_monitor(&this->monitor_);
+  }
 #ifdef USE_SENSOR
   if (this->knob_ != nullptr) {
     this->knob_->add_on_state_callback([this](float position) {
@@ -48,7 +54,7 @@ void KnobRemote::setup() {
   this->web_.set_answer(Web::TEST, this->tests_.to_json());
   this->web_.set_on_command(Web::TEST, [this](const std::string &command) { this->tests_.on_command(command); });
   this->web_.set_on_read(Web::TEST, [this]() { this->tests_.keep_alive(); });
-  this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
+  this->set_library_answer_();
   this->web_.set_on_command(Web::LIBRARY, [this](const std::string &command) { this->on_library_command_(command); });
   if (this->frame_.picture() != nullptr)
     this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());
@@ -68,36 +74,64 @@ void KnobRemote::loop() {
   this->gestures_.loop(now);
   if (this->tests_.loop(now))
     this->web_.set_answer(Web::TEST, this->tests_.to_json());
-  // Not for every picture, because the answer takes time that an animation needs
-  if (this->gallery_.loop(now) || (this->gallery_.is_active() && this->frame_.sent() != this->library_pictures_ &&
-                                   now - this->library_at_ >= LIBRARY_ANSWER_MS)) {
-    this->library_pictures_ = this->frame_.sent();
-    this->library_at_ = now;
-    this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
-  }
+  this->monitor_.loop(now);
+  this->answer_library_(now);
   this->frame_.loop(now);
-  // Between two loops there is usually a rest of up to 16 ms, which would make some pictures of an animation late
   if (this->frame_.sent() != this->pictures_) {
     this->pictures_ = this->frame_.sent();
     this->picture_at_ = now;
-    this->animation_loop_.start();
-  } else if (now - this->picture_at_ > ANIMATION_END_MS) {
-    this->animation_loop_.stop();
+  }
+  this->set_fast_loop_(this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS);
+}
+
+/// ESPHome rests for up to 16 ms between two loops, which would make some pictures of an animation late. This is
+/// short enough, and unlike a loop without a rest it leaves time to other tasks, and the processor is not always busy.
+void KnobRemote::set_fast_loop_(bool fast) {
+  if (fast == (this->loop_interval_ != 0))
+    return;
+  if (fast) {
+    this->loop_interval_ = std::max<uint32_t>(App.get_loop_interval(), 1);
+    App.set_loop_interval(1);
+  } else {
+    App.set_loop_interval(this->loop_interval_);
+    this->loop_interval_ = 0;
   }
 }
 
 // ---------------- UI library ----------------
 
+/// Not for every picture, because the answer takes time that an animation needs. While the speed is measured, the page
+/// waits for the end of the movement.
+void KnobRemote::answer_library_(uint32_t now) {
+  this->library_changed_ |= this->gallery_.loop(now);
+  const uint32_t passed = now - this->library_at_;
+  if (this->monitor_.is_measuring() && now - this->picture_at_ <= ANIMATION_END_MS && passed < MEASURING_ANSWER_MS)
+    return;
+  const bool is_moved = this->gallery_.is_active() && this->frame_.sent() != this->library_pictures_;
+  if (!this->library_changed_ && !(is_moved && passed >= LIBRARY_ANSWER_MS))
+    return;
+  this->library_changed_ = false;
+  this->library_pictures_ = this->frame_.sent();
+  this->library_at_ = now;
+  this->set_library_answer_();
+}
+
 /// The preview covers the tests, and takes the knob and the touches while it is open
 void KnobRemote::on_library_command_(const std::string &command) {
   const bool was_active = this->gallery_.is_active();
-  this->gallery_.on_command(command);
+  this->gallery_.on_command(command, this->frame_);
   if (this->gallery_.is_active() != was_active) {
     this->gestures_.ignore_until_release();
     this->ui_.set_covered(!was_active);
     if (was_active)
       this->tests_.redraw();
   }
+  this->set_library_answer_();
+}
+
+void KnobRemote::set_library_answer_() {
+  // First, because the answer says that it is there
+  this->web_.set_recording(this->monitor_.recorder().data(), this->monitor_.recorder().size());
   this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
 }
 
@@ -144,7 +178,7 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
   const auto &point = points.front();
   if (point.state == touchscreen::STATE_RELEASING)
     return;
-  this->fast_loop_.start();
+  this->has_finger_ = true;
   if (this->gallery_.is_active()) {
     this->gallery_.touched(point.x, point.y, millis());
     return;
@@ -154,7 +188,7 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
 }
 
 void KnobRemote::release() {
-  this->fast_loop_.stop();
+  this->has_finger_ = false;
   this->gallery_.released(millis());
   this->gestures_.release(millis());
   this->tests_.released();

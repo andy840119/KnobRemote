@@ -30,21 +30,24 @@ export interface Values {
 /** Number, time in ms, kind, detail, value */
 export type LibraryEvent = [id: number, ms: number, kind: string, detail: string, value: number];
 
-/** Where the time of one picture went, in µs. `other`: since the picture before it was sent. */
-export type FrameTimes = [other: number, draw: number, wait: number, send: number];
+/** What the device shows about its own speed. The others need `fps`. */
+export interface Monitor { fps: boolean; chart: boolean; cpu: boolean }
+/** The newest movement on the screen. Averages of its pictures in µs, `other` is the time since the picture before. */
+export interface Movement { pictures: number; longest: number; draw: number; send: number; wait: number; other: number }
 
 export interface Library extends Values {
   active: boolean;
   brightness: number;  // percent, of the real screen
   /** Only when the board collects complete pictures. Another `picture`: the screen has changed. */
   screen?: { width: number; height: number; swapped: boolean; picture: number };
-  measure: boolean;
-  /** Only while `measure` is on. The newest pictures, the last one has the number `last`. refresh_us is 0 when it is not known. */
-  frames?: { refresh_us: number; last: number; times: FrameTimes[] };
+  monitor: Monitor;
+  recording: "none" | "running" | "done" | "failed";
+  /** Only after the device measured, and after something has moved */
+  movement?: Movement;
   events: LibraryEvent[];
 }
 
-export type Command = Partial<Values> & { active?: boolean; brightness?: number; measure?: boolean; do?: Operation };
+export type Command = Partial<Values> & { active?: boolean; brightness?: number; monitor?: Partial<Monitor>; record?: number; do?: Operation };
 
 async function check(answer: Response) {
   if (!answer.ok) throw new Error(String(answer.status));
@@ -56,6 +59,10 @@ export async function readLibrary(): Promise<Library> {
 }
 export async function sendLibrary(command: Command) {
   await check(await fetch("api/library", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(command) }));
+}
+/** JSON, see Recorder in components/knob_remote/recorder.h */
+export async function readRecording(): Promise<string> {
+  return (await check(await fetch("api/library/recording"))).text();
 }
 /** RGB565, row by row */
 export async function readScreen(): Promise<ArrayBuffer> {

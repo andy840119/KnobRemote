@@ -6,7 +6,7 @@ from pathlib import Path
 
 from esphome import automation, pins
 import esphome.codegen as cg
-from esphome.components import i2c, light, microphone, sensor, speaker, touchscreen, web_server_base
+from esphome.components import esp32, i2c, light, microphone, sensor, speaker, touchscreen, web_server_base
 from esphome.components.lvgl import defines as lvgl_defines, lv_validation
 from esphome.components.lvgl.lvcode import LvglComponent
 import esphome.config_validation as cv
@@ -156,6 +156,9 @@ def _build_page():
 async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
+    if CORE.is_esp32:
+        # Counts the time of each task, so that the UI library preview can show how busy the processor is
+        esp32.add_idf_sdkconfig_option("CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS", True)
     cg.add(var.set_lvgl(await cg.get_variable(config[CONF_LVGL_ID])))
     cg.add(var.set_touchscreen(await cg.get_variable(config[CONF_TOUCHSCREEN_ID])))
     if CONF_KNOB in config:
