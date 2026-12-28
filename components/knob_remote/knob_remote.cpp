@@ -69,8 +69,8 @@ void KnobRemote::dump_config() {
 }
 
 void KnobRemote::loop() {
-  const uint32_t now = millis();
   this->web_.loop();
+  const uint32_t now = millis();  // after the commands, or a time that they set would be later than now
   this->gestures_.loop(now);
   if (this->tests_.loop(now))
     this->web_.set_answer(Web::TEST, this->tests_.to_json());
