@@ -11,7 +11,7 @@ namespace esphome::knob_remote {
 /// the end.
 ///
 /// "rows" is a list in the order of time. Each row starts with its kind, and "columns" says what follows for the
-/// kinds "picture" and "cpu". All others are what the UI library received or shows: time, detail, value.
+/// kinds "picture", "cpu" and "touch". All others are what the UI library received or shows: time, detail, value.
 class Recorder {
  public:
   static constexpr int MAX_SECONDS = 30;
@@ -26,8 +26,9 @@ class Recorder {
   bool is_running() const { return this->state_ == State::RUNNING; }
 
   /// Nothing happens while it is not running. Times in µs.
-  void add_picture(uint32_t draw, uint32_t send, uint32_t wait, uint32_t other, uint32_t pixels);
+  void add_picture(uint32_t draw, uint32_t send, uint32_t wait, uint32_t other, uint32_t pixels, uint32_t idle);
   void add_cpu(int core_0, int core_1);  ///< percent, -1 without this core
+  void add_touch(int x, int y);             ///< for every report of the touchscreen
   /// The texts are not escaped
   void add_event(const char *kind, const char *detail, int value);
 
@@ -36,8 +37,8 @@ class Recorder {
   size_t size() const { return this->state_ == State::DONE ? this->size_ : 0; }
 
  protected:
-  /// A picture takes up to 60 characters, and there are about 60 in a second
-  static constexpr size_t CAPACITY = 160 * 1024;
+  /// A picture takes up to 65 characters and a touch 25, and there are about 60 of each in a second
+  static constexpr size_t CAPACITY = 224 * 1024;
   static constexpr size_t MAX_ROW = 200;
 
   uint32_t passed_() const;

@@ -57,7 +57,10 @@ lv_obj_t *Canvas::layer(lv_obj_t *parent) {
   return obj;
 }
 
-void Canvas::set_font(lv_obj_t *label, const Font &font) { lv_obj_set_style_text_font(label, &font.font, 0); }
+void Canvas::set_font(lv_obj_t *label, const Font &font) {
+  if (lv_obj_get_style_text_font(label, LV_PART_MAIN) != &font.font)
+    lv_obj_set_style_text_font(label, &font.font, 0);
+}
 
 void Canvas::move_label(lv_obj_t *label, const Font &font, float x, float y) {
   // The design gives the visual middle of the text, so work from the baseline, not from the line height
@@ -107,11 +110,16 @@ void Canvas::set_number(lv_obj_t *number_label, lv_obj_t *unit_label, const std:
   const float gap = unit.empty() ? 0 : font->size * 0.06f * scale;
   const float left = x - (number_width + gap + unit_width) / 2;
 
-  lv_label_set_text(number_label, number.c_str());
+  if (number != lv_label_get_text(number_label))
+    lv_label_set_text(number_label, number.c_str());
   this->set_font(number_label, *font);
   this->move_label(number_label, *font, left + number_width / 2, y);
 
-  lv_label_set_text(unit_label, unit.c_str());
+  lv_obj_set_hidden(unit_label, unit.empty());
+  if (unit.empty())
+    return;
+  if (unit != lv_label_get_text(unit_label))
+    lv_label_set_text(unit_label, unit.c_str());
   this->set_font(unit_label, *unit_font);
   // On the baseline, but degrees sit at the top
   float dy = 0.355f * (font->size - unit_font->size) * scale;

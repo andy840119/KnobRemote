@@ -149,7 +149,10 @@ std::string Gallery::to_json(const Frame &frame) const {
     newest["send"] = movement.send / movement.pictures;
     newest["wait"] = movement.wait / movement.pictures;
     newest["other"] = movement.other / movement.pictures;
+    newest["idle"] = movement.idle / movement.pictures;
   }
+  if (this->touch_rate_ > 0)
+    doc["touch_rate"] = this->touch_rate_;
   JsonArray events = doc["events"].to<JsonArray>();
   for (const Event &event : this->events_) {
     JsonArray row = events.add<JsonArray>();
@@ -620,6 +623,25 @@ Gallery::Range Gallery::field_range_() const {
 
 // ---------------- Input ----------------
 
+void Gallery::touched(int x, int y, uint32_t now) {
+  if (this->touches_++ == 0)
+    this->touched_since_ = now;
+  this->touched_at_ = now;
+  this->monitor_.recorder().add_touch(x, y);
+  this->gestures_.touch(x, y, now);
+}
+
+void Gallery::released(uint32_t now) {
+  static constexpr uint32_t ENOUGH = 10;  // reports. Fewer say little about the rate.
+  const uint32_t passed = this->touched_at_ - this->touched_since_;
+  if (this->touches_ > ENOUGH && passed > 0) {
+    this->touch_rate_ = std::lround((this->touches_ - 1) * 1000.0f / passed);
+    this->changed_ = true;
+  }
+  this->touches_ = 0;
+  this->gestures_.release(now);
+}
+
 void Gallery::turned(int steps) {
   if (steps == 0)
     return;
@@ -848,6 +870,7 @@ bool Gallery::on_drag_start(Direction direction) {
     return false;
   }
   this->drag_moved_ = 0;
+  this->drag_glide_.start(0);
   this->drag_direction_ = direction;
   switch (this->drag_) {
     case Drag::CARDS:
@@ -871,28 +894,38 @@ bool Gallery::on_drag_start(Direction direction) {
 
 void Gallery::on_drag(int moved) {
   this->drag_moved_ = static_cast<float>(moved) * knob_ui::style::CANVAS / this->canvas_.px(knob_ui::style::CANVAS);
+  this->drag_glide_.to(this->drag_moved_);
+}
+
+void Gallery::show_drag_(float moved) {
   switch (this->drag_) {
     case Drag::NONE:
       break;
     case Drag::CARDS:
-      this->cards_.drag(this->drag_moved_);
+      this->cards_.drag(moved);
       break;
     case Drag::PANELS:
-      this->panel_slide_->drag(this->drag_moved_, [this](int step) { return this->panel_neighbour_(step); });
+      this->panel_slide_->drag(moved, [this](int step) { return this->panel_neighbour_(step); });
       break;
     case Drag::OPTIONS:
-      this->middle_options_->drag(this->drag_moved_);
+      this->middle_options_->drag(moved);
       break;
     case Drag::SHADE:
-      this->cards_.shade().drag(this->drag_moved_);
+      this->cards_.shade().drag(moved);
       break;
     case Drag::SHADE_ITEMS:
-      this->cards_.shade().drag_items(this->drag_moved_);
+      this->cards_.shade().drag_items(moved);
       break;
   }
 }
 
 void Gallery::on_drag_end(float speed) {
+  // The next one goes on from where the screen is. Only when it is still on the other side, the finger was too quick.
+  if (this->drag_glide_.at() * this->drag_moved_ <= 0) {
+    this->drag_glide_.jump(this->drag_moved_);
+  } else {
+    this->drag_glide_.stop();
+  }
   const Drag drag = std::exchange(this->drag_, Drag::NONE);
   if (drag == Drag::NONE)
     return;

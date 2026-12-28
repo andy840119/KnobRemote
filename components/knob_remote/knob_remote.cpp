@@ -80,6 +80,8 @@ void KnobRemote::loop() {
   if (this->frame_.sent() != this->pictures_) {
     this->pictures_ = this->frame_.sent();
     this->picture_at_ = now;
+    if (this->monitor_.is_on())  // measures how fast the device is, so there is always a next picture
+      lv_obj_invalidate(this->lvgl_->get_screen_active());
   }
   this->set_fast_loop_(this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS);
 }
@@ -105,7 +107,8 @@ void KnobRemote::set_fast_loop_(bool fast) {
 void KnobRemote::answer_library_(uint32_t now) {
   this->library_changed_ |= this->gallery_.loop(now);
   const uint32_t passed = now - this->library_at_;
-  if (this->monitor_.is_measuring() && now - this->picture_at_ <= ANIMATION_END_MS && passed < MEASURING_ANSWER_MS)
+  const bool is_recorded = this->monitor_.recorder().state() != this->recorder_state_;  // the page waits for it
+  if (!is_recorded && this->monitor_.is_measuring() && now - this->picture_at_ <= ANIMATION_END_MS && passed < MEASURING_ANSWER_MS)
     return;
   const bool is_moved = this->gallery_.is_active() && this->frame_.sent() != this->library_pictures_;
   if (!this->library_changed_ && !(is_moved && passed >= LIBRARY_ANSWER_MS))
@@ -130,6 +133,7 @@ void KnobRemote::on_library_command_(const std::string &command) {
 }
 
 void KnobRemote::set_library_answer_() {
+  this->recorder_state_ = this->monitor_.recorder().state();
   // First, because the answer says that it is there
   this->web_.set_recording(this->monitor_.recorder().data(), this->monitor_.recorder().size());
   this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));

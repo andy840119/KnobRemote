@@ -193,7 +193,7 @@ void Ui::refresh_pattern(const DisplayTest &test, bool whole) {
     return;
   if (this->view_.rotation != nullptr) {
     const float angle = 360.0f * test.place();
-    this->view_.rotation->set(angle);
+    this->view_.rotation->set(angle, true);
     this->reading_.value = std::to_string(std::lround(angle) % 360);
     this->show_reading_();
   }

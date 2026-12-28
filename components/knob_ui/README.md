@@ -54,6 +54,10 @@ Large areas that move are not drawn with LVGL's shapes, because its masks for ro
 `pixels.h` has what to use instead: `draw_bands` for colours with leaning lines, and `Backdrop` to keep what is below
 something that moves.
 
+Values that come in steps, from the knob or the touchscreen, are shown as an even movement with [`Glide`](glide.h). The
+pointers on the ring do this by themselves. Use it for the way of a finger too, so that every picture moves and not
+only those with a new report of the touchscreen.
+
 Every part of the design is here. `CarouselSlide`, `MiddleOptions` and `ContainerShade` can also follow a finger, see
 [`drag.h`](drag.h).
 

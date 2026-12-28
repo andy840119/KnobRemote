@@ -31,6 +31,7 @@ class Frame {
     uint32_t pictures{0};
     uint32_t torn{0};     ///< the screen was reading the rows while they were sent, so it showed two pictures at once
     uint32_t longest{0};  ///< µs to send one
+    uint64_t draw{0}, send{0}, wait{0}, other{0};  ///< µs for all, see Monitor::Times
   };
   const Statistics &statistics() const { return this->statistics_; }
   /// Gets the times of each picture, and is drawn over it
@@ -82,7 +83,10 @@ class Frame {
   uint32_t sent_{0};
   Monitor *monitor_{nullptr};
   std::vector<Monitor::Area> monitor_areas_;
-  uint32_t started_{0}, ended_{0};  ///< µs: when LVGL began with this picture, and when the last one was sent
+  /// µs: when LVGL began with this picture and the one before, when the last one was sent, and when something changed
+  /// since then
+  uint32_t started_{0}, started_before_{0}, ended_{0}, changed_at_{0};
+  bool is_changed_{false};
   int width_{0}, height_{0};
   size_t pixel_size_{0};
   bool swapped_{false};

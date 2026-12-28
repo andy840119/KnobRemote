@@ -133,6 +133,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   Monitor monitor_;
   Gallery gallery_{this->canvas_, this->backlight_, this->monitor_};
   uint32_t library_pictures_{0}, library_at_{0};  // of the last answer for the page
+  Recorder::State recorder_state_{Recorder::State::NONE};  // the same
   bool library_changed_{false};
   uint32_t pictures_{0}, picture_at_{0};
   bool has_finger_{false};

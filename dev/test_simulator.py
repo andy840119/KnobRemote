@@ -342,13 +342,19 @@ async def run(program, shots):
     rows = json.loads(body)["rows"]
     kinds = {row[0] for row in rows}
     check("it has the pictures, the processor and the turn", (status, kinds >= {"start", "view", "picture", "cpu", "turn", "end"}), (200, True))
-    check("each picture has its times", all(len(row) == 7 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
+    check("each picture has its times", all(len(row) == 8 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
     await shot("library-monitor")
+    pictures = (await library())["screen"]["picture"]
+    await asyncio.sleep(1)
+    check("the screen is drawn all the time", (await library())["screen"]["picture"] - pictures > 20, True)
     movement = (await library())["movement"]
     check("the newest movement was measured", movement["pictures"] > 5 and movement["draw"] > 0, True)
     check("without the fps, there are no charts", (await library(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
     await settle()
     await shot("library-monitor-off")
+    pictures = (await library())["screen"]["picture"]
+    await asyncio.sleep(1)
+    check("then only when something changes", (await library())["screen"]["picture"] - pictures < 5, True)
     last = (await library(ring="page", middle="options", check=True))["events"][-1][0]
     await turn(-1)
     await turn(-1)

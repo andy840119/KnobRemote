@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "container.h"
+#include "glide.h"
 
 // The parts on the outer ring. Each one is described in design/device/ui-library/ring/, in the folder of its name.
 
@@ -12,21 +13,28 @@ namespace esphome::knob_ui {
 /// The white block that the knob moves, and the gap at the value from before a change
 class RingPointer {
  public:
-  explicit RingPointer(ContainerOverlay &container);
-  /// Both from 0 to 1. `before` is the value that is still in use, or NAN.
+  /// `on_move` gets where the pointer is, for what moves together with it
+  explicit RingPointer(ContainerOverlay &container, Glide::Show on_move = nullptr);
+  /// Both from 0 to 1. `before` is the value that is still in use, or NAN. The pointer glides to its new place.
   void set(float level, float before = NAN);
   void flash_limit() { knob_ui::flash_limit(this->pointer_); }
 
  protected:
+  void show_(float level);
+  float angle_(float level) const;
+  void place_(lv_obj_t *arc, float middle, float half);
+
   ContainerOverlay &container_;
   lv_obj_t *before_, *gap_, *pointer_;
+  Glide::Show on_move_;
+  Glide glide_;
 };
 
 /// ring-level: how much a value is. The knob changes it.
 class RingLevel final : public Part {
  public:
   RingLevel(ContainerOverlay &container, int hue);
-  void set(float level, float before = NAN);
+  void set(float level, float before = NAN) { this->pointer_.set(level, before); }
   /// Turned past the end
   void flash_limit() { this->pointer_.flash_limit(); }
 
@@ -120,12 +128,15 @@ class RingTrigger final : public Part {
 class RingRotation final : public Part {
  public:
   RingRotation(ContainerOverlay &container, int hue);
-  void set(float degrees);
+  /// Glides there on the shorter way. With `now`, it appears there, for something that already moves evenly.
+  void set(float degrees, bool now = false);
 
  protected:
+  void show_(float degrees);
   Canvas &canvas_;
   int gap_deg_;
   lv_obj_t *gap_, *pointer_;
+  Glide glide_;
 };
 
 /// ring-meters: two values beside each other, such as left and right. Both fill from the bottom.

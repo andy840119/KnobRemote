@@ -20,6 +20,7 @@ namespace esphome::knob_remote {
 
 static constexpr uint32_t REST_US = 100000;    ///< longer without a picture: nothing moved
 static constexpr uint32_t NUMBERS_US = 250000;  ///< so that they can be read
+static constexpr uint32_t MOVEMENT_US = 1000000;  ///< while everything is drawn all the time, nothing else ends it
 static constexpr uint32_t SAMPLE_MS = 100;
 static constexpr uint32_t CHART_US = 40000;  ///< the height of the chart
 static constexpr uint32_t SCREEN_US = 1000000 / 60;
@@ -120,20 +121,21 @@ void Monitor::restart_() {
 
 void Monitor::Movement::add(const Times &times) {
   this->pictures++;
-  this->longest = std::max(this->longest, times.total());
+  this->longest = std::max(this->longest, times.busy());
   this->draw += times.draw;
   this->send += times.send;
   this->wait += times.wait;
   this->other += times.other;
+  this->idle += times.idle;
 }
 
 void Monitor::add(Times times) {
   if (!this->is_measuring())
     return;
-  this->recorder_.add_picture(times.draw, times.send, times.wait, times.other, times.pixels);
-  const bool first = times.other > REST_US;
+  this->recorder_.add_picture(times.draw, times.send, times.wait, times.other, times.pixels, times.idle);
+  const bool first = times.other + times.idle > REST_US;
   if (first) {
-    times.other = 0;
+    times.other = times.idle = 0;
     this->current_ = this->recent_ = {};
   }
   this->bars_[this->count_++ % BARS] = {times, first, this->marked_};
@@ -141,8 +143,12 @@ void Monitor::add(Times times) {
   if (first)
     return;
   this->current_.add(times);
-  if (this->current_.pictures >= MIN_MOVEMENT)
+  if (this->is_on()) {
+    if (this->current_.total() >= MOVEMENT_US)
+      this->movement_ = std::exchange(this->current_, {});
+  } else if (this->current_.pictures >= MIN_MOVEMENT) {
     this->movement_ = this->current_;
+  }
   this->recent_.add(times);
   if (this->recent_.total() < NUMBERS_US)
     return;
@@ -303,7 +309,7 @@ void Monitor::draw_table_(const Target &target, const std::string &fps) const {
     longest.send = std::max(longest.send, bar.times.send);
     longest.wait = std::max(longest.wait, bar.times.wait);
     longest.other = std::max(longest.other, bar.times.other);
-    slow += bar.times.total() > 2 * SCREEN_US + 100;
+    slow += bar.times.busy() > 2 * SCREEN_US + 100;
     pixels += bar.times.pixels;
   }
   const uint32_t count = std::max<uint32_t>(sum.pictures, 1);

@@ -63,6 +63,8 @@ static constexpr int SEAM_W = 2;      ///< of Lines::THIN
 static constexpr int BEFORE_DEG = 2;  ///< the gap at the value from before the change
 static constexpr int SPECTRUM_PARTS = 60;
 
+static constexpr uint32_t GLIDE_MS = 100;  ///< the longest way to the next step, see Glide
+
 // ring-trigger
 static constexpr int TRIGGER_W = 16;  ///< of the thin ring that waits
 

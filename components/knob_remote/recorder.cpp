@@ -31,10 +31,10 @@ void Recorder::start(int seconds, uint32_t refresh_us) {
   this->state_ = State::RUNNING;
   this->size_ = 0;
   this->length_ = std::clamp(seconds, 1, MAX_SECONDS) * 1000000;
-  this->write_("{\"version\":1,\"esphome\":\"%s\",\"cpu_mhz\":%u,\"compiled_for\":\"%s\",\"refresh_us\":%u,\n", ESPHOME_VERSION,
+  this->write_("{\"version\":2,\"esphome\":\"%s\",\"cpu_mhz\":%u,\"compiled_for\":\"%s\",\"refresh_us\":%u,\n", ESPHOME_VERSION,
                (unsigned) (arch_get_cpu_freq_hz() / 1000000), COMPILED_FOR, (unsigned) refresh_us);
-  this->write_("\"columns\":{\"picture\":[\"at_us\",\"draw_us\",\"send_us\",\"wait_us\",\"other_us\",\"pixels\"],"
-               "\"cpu\":[\"at_us\",\"core_0\",\"core_1\"]},\n\"rows\":[\n[\"start\",0,\"\",%d]",
+  this->write_("\"columns\":{\"picture\":[\"at_us\",\"draw_us\",\"send_us\",\"wait_us\",\"other_us\",\"pixels\",\"idle_us\"],"
+               "\"cpu\":[\"at_us\",\"core_0\",\"core_1\"],\"touch\":[\"at_us\",\"x\",\"y\"]},\n\"rows\":[\n[\"start\",0,\"\",%d]",
                (int) (this->length_ / 1000000));
   this->start_ = micros();
 }
@@ -53,13 +53,18 @@ bool Recorder::loop() {
   return true;
 }
 
-void Recorder::add_picture(uint32_t draw, uint32_t send, uint32_t wait, uint32_t other, uint32_t pixels) {
-  this->write_(",\n[\"picture\",%u,%u,%u,%u,%u,%u]", (unsigned) this->passed_(), (unsigned) draw, (unsigned) send,
-               (unsigned) wait, (unsigned) other, (unsigned) pixels);
+void Recorder::add_picture(uint32_t draw, uint32_t send, uint32_t wait, uint32_t other, uint32_t pixels,
+                           uint32_t idle) {
+  this->write_(",\n[\"picture\",%u,%u,%u,%u,%u,%u,%u]", (unsigned) this->passed_(), (unsigned) draw, (unsigned) send,
+               (unsigned) wait, (unsigned) other, (unsigned) pixels, (unsigned) idle);
 }
 
 void Recorder::add_cpu(int core_0, int core_1) {
   this->write_(",\n[\"cpu\",%u,%d,%d]", (unsigned) this->passed_(), core_0, core_1);
+}
+
+void Recorder::add_touch(int x, int y) {
+  this->write_(",\n[\"touch\",%u,%d,%d]", (unsigned) this->passed_(), x, y);
 }
 
 void Recorder::add_event(const char *kind, const char *detail, int value) {

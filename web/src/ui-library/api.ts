@@ -32,8 +32,8 @@ export type LibraryEvent = [id: number, ms: number, kind: string, detail: string
 
 /** What the device shows about its own speed. The others need `fps`. */
 export interface Monitor { fps: boolean; chart: boolean; cpu: boolean }
-/** The newest movement on the screen. Averages of its pictures in µs, `other` is the time since the picture before. */
-export interface Movement { pictures: number; longest: number; draw: number; send: number; wait: number; other: number }
+/** The newest movement on the screen. Averages of its pictures in µs. `idle`: nothing to draw, or too early for the next one. */
+export interface Movement { pictures: number; longest: number; draw: number; send: number; wait: number; other: number; idle: number }
 
 export interface Library extends Values {
   active: boolean;
@@ -44,6 +44,8 @@ export interface Library extends Values {
   recording: "none" | "running" | "done" | "failed";
   /** Only after the device measured, and after something has moved */
   movement?: Movement;
+  /** Reports of the touchscreen in a second, for the last finger that moved */
+  touch_rate?: number;
   events: LibraryEvent[];
 }
 

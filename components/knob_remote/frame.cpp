@@ -41,7 +41,20 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
   static Frame *instance;  // LVGL's user data belongs to ESPHome
   instance = this;
   lv_display_add_event_cb(
-      display, [](lv_event_t *event) { instance->started_ = micros(); }, LV_EVENT_REFR_START, nullptr);
+      display,
+      [](lv_event_t *event) {
+        instance->started_before_ = instance->started_;
+        instance->started_ = micros();
+      },
+      LV_EVENT_REFR_START, nullptr);
+  lv_display_add_event_cb(
+      display,
+      [](lv_event_t *event) {
+        if (!instance->is_changed_)
+          instance->changed_at_ = micros();
+        instance->is_changed_ = true;
+      },
+      LV_EVENT_INVALIDATE_AREA, nullptr);
   lv_display_set_flush_cb(display, [](lv_display_t *disp, const lv_area_t *area, uint8_t *pixels) {
     instance->collect_(*area, pixels);
     if (lv_display_flush_is_last(disp))
@@ -159,10 +172,20 @@ void Frame::send_(lv_display_t *display) {
   }
   this->areas_.clear();
   const uint32_t end = micros();
-  if (this->monitor_ != nullptr) {
-    this->monitor_->add({.draw = drawn - this->started_, .send = end - start, .wait = start - drawn,
-                         .other = this->started_ - this->ended_, .pixels = pixels});
-  }
+  // After the last picture, there was nothing to do until something changed and LVGL's time for the next one came
+  const uint32_t gap = this->started_ - this->ended_;
+  const int32_t due = this->started_before_ + LV_DEF_REFR_PERIOD * 1000 - this->ended_;
+  const int32_t changed = this->is_changed_ ? this->changed_at_ - this->ended_ : 0;
+  const uint32_t idle = std::min<uint32_t>(std::max<int32_t>({due, changed, 0}), gap);
+  const Monitor::Times times{.draw = drawn - this->started_, .send = end - start, .wait = start - drawn,
+                             .other = gap - idle, .idle = idle, .pixels = pixels};
+  if (this->monitor_ != nullptr)
+    this->monitor_->add(times);
+  this->statistics_.draw += times.draw;
+  this->statistics_.send += times.send;
+  this->statistics_.wait += times.wait;
+  this->statistics_.other += times.other;
+  this->is_changed_ = false;
   this->ended_ = end;
   this->sent_++;
   this->statistics_.pictures++;

@@ -16,20 +16,24 @@ namespace esphome::knob_remote {
 /// Showing this must not change what it measures. LVGL still draws and sends everything below, and the pixels here
 /// are written into the finished picture. Only the new bar is added each time, so the charts do not move: they start
 /// again from the left, like the ones of heart monitors.
+///
+/// While it is shown, the whole screen is drawn again all the time, see KnobRemote::loop(). The pictures per second
+/// then say how fast the device is, and not how often something changed.
 class Monitor {
  public:
   /// Where the time of one picture went, in µs
   struct Times {
     uint32_t draw, send, wait;  ///< wait: for the screen, see Beam
-    uint32_t other;             ///< since the picture before: moving the parts, the knob, the web page, or nothing to draw
+    uint32_t other;             ///< before drawing: moving the parts, the knob, the web page
+    uint32_t idle;              ///< since the picture before, with nothing to draw or too early for the next picture
     uint32_t pixels{0};         ///< that were sent
-    uint32_t total() const { return this->draw + this->send + this->wait + this->other; }
+    uint32_t busy() const { return this->draw + this->send + this->wait + this->other; }
   };
   /// The pictures of one movement, without the first one, which comes after a rest
   struct Movement {
-    uint32_t pictures{0}, longest{0};  ///< longest in µs
-    uint64_t draw{0}, send{0}, wait{0}, other{0};
-    uint64_t total() const { return this->draw + this->send + this->wait + this->other; }
+    uint32_t pictures{0}, longest{0};  ///< longest in µs, without idle
+    uint64_t draw{0}, send{0}, wait{0}, other{0}, idle{0};
+    uint64_t total() const { return this->draw + this->send + this->wait + this->other + this->idle; }
     void add(const Times &times);
   };
   struct Shown {

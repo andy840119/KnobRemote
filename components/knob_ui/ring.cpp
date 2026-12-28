@@ -23,28 +23,46 @@ static lv_obj_t *whole_ring(ContainerOverlay &container, lv_color_t color) {
 
 // ---------------- Pointer ----------------
 
-RingPointer::RingPointer(ContainerOverlay &container)
+RingPointer::RingPointer(ContainerOverlay &container, Glide::Show on_move)
     : container_(container),
       before_(full_arc(container, container.look().arc_w, style::bg())),
       gap_(full_arc(container, container.look().pointer_w + container.look().pointer_gap_w, style::bg())),
-      pointer_(full_arc(container, container.look().pointer_w, style::text())) {}
+      pointer_(full_arc(container, container.look().pointer_w, style::text())),
+      on_move_(std::move(on_move)),
+      glide_([this](float level) { this->show_(level); }) {
+  lv_obj_set_hidden(this->before_, true);
+  this->show_(0);
+}
+
+/// All of the pointer stays on the ring, and every step moves it by the same angle
+float RingPointer::angle_(float level) const {
+  const Look &look = this->container_.look();
+  return std::round(look.arc_start + style::POINTER_DEG / 2.0f +
+                    (look.arc_sweep - style::POINTER_DEG) * std::clamp(level, 0.0f, 1.0f));
+}
+
+void RingPointer::place_(lv_obj_t *arc, float middle, float half) {
+  this->container_.canvas().set_angles(arc, middle - half, middle + half);
+}
 
 void RingPointer::set(float level, float before) {
-  const Look &look = this->container_.look();
-  // All of the pointer stays on the ring, and every step moves it by the same angle
-  auto angle = [&look](float at) {
-    return std::round(look.arc_start + style::POINTER_DEG / 2.0f +
-                      (look.arc_sweep - style::POINTER_DEG) * std::clamp(at, 0.0f, 1.0f));
-  };
-  auto place = [this](lv_obj_t *arc, float middle, float half) {
-    this->container_.canvas().set_angles(arc, middle - half, middle + half);
-  };
-  const float half = style::POINTER_DEG / 2.0f, middle = angle(level);
-  place(this->pointer_, middle, half);
-  place(this->gap_, middle, half + look.pointer_gap_deg);
   lv_obj_set_hidden(this->before_, std::isnan(before));
   if (!std::isnan(before))
-    place(this->before_, angle(before), style::BEFORE_DEG / 2.0f);
+    this->place_(this->before_, this->angle_(before), style::BEFORE_DEG / 2.0f);
+  // From one end to the other, such as from 23 to 0 o'clock, it does not run over all the others
+  if (std::fabs(level - this->glide_.at()) > 0.5f) {
+    this->glide_.jump(level);
+  } else {
+    this->glide_.to(level);
+  }
+}
+
+void RingPointer::show_(float level) {
+  const float half = style::POINTER_DEG / 2.0f, middle = this->angle_(level);
+  this->place_(this->pointer_, middle, half);
+  this->place_(this->gap_, middle, half + this->container_.look().pointer_gap_deg);
+  if (this->on_move_)
+    this->on_move_(level);
 }
 
 // ---------------- Level, progress and spectrum ----------------
@@ -53,14 +71,9 @@ RingLevel::RingLevel(ContainerOverlay &container, int hue)
     : canvas_(container.canvas()),
       palette_(hue),
       arc_(full_arc(container, container.look().arc_w, this->palette_.track)),
-      pointer_(container) {
-  this->set(0);
-}
-
-void RingLevel::set(float level, float before) {
-  this->canvas_.set_arc_level(this->arc_, level, this->palette_.active);
-  this->pointer_.set(level, before);
-}
+      pointer_(container, [this](float level) {
+        this->canvas_.set_arc_level(this->arc_, level, this->palette_.active);
+      }) {}
 
 RingProgress::RingProgress(ContainerOverlay &container, int hue, bool whole)
     : canvas_(container.canvas()), palette_(hue) {
@@ -78,9 +91,7 @@ RingProgress::RingProgress(ContainerOverlay &container, int hue, bool whole)
 void RingProgress::set(float level) { this->canvas_.set_arc_level(this->arc_, level, this->palette_.active); }
 
 RingSpectrum::RingSpectrum(ContainerOverlay &container, Colors colors)
-    : container_(container), colors_(colors), arc_(this->make_arc_()), pointer_(container) {
-  this->set(0);
-}
+    : container_(container), colors_(colors), arc_(this->make_arc_()), pointer_(container) {}
 
 /// Drawn as one object, because it has many parts
 lv_obj_t *RingSpectrum::make_arc_() {
@@ -227,7 +238,8 @@ void RingTrigger::step(void *ring, int32_t ms) {
 // ---------------- Rotation, meters and lights ----------------
 
 RingRotation::RingRotation(ContainerOverlay &container, int hue)
-    : canvas_(container.canvas()), gap_deg_(container.look().pointer_gap_deg) {
+    : canvas_(container.canvas()), gap_deg_(container.look().pointer_gap_deg),
+      glide_([this](float degrees) { this->show_(degrees); }) {
   const Look &look = container.look();
   whole_ring(container, Palette(hue).track);
   auto arc = [&](int width, lv_color_t color) {
@@ -236,10 +248,19 @@ RingRotation::RingRotation(ContainerOverlay &container, int hue)
   this->gap_ = arc(look.pointer_w + look.pointer_gap_w, style::bg());
   lv_obj_set_hidden(this->gap_, look.pointer_gap_deg == 0);
   this->pointer_ = arc(look.pointer_w, style::text());
-  this->set(0);
+  this->show_(0);
 }
 
-void RingRotation::set(float degrees) {
+void RingRotation::set(float degrees, bool now) {
+  const float at = this->glide_.at();
+  if (now || std::isnan(at)) {
+    this->glide_.jump(degrees);
+  } else {
+    this->glide_.to(at + std::remainder(degrees - at, 360.0f));
+  }
+}
+
+void RingRotation::show_(float degrees) {
   const float half = style::POINTER_DEG / 2.0f, middle = std::round(degrees);
   this->canvas_.set_angles(this->gap_, middle - half - this->gap_deg_, middle + half + this->gap_deg_);
   this->canvas_.set_angles(this->pointer_, middle - half, middle + half);

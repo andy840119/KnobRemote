@@ -16,6 +16,7 @@
 #include "monitor.h"
 
 #include "esphome/components/knob_ui/container.h"
+#include "esphome/components/knob_ui/glide.h"
 #include "esphome/components/knob_ui/middle.h"
 #include "esphome/components/knob_ui/middle_fields.h"
 #include "esphome/components/knob_ui/middle_options.h"
@@ -46,8 +47,8 @@ class Gallery final : public GestureListener {
   void on_command(const std::string &json, const Frame &frame);
 
   void turned(int steps);
-  void touched(int x, int y, uint32_t now) { this->gestures_.touch(x, y, now); }
-  void released(uint32_t now) { this->gestures_.release(now); }
+  void touched(int x, int y, uint32_t now);
+  void released(uint32_t now);
 
   // GestureListener
   void on_tap(int x, int y) override;
@@ -123,6 +124,7 @@ class Gallery final : public GestureListener {
   void tap_cards_(int x, int y);
   void close_shade_();
   void step_level_(int steps);
+  void show_drag_(float moved);
   static void set_level_(knob_ui::PanelItem &item, float level);
   knob_ui::PanelItem shown_item_(knob_ui::PanelItem item, bool focused = false) const;
   knob_ui::CarouselSlide::Card panel_card_();
@@ -197,7 +199,10 @@ class Gallery final : public GestureListener {
   Drag drag_{Drag::NONE};
   Direction drag_direction_{};
   bool drag_opens_{false};  ///< the shade
-  float drag_moved_{0};     ///< design px
+  float drag_moved_{0};     ///< by the finger, in design px
+  knob_ui::Glide drag_glide_{[this](float moved) { this->show_drag_(moved); }};  ///< by the screen
+  uint32_t touches_{0}, touched_at_{0}, touched_since_{0};  ///< reports of the touchscreen while the finger is there
+  int touch_rate_{0};  ///< of them in a second, for the last finger. 0: not known
 
   struct Event {
     uint32_t id, at;

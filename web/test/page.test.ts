@@ -14,7 +14,8 @@ const newState = (): State => ({
   steps_per_turn: 30, position: 3, left: 1, right: 4, lines: [{ pin: 3 }, { pin: 2 }], sound: "idle",
   events: [[1, 1000, "reset", "", 0], [2, 5000, "line", "low", 1], [3, 9000, "step", "", 1], [4, 9500, "swipe", "left", 0]],
   display: { pattern: "indicator", speed: "slow", place: 100, whole: false, limit: 0, brightness: 60, show_fps: false,
-    in_step: true, from_bottom: false, refresh_us: 16600, fps: 40, pictures: 200, torn: 1, longest_us: 12000 },
+    in_step: true, from_bottom: false, refresh_us: 16600, fps: 40, pictures: 200, torn: 1, longest_us: 12000,
+    average_us: { draw: 9000, send: 5000, wait: 2000, other: 500 } },
   microphone: { state: "running", left: -40, right: -50 },
   battery: { state: "battery", mv: 3900, percent: 70 },
   lights: { mode: "one_by_one", count: 13, current: 2 },
@@ -267,11 +268,13 @@ test("UI library: the device shows its speed", async () => {
   assert.equal(await page.locator("#library-paused").isVisible(), true);
   const before = screenReads;
   library.screen!.picture++;
-  library.movement = { pictures: 12, longest: 30000, draw: 15000, send: 5000, wait: 3500, other: 1500 };
+  library.movement = { pictures: 12, longest: 30000, draw: 15000, send: 5000, wait: 3500, other: 1500, idle: 0 };
+  library.touch_rate = 60;
   await chart.check();
   await sent('{"monitor":{"chart":true}}');
-  await has("#library-frames-summary", "40 fps，平均 25 ms，最慢 30 ms，共 12 張");
+  await has("#library-frames-summary", "40 fps，每張平均花 25 ms，最慢 30 ms，共 12 張");
   await has("#library-frames-draw", "15 ms");
+  await has("#library-touch-rate", "觸控：上次滑動時，每秒回報 60 次");
   assert.equal(screenReads, before, "the copy of the screen waits");
   await page.getByLabel("FPS", { exact: true }).uncheck();
   await page.waitForFunction(() => !(document.getElementById("library-monitor-chart") as HTMLInputElement).checked);

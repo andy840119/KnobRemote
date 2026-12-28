@@ -19,6 +19,8 @@ interface Sending {
   pictures: number;
   torn: number;
   longest_us: number;
+  /** For one picture */
+  average_us: { draw: number; send: number; wait: number; other: number };
 }
 
 export interface Display extends Partial<Sending> {
