@@ -5,6 +5,7 @@
 namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote";
+static constexpr uint32_t LIBRARY_ANSWER_MS = 250;  ///< the page asks about as often
 
 // ---------------- Setup and loop ----------------
 
@@ -66,8 +67,11 @@ void KnobRemote::loop() {
   this->gestures_.loop(now);
   if (this->tests_.loop(now))
     this->web_.set_answer(Web::TEST, this->tests_.to_json());
-  if (this->gallery_.loop(now) || (this->gallery_.is_active() && this->frame_.sent() != this->library_pictures_)) {
+  // Not for every picture, because the answer takes time that an animation needs
+  if (this->gallery_.loop(now) || (this->gallery_.is_active() && this->frame_.sent() != this->library_pictures_ &&
+                                   now - this->library_at_ >= LIBRARY_ANSWER_MS)) {
     this->library_pictures_ = this->frame_.sent();
+    this->library_at_ = now;
     this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
   }
   this->frame_.loop(now);
@@ -142,8 +146,8 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
 
 void KnobRemote::release() {
   this->fast_loop_.stop();
-  this->gallery_.released();
-  this->gestures_.release();
+  this->gallery_.released(millis());
+  this->gestures_.release(millis());
   this->tests_.released();
 }
 

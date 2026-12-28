@@ -96,20 +96,47 @@ void GalleryCards::show(Kind kind, const Values &values) {
   this->pages_->set(this->count_(), this->current_);
 }
 
-void GalleryCards::show_current_(int direction) {
+CarouselSlide::Card GalleryCards::slide_card_(int index) {
   if (this->kind_ == Kind::HOME) {
-    const int hue = this->current_ == 0 ? this->values_.hue : HOME_HUES[this->current_];
-    this->slide_->show([&](lv_obj_t *card) {
-      ContainerInfoCard(this->canvas_, card, home_items(this->canvas_, this->current_, hue));
-    }, Palette(hue).inactive, direction);
-    return;
+    const int hue = index == 0 ? this->values_.hue : HOME_HUES[index];
+    auto build = [this, index, hue](lv_obj_t *card) {
+      ContainerInfoCard(this->canvas_, card, home_items(this->canvas_, index, hue));
+    };
+    return {build, Palette(hue).inactive};
   }
-  const Day &day = DAYS[this->current_];
-  this->slide_->show([&](lv_obj_t *card) {
+  const Day &day = DAYS[index];
+  auto build = [this, &day](lv_obj_t *card) {
     MiddleReading(this->canvas_, card, MiddleReading::Kind::DAY)
         .set({.title = day.name, .icon = day.icon, .hue = day.hue, .value = day.degrees, .unit = "°",
               .text = std::string(day.weather) + "    " + day.rest});
-  }, Palette(day.hue).inactive, direction);
+  };
+  return {build, Palette(day.hue).inactive};
+}
+
+void GalleryCards::show_current_(int direction) {
+  const CarouselSlide::Card card = this->slide_card_(this->current_);
+  this->slide_->show(card.build, card.color, direction);
+}
+
+void GalleryCards::grab() {
+  if (this->slide_ != nullptr)
+    this->slide_->grab();
+}
+
+void GalleryCards::drag(float moved) {
+  if (this->slide_ == nullptr)
+    return;
+  this->slide_->drag(moved, [this](int step) -> std::optional<CarouselSlide::Card> {
+    const int index = this->current_ + step;
+    if (index < 0 || index >= this->count_())
+      return {};
+    return this->slide_card_(index);
+  });
+}
+
+void GalleryCards::release() {
+  if (this->slide_ != nullptr)
+    this->slide_->release();
 }
 
 bool GalleryCards::move(int steps) {

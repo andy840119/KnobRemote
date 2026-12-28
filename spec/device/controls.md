@@ -13,7 +13,7 @@
 | 普通操作 | 點一下 control | 短碰任意位置，操作目前的 control |
 | 快速操作 | 按住 control 並轉旋鈕 | 按住任意位置並轉旋鈕，操作目前的 control |
 
-下面的「點一下」和「按住」，在 Knob UX 中是指短碰和長碰任意位置。沒有按住螢幕、直接轉旋鈕的行為見 [interaction.md](interaction.md#immediately-apply)。
+下面的「點一下」和「按住」，在 Knob UX 中是指短碰和長碰任意位置。「直接轉旋鈕」是指 Normal UX 在 panel 沒有按住螢幕就轉，見 [interaction.md](interaction.md#immediately-apply)。Knob UX 這時是切換目前的 control。
 
 ## 全螢幕 UI 的按鈕
 
@@ -117,7 +117,7 @@ Button 觸發時，全螢幕 UI 閃一下，讓使用者知道動作已經送出
 | Panel，點一下或短碰 | 觸發並閃一下 |
 | Panel 或 info card，按住並轉旋鈕 | 按住 0.5 秒先顯示圖示、名稱和「轉動旋鈕觸發」；轉一格時觸發並閃一下；放開後關閉 |
 | 按住但沒有轉動就放開 | 關閉，不觸發 |
-| Panel，直接轉旋鈕 | 轉第一格時觸發並閃一下 |
+| Panel，直接轉旋鈕（只有 Normal UX） | 轉第一格時觸發並閃一下 |
 
 **避免重複觸發：** 按住時，一次按住只觸發一次。直接轉旋鈕時，連續轉動只算一次，停下來再轉才會觸發下一次。
 

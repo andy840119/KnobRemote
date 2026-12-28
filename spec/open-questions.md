@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Panel 的 style | 和 page、control 的配色同時設定時誰優先；在後台的哪裡設定 | [panel.md](model/panel.md#style) |
 | Home theme | Info card 跟隨 page 的配色，Home theme 的配色用在哪裡 | [theme.md](model/theme.md) |
-| 按壓滑動的方向 | 往上、往左是前一個 control，還是後一個 | [interaction.md](device/interaction.md#兩種模式的操作方式) |
+| Select 上下拖動 | 選項要[跟著手指](device/animation.md#跟著手指)上下移動，但 Knob UX 上滑是 Back，兩者要怎麼分 | [interaction.md](device/interaction.md#兩種模式的操作方式) |
 | Back button | 鎖定的範圍是幾度 | [panel-layout.md](model/panel-layout.md#back-button) |
 
 ## 先採用，之後可以調整
@@ -21,6 +21,8 @@
 - 各裝置還沒確認的硬體項目，例如 [JC3636F318](../knobs/JC3636F318/README.md#not-confirmed-yet)。
 - Button 閃一下的時間，以及怎樣算同一次旋轉，見 [controls.md](device/controls.md#button-的回饋)。
 - 新增 entity 時，不重新啟動、只和 HA 重新連線的做法是否可行。
+- 滑動和按壓滑動的分界，見 [interaction.md](device/interaction.md#觸控手勢)。
+- 拖動畫面時跟得順不順，見 [animation.md](device/animation.md#跟著手指)。
 - 中文字型的容量和顯示速度。
 
 ## 未來再考慮

@@ -55,6 +55,18 @@ async def swipe(dx, dy, hold=0.0):
         await asyncio.sleep(0.02)
 
 
+async def drag(*points, rest=0.0):
+    """Move the finger from point to point, about as fast as a slow hand. It stays on the screen."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if (x0, y0) == points[0]:
+            await press(x0, y0)
+            await asyncio.sleep(0.05)  # so that the device sees where it landed
+        for i in range(1, 11):
+            do("mousemove", x0 + (x1 - x0) * i // 10, y0 + (y1 - y0) * i // 10)
+            await asyncio.sleep(0.02)
+    await asyncio.sleep(rest)
+
+
 async def web(path, body=None):
     def request():
         data = None if body is None else (body if isinstance(body, bytes) else json.dumps(body).encode())
@@ -129,7 +141,7 @@ async def run(program, shots):
     await release()
     await web("/api/test", b"oops")
     kinds = [(kind, detail) for _, _, kind, detail, _ in (await state())["events"] if kind != "touch"]
-    check("press-swipe", kinds[-3:], [("hold", ""), ("press_swipe", "up"), ("hold_release", "")])
+    check("press-swipe", kinds[-3:], [("hold", ""), ("hold_release", ""), ("press_swipe", "up")])
 
     # ---- The other tests
     await web("/api/test", b"show display")
@@ -354,6 +366,38 @@ async def run(program, shots):
     await tap(180, 20)
     check("only a tap outside closes a card", kinds_after(await library(), last)[1:], [("tap", "middle", 0), ("tap", "outside", 0)])
     await settle(1.2)
+
+    # The screen follows the finger. It goes on when the finger was half way, and otherwise back.
+    async def dragged(name, *points):
+        last = (await library())["events"][-1][0]
+        await drag(*points, rest=0.3)
+        await shot(f"library-drag-{name}")
+        await release()
+        now = await library()
+        await settle(0.3)
+        await shot(f"library-drag-{name}-end")
+        return now["view"], [event[1:] for event in kinds_after(now, last) if event[0] == "drag"], kinds_after(now, last)
+
+    await library(view="home")
+    check("a short way goes back", (await dragged("home-back", (280, 180), (160, 180)))[:2], ("home", [("left", 0)]))
+    check("Home goes on", (await dragged("home", (320, 180), (70, 180)))[:2], ("home", [("left", 1)]))
+    await tap(180, 180)
+    check("it is the second card", (await library())["events"][-1][2:], ["tap", "item", 1])
+    check("the shade needs half of its way", (await dragged("shade-back", (180, 60), (180, 160)))[:2], ("home", [("down", 0)]))
+    check("the shade opens", (await dragged("shade", (180, 60), (180, 260)))[:2], ("shade", [("down", 1)]))
+    check("the items of the shade", (await dragged("shade-items", (100, 180), (210, 180)))[:2], ("shade", [("right", 1)]))
+    check("the shade closes", (await dragged("shade-up", (180, 300), (180, 100)))[:2], ("home", [("up", 1)]))
+    await library(view="weather")
+    check("the weather", (await dragged("weather", (320, 180), (70, 180)))[:2], ("weather", [("left", 1)]))
+    await library(view="few")
+    check("the first panel has none before it", (await dragged("panel-limit", (70, 180), (320, 180))), ("few", [("right", 1)], [
+        ("drag", "right", 1), ("limit", "left", 0)]))
+    check("the next panel", (await dragged("panel", (320, 180), (70, 180)))[:2], ("many", [("left", 1)]))
+    await library(view="few", ux="knob")
+    view, _, events = await dragged("panel-knob-ux", (160, 180), (200, 180))
+    check("in Knob UX, a slow finger moves the frame", (view, events), ("few", [("press_swipe", "right", 0)]))
+    await library(ux="normal", view="overlay", ring="page", middle="options", check=False)
+    check("Select", (await dragged("options", (180, 220), (180, 150)))[1], [("up", 1)])
     now = await library(active=False)
     check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 100))
     await turn(-1)

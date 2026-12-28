@@ -17,7 +17,7 @@ export const BUTTONS: Record<Button, string> = { none: "沒有", text: "ring-bot
 export const UX: Record<Ux, string> = { normal: "一般操作", knob: "Knob UX" };
 export const UX_HOW: Record<Ux, string> = {
   normal: "轉動調整主要的控制項，點控制項會改變它。",
-  knob: "轉動移動白框，點任何地方都會改變白框裡的控制項。",
+  knob: "轉動或慢慢拖動會移動白框，點任何地方都會改變白框裡的控制項。快速滑過會換 panel。",
 };
 
 export interface Example {
@@ -30,7 +30,7 @@ const overlay = (name: string, how: string, values: Partial<Values>): Example =>
   ({ name, try: how, values: { view: "overlay", check: false, on: false, ...values } });
 const view = (name: string, how: string, key: View, values: Partial<Values> = {}): Example =>
   ({ name, try: how, values: { view: key, ...values } });
-const panel = (name: string, key: View) => view(name, "點下方按鈕換下一個範例。", key);
+const panel = (name: string, key: View) => view(name, "左右拖動或點下方按鈕換 panel。", key);
 
 export type Kind = "overlay" | "panel" | "home";
 export const KINDS: Record<Kind, string> = { overlay: "全螢幕 UI", panel: "Panel", home: "主畫面" };
@@ -53,7 +53,7 @@ export const EXAMPLES: Record<Kind, Record<string, Example>> = {
       { ring: "trigger", middle: "icon", button: "none", hue: 280, text: "電影模式", icon: "movie-open" }),
     switch: overlay("Switch", "往右轉開啟，往左轉關閉，也可以點中間。",
       { ring: "trigger", middle: "switch", button: "none", hue: 45, text: "臥室燈", icon: "lightbulb" }),
-    options: overlay("Select，少量選項", "轉動換選項，底色和外圈的刻度跟著移動。到底時刻度會閃紅色。",
+    options: overlay("Select，少量選項", "轉動或上下拖動換選項。到底時刻度會閃紅色。",
       { ring: "page", middle: "options", button: "text", hue: 200 }),
     options_many: overlay("Select，很多選項", "和少量選項相同，外圈一次最多顯示 10 個刻度，會跟著捲動。",
       { ring: "page", middle: "options_many", button: "text", hue: 200 }),
@@ -89,11 +89,11 @@ export const EXAMPLES: Record<Kind, Record<string, Example>> = {
       { hue: 200, level: 45, text: "濕度", icon: "water-percent" }),
     card_text: view("唯讀的文字", "蓋在 panel 上的卡片，轉動沒有作用。點卡片外面會關閉，再重新打開。", "card_text",
       { hue: 200, text: "洗衣機", icon: "power-plug" }),
-    weather: view("天氣", "轉動或左右滑換一天。點卡片外面會關閉，再重新打開。", "weather"),
+    weather: view("天氣", "轉動或左右拖動換一天。點卡片外面會關閉，再重新打開。", "weather"),
   },
   home: {
-    home: view("Home", "轉動或左右滑換卡片，往下滑打開下拉欄。色相只會改變第一張卡片。", "home", { hue: 45 }),
-    shade: view("下拉欄", "轉動或點左右的圖示換項目，點「聲音」會開關。往上滑，或點下方變暗的地方會關閉。", "shade",
+    home: view("Home", "轉動或左右拖動換卡片，往下拖動打開下拉欄。色相只會改變第一張卡片。", "home", { hue: 45 }),
+    shade: view("下拉欄", "轉動、左右拖動或點左右的圖示換項目，點「聲音」會開關。往上拖動，或點下方變暗的地方會關閉。", "shade",
       { level: 70, on: false }),
   },
 };
@@ -132,7 +132,8 @@ export function describe([, , kind, detail, value]: LibraryEvent): string {
     case "hold": return "按住";
     case "hold_release": return "放開";
     case "swipe": return `滑動  ${where}`;
-    case "press_swipe": return `按住後滑動  ${where}`;
+    case "press_swipe": return `慢慢拖動  ${where}`;
+    case "drag": return `拖動  ${where}${value ? "" : "，回到原位"}`;
     default: return kind;
   }
 }

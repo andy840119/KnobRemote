@@ -1,6 +1,9 @@
 #include "card.h"
 
+#include <algorithm>
 #include <cmath>
+
+#include "drag.h"
 
 namespace esphome::knob_ui {
 
@@ -85,6 +88,7 @@ void CarouselSlide::show(const Build &build, lv_color_t color, int direction) {
   this->direction_ = direction;
   this->card_ = this->canvas_.layer(this->cards_);
   build(this->card_);
+  lv_obj_invalidate(this->background_);
   if (direction != 0) {
     step(this, 0);
     animate(this, step, 0, style::SLIDE_MS, style::SLIDE_MS);
@@ -93,6 +97,40 @@ void CarouselSlide::show(const Build &build, lv_color_t color, int direction) {
   this->x_ = 0;
   this->changed_ = 1;
   this->place_();
+}
+
+void CarouselSlide::grab() {
+  lv_anim_delete(this, step);
+  this->grab_ = this->x_;
+}
+
+void CarouselSlide::drag(float moved, const std::function<std::optional<Card>(int step)> &neighbour) {
+  float x = this->grab_ + moved;
+  const int side = x < 0 ? 1 : -1;
+  if (this->old_card_ == nullptr || this->direction_ != -side) {
+    // The same as sliding back from the neighbour, so that release() only has to go on
+    this->remove_old_();
+    const std::optional<Card> next = neighbour(side);
+    this->direction_ = next.has_value() ? -side : 0;
+    this->color_left_ = side < 0 && next.has_value() ? next->color : this->color_;
+    this->color_right_ = side > 0 && next.has_value() ? next->color : this->color_;
+    if (next.has_value()) {
+      this->old_card_ = this->canvas_.layer(this->cards_);
+      next->build(this->old_card_);
+    }
+    lv_obj_invalidate(this->background_);
+  }
+  if (this->old_card_ == nullptr)
+    x *= style::DRAG_LIMIT;
+  this->x_ = std::clamp<float>(x, -style::CANVAS, style::CANVAS);
+  this->changed_ = 1 - std::fmin(1.0f, std::fabs(this->x_) / style::CANVAS * style::DRAG_BACKGROUND);
+  this->place_();
+}
+
+void CarouselSlide::release() {
+  this->x_from_ = this->x_;
+  this->changed_from_ = this->changed_;
+  animate(this, step, 0, style::SLIDE_MS, style::SLIDE_MS);
 }
 
 void CarouselSlide::remove_old_() {
@@ -115,10 +153,31 @@ void CarouselSlide::step(void *carousel, int32_t ms) {
 }
 
 void CarouselSlide::place_() {
-  lv_obj_invalidate(this->background_);
-  lv_obj_align(this->card_, LV_ALIGN_CENTER, this->canvas_.px(this->x_), 0);
+  // Only what the line has passed. The backgrounds are as large as the screen, but arrive long before the content.
+  const float line = this->line_at_();
+  if (line != this->line_ && !lv_color_eq(this->color_left_, this->color_right_)) {
+    lv_area_t area;
+    lv_obj_get_coords(this->background_, &area);
+    const int left = area.x1;
+    area.x1 = left + this->canvas_.px(std::fmin(line, this->line_) - style::SLANT) - 1;
+    area.x2 = left + this->canvas_.px(std::fmax(line, this->line_) + style::SLANT) + 1;
+    lv_obj_invalidate_area(this->background_, &area);
+  }
+  this->line_ = line;
+  // The parts and not the card, because a card that moves is drawn again as a whole
+  auto move = [this](lv_obj_t *card, float x) {
+    for (uint32_t i = 0; i < lv_obj_get_child_count(card); i++)
+      lv_obj_set_style_translate_x(lv_obj_get_child(card, i), this->canvas_.px(x), 0);
+  };
+  move(this->card_, this->x_);
   if (this->old_card_ != nullptr)
-    lv_obj_align(this->old_card_, LV_ALIGN_CENTER, this->canvas_.px(this->x_ - this->direction_ * style::CANVAS), 0);
+    move(this->old_card_, this->x_ - this->direction_ * style::CANVAS);
+}
+
+/// The line leaves the screen on one side and comes from the other
+float CarouselSlide::line_at_() const {
+  const float distance = style::CANVAS + 2 * style::SLANT, moved = distance * this->changed_;
+  return -style::SLANT + (this->direction_ < 0 ? moved : distance - moved);
 }
 
 void CarouselSlide::draw(lv_event_t *event) {
@@ -132,10 +191,7 @@ void CarouselSlide::draw(lv_event_t *event) {
   lv_draw_rect(layer, &rect, &area);
   if (self->direction_ == 0)
     return;
-  // The line leaves the screen on one side and comes from the other
-  const float distance = style::CANVAS + 2 * style::SLANT, moved = distance * self->changed_;
-  const float line = -style::SLANT + (self->direction_ < 0 ? moved : distance - moved);
-  self->canvas_.draw_right_of(layer, area, line, static_cast<float>(style::SLANT) / C, (area.y1 + area.y2 + 1) / 2,
+  self->canvas_.draw_right_of(layer, area, self->line_at_(), static_cast<float>(style::SLANT) / C, (area.y1 + area.y2 + 1) / 2,
                               self->color_right_);
 }
 

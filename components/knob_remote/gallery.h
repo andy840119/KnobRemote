@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -43,7 +45,7 @@ class Gallery final : public GestureListener {
 
   void turned(int steps);
   void touched(int x, int y, uint32_t now) { this->gestures_.touch(x, y, now); }
-  void released() { this->gestures_.release(); }
+  void released(uint32_t now) { this->gestures_.release(now); }
 
   // GestureListener
   void on_tap(int x, int y) override;
@@ -51,7 +53,11 @@ class Gallery final : public GestureListener {
   void on_hold_release() override;
   void on_swipe(Direction direction) override;
   void on_press_swipe(Direction direction) override;
-  bool can_press_swipe() override { return false; }
+  /// Only in Knob UX, where a slow finger moves the white frame. Everywhere else, the screen follows it.
+  bool can_press_swipe() override { return this->is_panel_() && this->ux_ == Ux::KNOB; }
+  bool on_drag_start(Direction direction) override;
+  void on_drag(int moved) override;
+  void on_drag_end(float speed) override;
 
  protected:
   enum class Ring : uint8_t {
@@ -76,6 +82,8 @@ class Gallery final : public GestureListener {
   /// What is on the screen: a full-screen UI, one of four panels, a card over a panel, or Home
   enum class View : uint8_t { OVERLAY, FEW, MANY, COLORS, CENTER, CARD, CARD_TEXT, WEATHER, HOME, SHADE };
   static constexpr int PANELS = 4;
+  /// What follows the finger
+  enum class Drag : uint8_t { NONE, CARDS, PANELS, OPTIONS, SHADE, SHADE_ITEMS };
   enum class Ux : uint8_t { NORMAL, KNOB };  ///< of a panel, see spec/device/interaction.md
   static constexpr int LIGHTS = 12;
   static constexpr int PAGES = 5, TICKS = 24;  ///< of ring-page and ring-ticks, when the middle has no choices
@@ -109,12 +117,15 @@ class Gallery final : public GestureListener {
   void select_field_(int x, int y);
   GalleryCards::Kind cards_kind_() const;
   GalleryCards::Values cards_values_() const;
-  void turn_cards_(int steps);
+  bool turn_cards_(int steps);
   void tap_cards_(int x, int y);
   void close_shade_();
   void step_level_(int steps);
   static void set_level_(knob_ui::PanelItem &item, float level);
-  knob_ui::PanelItem shown_item_(size_t index) const;
+  knob_ui::PanelItem shown_item_(knob_ui::PanelItem item, bool focused = false) const;
+  knob_ui::CarouselSlide::Card panel_card_();
+  std::optional<knob_ui::CarouselSlide::Card> panel_neighbour_(int step);
+  void change_panel_(int steps);
   void turn_panel_(int steps);
   void tap_part_(knob_ui::OverlayPart part);
   void tap_item_(int index);
@@ -173,10 +184,16 @@ class Gallery final : public GestureListener {
   uint32_t reopen_at_{0}, trigger_at_{0}, second_at_{0};  // 0: not waiting
 
   std::vector<knob_ui::PanelItem> items_;
+  std::unique_ptr<knob_ui::CarouselSlide> panel_slide_;
   std::unique_ptr<knob_ui::PanelLayout> layout_;
   std::unique_ptr<knob_ui::RingBottomButton> panel_button_;
   std::unique_ptr<knob_ui::RingPage> panel_pages_;
   int focus_{0};  ///< the current control in Knob UX
+
+  Drag drag_{Drag::NONE};
+  Direction drag_direction_{};
+  bool drag_opens_{false};  ///< the shade
+  float drag_moved_{0};     ///< design px
 
   struct Event {
     uint32_t id, at;

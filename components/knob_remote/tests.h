@@ -106,7 +106,7 @@ class Tests final : public GestureListener {
   void on_hold_release() override;
   void on_swipe(Direction direction) override;
   void on_press_swipe(Direction direction) override;
-  bool can_press_swipe() override { return false; }
+  bool can_press_swipe() override { return true; }  ///< so that every gesture can be tried
 
  protected:
   bool has_tab_(Tab tab) const;

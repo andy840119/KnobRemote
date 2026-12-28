@@ -11,7 +11,7 @@
 | 項目 | 數值 |
 | --- | --- |
 | 斜線 | 和垂直線差 18°，上端偏右 |
-| 時間 | 背景 200 ms，內容 300 ms，見 [animation.md](../../../../../spec/device/animation.md#切換-info-card) |
+| 時間 | 背景 67 ms，內容 300 ms，見 [animation.md](../../../../../spec/device/animation.md#切換-info-card) |
 | 要給的資料 | 兩邊的背景顏色和內容、往哪個方向 |
 
 ## 使用者

@@ -1,5 +1,7 @@
 #include "middle_options.h"
 
+#include "drag.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -55,6 +57,17 @@ void MiddleOptions::move_to(int current) {
   animate(this, step, 0, style::SLIDE_MS, style::SLIDE_MS);
 }
 
+void MiddleOptions::grab() {
+  this->stop();
+  this->grab_ = this->front_;
+}
+
+void MiddleOptions::drag(float moved) {
+  const int step = this->direction_ == Direction::VERTICAL ? style::OPTION_STEP_V : style::OPTION_STEP_H;
+  this->back_ = this->front_ = drag_position(this->grab_, -moved / step, this->current_, this->options_.size());
+  this->place_();
+}
+
 void MiddleOptions::set_text(int index, const std::string &text) {
   if (this->options_[index].text == text)
     return;
@@ -107,7 +120,10 @@ void MiddleOptions::place_() {
       this->canvas_.move_label(slot.side, this->canvas_.icon_font(OPTION_SIDE_ICON), x, C);
     }
   }
-  lv_obj_invalidate(this->row_);
+  // They cover a lot, and only move in the first pictures
+  if (this->back_ != this->drawn_)
+    lv_obj_invalidate(this->row_);
+  this->drawn_ = this->back_;
 }
 
 void MiddleOptions::draw(lv_event_t *event) {

@@ -27,6 +27,14 @@ class ContainerShade {
   void setup(lv_obj_t *screen);
   void open(const std::vector<MiddleOptions::Option> &options, int current);
   void close();
+  /// Follow a finger, see drag.h. `moved` is design px since grab(), down. release() opens it all the way.
+  void grab();
+  void drag(float moved);
+  void release();
+  /// The same for the items. `moved` is to the right.
+  void grab_items() { this->options_->grab(); }
+  void drag_items(float moved) { this->options_->drag(moved); }
+  void release_items() { this->options_->release(); }
   /// Without an animation
   void remove() { this->clear_(); }
   bool is_open() const { return this->open_; }
@@ -53,7 +61,7 @@ class ContainerShade {
   std::unique_ptr<MiddleOptions> options_;
   std::unique_ptr<RingPage> pages_;
   bool open_{false}, has_battery_{false};
-  float offset_{-style::SHADE_H};
+  float offset_{-style::SHADE_H}, grab_{0};
 };
 
 }  // namespace esphome::knob_ui

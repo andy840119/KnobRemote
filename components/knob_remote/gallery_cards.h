@@ -34,8 +34,13 @@ class GalleryCards {
 
   /// To another card. False at the end, where the ticks turn red.
   bool move(int steps);
+  /// Follow a finger, see knob_ui/drag.h
+  void grab();
+  void drag(float moved);
+  void release();
 
   void open_shade(const Values &values);
+  knob_ui::ContainerShade &shade() { return this->shade_; }
   void close_shade() { this->shade_.close(); }
   bool is_shade_open() const { return this->shade_.is_open(); }
   void set_battery(const Values &values);
@@ -48,6 +53,7 @@ class GalleryCards {
 
  protected:
   int count_() const;
+  knob_ui::CarouselSlide::Card slide_card_(int index);
   void show_current_(int direction);
 
   knob_ui::Canvas &canvas_;

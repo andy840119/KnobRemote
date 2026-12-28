@@ -693,7 +693,7 @@ CARD_SCENE = ("情境", "movie-open", SCENE, "電影模式", None, None)
 
 # Switching info cards. The line between the two backgrounds leans by SLANT px on each side of its
 # middle and arrives before the content does.
-SWITCH_MS, SWITCH_BACKGROUND_MS, SLANT = 300, 200, 60
+SWITCH_MS, SWITCH_BACKGROUND_MS, SLANT = 300, 67, 60
 
 
 def slanted_background(hue):
@@ -891,7 +891,7 @@ def color_screen(name, hue, applied=True, changed=True):
 # Slanted lines part the colours. They rest at 15 % and 85 % of the middle.
 WHEEL_TOP, WHEEL_BOTTOM = C - INNER_R * 0.7, C + INNER_R * 0.7
 WHEEL_SLANT = 38  # each line is this much lower at the left edge of the canvas, and higher at the right edge
-WHEEL_MS, WHEEL_BACKGROUND_MS = 300, 200
+WHEEL_MS, WHEEL_BACKGROUND_MS = 300, 67
 
 
 @pattern("middle-options")

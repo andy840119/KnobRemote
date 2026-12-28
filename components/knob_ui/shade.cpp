@@ -49,7 +49,20 @@ void ContainerShade::open(const std::vector<MiddleOptions::Option> &options, int
   this->set_battery(nullptr);
   lv_obj_set_hidden(this->root_, false);
   this->set_offset_(offset);
-  animate(this, slide_step, std::lround(offset * 10), 0, style::SHADE_OPEN_MS, ease_out_path);
+  this->release();
+}
+
+void ContainerShade::release() {
+  animate(this, slide_step, std::lround(this->offset_ * 10), 0, style::SHADE_OPEN_MS, ease_out_path);
+}
+
+void ContainerShade::grab() {
+  lv_anim_delete(this, slide_step);
+  this->grab_ = this->offset_;
+}
+
+void ContainerShade::drag(float moved) {
+  this->set_offset_(std::fmin(std::fmax(this->grab_ + moved, -style::SHADE_H), 0));
 }
 
 void ContainerShade::set_time(const std::string &time) {

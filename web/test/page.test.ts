@@ -212,7 +212,7 @@ test("UI library: every example, and what it uses", async () => {
   await has("#library-parts", "panel-layout");
   await page.click("#library-ux [data-key=knob]");
   await sent('{"ux":"knob"}');
-  await has("#library-try", "轉動移動白框");
+  await has("#library-try", "轉動或慢慢拖動會移動白框");
   await has("#library-parts", "panel-layout");
   assert.equal(await page.locator("#library-ring").isVisible(), false, "a panel has no ring to choose");
   await page.click("#library-list [data-key=overlay]");

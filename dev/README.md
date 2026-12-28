@@ -5,6 +5,7 @@
 | `simulator.yaml` | Runs KnobRemote as a program on Linux or macOS |
 | `test_simulator.py` | Operates the simulator from the outside and checks it |
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
+| `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_battery.cpp` | Checks what a supply voltage means |

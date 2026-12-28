@@ -50,8 +50,8 @@ is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp), and
 `ring-rotation`, `ring-meters` and `ring-lights` come from the hardware test and have no drawings in the UI library yet.
 The hardware test uses the same parts, so the style changes it too.
 
-Every part of the design is here. What is still missing: `CarouselSlide`, `MiddleOptions` and `ContainerShade` move on
-their own after a call, but they do not follow a finger.
+Every part of the design is here. `CarouselSlide`, `MiddleOptions` and `ContainerShade` can also follow a finger, see
+[`drag.h`](drag.h).
 
 ## Use
 

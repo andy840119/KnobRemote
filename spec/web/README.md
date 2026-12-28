@@ -32,7 +32,7 @@
 | Entity ID 空白、格式錯誤或類型不符 | 擋下，並標出元件 |
 | 必要的 HA action 沒填 | 擋下，並標出元件 |
 | [Page](../model/page.md#page) 裡沒有 panel | 擋下 |
-| Panel 裡沒有能用旋鈕調整的 control | 提醒，但可以套用；直接轉旋鈕時沒有作用 |
+| Panel 裡沒有能用旋鈕調整的 control | 提醒，但可以套用；Normal UX 直接轉旋鈕時沒有作用 |
 | Control [重疊](../model/panel-layout.md#重疊) | 提醒，並標出 control，但可以套用 |
 | 文字包含裝置字型沒有的字 | 提醒，並標出文字 |
 

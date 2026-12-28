@@ -1,5 +1,7 @@
 #include "gallery.h"
 
+#include "esphome/components/knob_ui/drag.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -222,6 +224,7 @@ void Gallery::on_command(const std::string &json) {
     this->overlay_.close();  // its animations would go on
     this->cards_.show(GalleryCards::Kind::NONE, this->cards_values_());
     this->reopen_at_ = this->trigger_at_ = 0;
+    this->drag_ = Drag::NONE;
     return;
   }
   if (build) {
@@ -287,6 +290,7 @@ std::vector<int> Gallery::page_hues_() const {
 
 void Gallery::open_(bool with_animation) {
   this->reopen_at_ = this->trigger_at_ = 0;
+  this->drag_ = Drag::NONE;  // what the finger holds is made again
   this->ring_level_ = nullptr;
   this->ring_progress_ = nullptr;
   this->ring_spectrum_ = nullptr;
@@ -425,6 +429,7 @@ void Gallery::open_(bool with_animation) {
 void Gallery::leave_() {
   if (this->is_panel_() || this->reopen_at_ != 0)
     return;
+  this->drag_ = Drag::NONE;
   this->overlay_.close();
   this->cards_.show(GalleryCards::Kind::NONE, this->cards_values_());
   this->trigger_at_ = 0;
@@ -740,15 +745,137 @@ void Gallery::on_swipe(Direction direction) {
   if (this->view_ == View::SHADE) {
     if (direction == Direction::UP)
       this->close_shade_();
-  } else if (direction == Direction::LEFT || direction == Direction::RIGHT) {
-    if (this->view_ == View::HOME || this->view_ == View::WEATHER)
+    if (direction == Direction::LEFT || direction == Direction::RIGHT)
       this->turn_cards_(direction == Direction::LEFT ? 1 : -1);
+  } else if (direction == Direction::LEFT || direction == Direction::RIGHT) {
+    const int steps = direction == Direction::LEFT ? 1 : -1;
+    if (this->view_ == View::HOME || this->view_ == View::WEATHER)
+      this->turn_cards_(steps);
+    if (this->is_panel_())
+      this->change_panel_(steps);
   } else if (direction == Direction::DOWN && this->view_ == View::HOME) {
     this->view_ = View::SHADE;
     this->cards_.open_shade(this->cards_values_());
   }
 }
-void Gallery::on_press_swipe(Direction direction) { this->report_("press_swipe", KEY(SWIPES, direction)); }
+void Gallery::on_press_swipe(Direction direction) {
+  this->report_("press_swipe", KEY(SWIPES, direction));
+  if (this->can_press_swipe())
+    this->turn_panel_(direction == Direction::RIGHT || direction == Direction::DOWN ? 1 : -1);
+}
+
+bool Gallery::on_drag_start(Direction direction) {
+  if (this->reopen_at_ != 0)
+    return false;
+  const bool horizontal = direction == Direction::LEFT || direction == Direction::RIGHT;
+  this->drag_opens_ = false;
+  if (this->view_ == View::SHADE) {
+    if (direction == Direction::DOWN)
+      return false;
+    this->drag_ = horizontal ? Drag::SHADE_ITEMS : Drag::SHADE;
+  } else if (this->view_ == View::HOME && direction == Direction::DOWN) {
+    this->view_ = View::SHADE;
+    this->cards_.open_shade(this->cards_values_());
+    this->drag_ = Drag::SHADE;
+    this->drag_opens_ = true;
+  } else if (horizontal && (this->view_ == View::HOME || this->view_ == View::WEATHER)) {
+    this->drag_ = Drag::CARDS;
+  } else if (horizontal && this->is_panel_()) {
+    this->drag_ = Drag::PANELS;
+  } else if (!horizontal && this->overlay_.is_open() && this->middle_options_ != nullptr) {
+    this->drag_ = Drag::OPTIONS;
+  } else {
+    return false;
+  }
+  this->drag_moved_ = 0;
+  this->drag_direction_ = direction;
+  switch (this->drag_) {
+    case Drag::CARDS:
+      this->cards_.grab();
+      break;
+    case Drag::PANELS:
+      this->panel_slide_->grab();
+      break;
+    case Drag::OPTIONS:
+      this->middle_options_->grab();
+      break;
+    case Drag::SHADE:
+      this->cards_.shade().grab();
+      break;
+    default:
+      this->cards_.shade().grab_items();
+      break;
+  }
+  return true;
+}
+
+void Gallery::on_drag(int moved) {
+  this->drag_moved_ = static_cast<float>(moved) * knob_ui::style::CANVAS / this->canvas_.px(knob_ui::style::CANVAS);
+  switch (this->drag_) {
+    case Drag::NONE:
+      break;
+    case Drag::CARDS:
+      this->cards_.drag(this->drag_moved_);
+      break;
+    case Drag::PANELS:
+      this->panel_slide_->drag(this->drag_moved_, [this](int step) { return this->panel_neighbour_(step); });
+      break;
+    case Drag::OPTIONS:
+      this->middle_options_->drag(this->drag_moved_);
+      break;
+    case Drag::SHADE:
+      this->cards_.shade().drag(this->drag_moved_);
+      break;
+    case Drag::SHADE_ITEMS:
+      this->cards_.shade().drag_items(this->drag_moved_);
+      break;
+  }
+}
+
+void Gallery::on_drag_end(float speed) {
+  const Drag drag = std::exchange(this->drag_, Drag::NONE);
+  if (drag == Drag::NONE)
+    return;
+  using namespace knob_ui::style;
+  const int size = drag == Drag::SHADE         ? SHADE_H
+                   : drag == Drag::SHADE_ITEMS ? OPTION_STEP_H
+                   : drag == Drag::OPTIONS     ? OPTION_STEP_V
+                                               : CANVAS;
+  const bool goes = drag_goes(this->drag_moved_, size, speed);
+  const int step = this->drag_moved_ < 0 ? 1 : -1;  // to the left and up is the next one
+  this->report_("drag", KEY(SWIPES, this->drag_direction_), goes);
+  switch (drag) {
+    case Drag::CARDS:
+      if (!goes || !this->turn_cards_(step))
+        this->cards_.release();
+      break;
+    case Drag::PANELS:
+      if (goes) {
+        this->change_panel_(step);
+      } else {
+        this->panel_slide_->release();
+      }
+      break;
+    case Drag::OPTIONS:
+      if (goes) {
+        this->step_page_(step);  // goes back by itself at the end
+      } else {
+        this->middle_options_->release();
+      }
+      break;
+    case Drag::SHADE:
+      if (goes != this->drag_opens_) {
+        this->close_shade_();
+      } else {
+        this->cards_.shade().release();
+      }
+      break;
+    default:
+      if (!goes || !this->turn_cards_(step))
+        this->cards_.shade().release_items();
+      break;
+  }
+}
 
 // ---------------- Cards ----------------
 
@@ -772,12 +899,14 @@ GalleryCards::Values Gallery::cards_values_() const {
   return {this->hue_, this->text_, this->icon_, this->now_.level / 10, this->on_};
 }
 
-void Gallery::turn_cards_(int steps) {
+/// False at the end
+bool Gallery::turn_cards_(int steps) {
   if (this->reopen_at_ != 0)
-    return;
-  const bool shade = this->view_ == View::SHADE;
-  if (!(shade ? this->cards_.move_shade(steps) : this->cards_.move(steps)))
+    return true;
+  const bool moved = this->view_ == View::SHADE ? this->cards_.move_shade(steps) : this->cards_.move(steps);
+  if (!moved)
     this->report_("limit", steps > 0 ? "right" : "left");
+  return moved;
 }
 
 void Gallery::tap_cards_(int x, int y) {
@@ -847,15 +976,57 @@ static std::vector<PanelItem> example_items(const Canvas &canvas, int panel) {
   }
 }
 
-PanelItem Gallery::shown_item_(size_t index) const {
-  PanelItem item = this->items_[index];
-  item.focused = this->is_panel_() && this->ux_ == Ux::KNOB && static_cast<int>(index) == this->focus_;
+PanelItem Gallery::shown_item_(PanelItem item, bool focused) const {
+  item.focused = focused && this->is_panel_() && this->ux_ == Ux::KNOB;
   if (item.hue == OWN_HUE)
     item.hue = this->hue_;
   return item;
 }
 
+CarouselSlide::Card Gallery::panel_card_() {
+  auto build = [this](lv_obj_t *card) {
+    std::vector<PanelItem> items;
+    for (size_t i = 0; i < this->items_.size(); i++)
+      items.push_back(this->shown_item_(this->items_[i], static_cast<int>(i) == this->focus_));
+    this->layout_ = std::make_unique<PanelLayout>(this->canvas_, card, items);
+  };
+  return {build, knob_ui::style::bg()};
+}
+
+/// The panel that comes into view next to this one. It cannot be operated before it is the current one.
+std::optional<CarouselSlide::Card> Gallery::panel_neighbour_(int step) {
+  const int panel = static_cast<int>(this->view_) + step;
+  if (panel < 1 || panel > PANELS)
+    return {};
+  auto build = [this, panel](lv_obj_t *card) {
+    std::vector<PanelItem> items;
+    for (const PanelItem &item : example_items(this->canvas_, panel))
+      items.push_back(this->shown_item_(item));
+    PanelLayout(this->canvas_, card, items);  // LVGL keeps the objects
+  };
+  return CarouselSlide::Card{build, knob_ui::style::bg()};
+}
+
+/// The panels slide, and the button with its ticks stays
+void Gallery::change_panel_(int steps) {
+  const int panel = static_cast<int>(this->view_) + steps;
+  if (panel < 1 || panel > PANELS) {
+    this->report_("limit", steps > 0 ? "right" : "left");
+    this->panel_pages_->flash_limit();
+    this->panel_slide_->release();
+    return;
+  }
+  this->view_ = static_cast<View>(panel);
+  this->items_ = example_items(this->canvas_, panel);
+  this->focus_ = 0;
+  const CarouselSlide::Card card = this->panel_card_();
+  this->panel_slide_->show(card.build, card.color, steps);
+  this->panel_pages_->move_to(panel - 1);
+  this->changed_ = true;
+}
+
 void Gallery::open_panel_() {
+  this->panel_slide_ = nullptr;
   this->layout_ = nullptr;
   this->panel_button_ = nullptr;
   this->panel_pages_ = nullptr;
@@ -866,10 +1037,9 @@ void Gallery::open_panel_() {
     return;
   if (this->items_.empty())
     this->items_ = example_items(this->canvas_, static_cast<int>(panel));
-  std::vector<PanelItem> items;
-  for (size_t i = 0; i < this->items_.size(); i++)
-    items.push_back(this->shown_item_(i));
-  this->layout_ = std::make_unique<PanelLayout>(this->canvas_, this->panel_layer_, items);
+  this->panel_slide_ = std::make_unique<CarouselSlide>(this->canvas_, this->panel_layer_);
+  const CarouselSlide::Card card = this->panel_card_();
+  this->panel_slide_->show(card.build, card.color, 0);
   this->panel_button_ = std::make_unique<RingBottomButton>(this->canvas_, this->panel_layer_, this->canvas_.panel_look());
   this->panel_button_->set(
       {.icon = this->canvas_.glyph("home-variant"), .icon_size = 32, .icon_y = 135, .dark = true});
@@ -887,7 +1057,7 @@ void Gallery::turn_panel_(int steps) {
       if (std::isnan(this->items_[i].level))
         continue;
       set_level_(this->items_[i], this->items_[i].level + steps * STEP / 1000.0f);
-      this->layout_->set(i, this->shown_item_(i));
+      this->layout_->set(i, this->shown_item_(this->items_[i]));
       return;
     }
     return;

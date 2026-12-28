@@ -34,6 +34,10 @@ class MiddleOptions final : public Part {
   void set(int current);
   /// With an animation, from where it is
   void move_to(int current);
+  /// Follow a finger, see drag.h. `moved` is design px since grab(), down or to the right.
+  void grab();
+  void drag(float moved);
+  void release() { this->move_to(this->current_); }
   void set_text(int index, const std::string &text);
   const std::vector<Option> &options() const { return this->options_; }
 
@@ -56,6 +60,8 @@ class MiddleOptions final : public Part {
   int current_{0};
   // Which option is in the middle. Fractions while they move.
   float back_{0}, front_{0}, back_from_{0}, front_from_{0};
+  float drawn_{NAN};  ///< `back_` of the backgrounds on the screen
+  float grab_{0};
 };
 
 }  // namespace esphome::knob_ui

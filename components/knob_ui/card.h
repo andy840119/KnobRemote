@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -57,6 +58,10 @@ class ContainerCard {
 class CarouselSlide {
  public:
   using Build = std::function<void(lv_obj_t *card)>;
+  struct Card {
+    Build build;
+    lv_color_t color;
+  };
 
   /// `parent` is a layer as large as the screen, or the content of a ContainerCard
   CarouselSlide(Canvas &canvas, lv_obj_t *parent);
@@ -68,10 +73,17 @@ class CarouselSlide {
   /// it at once. Another call starts from what is on the screen.
   void show(const Build &build, lv_color_t color, int direction);
 
+  /// Follow a finger, see drag.h. `moved` is design px since grab(), to the right. `neighbour` gives the next card for 1
+  /// and the previous one for -1, or nothing at the end. It is asked when that one comes into view.
+  void grab();
+  void drag(float moved, const std::function<std::optional<Card>(int step)> &neighbour);
+  void release();
+
  protected:
   static void step(void *carousel, int32_t ms);
   static void draw(lv_event_t *event);
   void place_();
+  float line_at_() const;
   void remove_old_();
 
   Canvas &canvas_;
@@ -80,7 +92,8 @@ class CarouselSlide {
   int direction_{0};
   lv_color_t color_left_{}, color_right_{}, color_{};
   // How far the background has changed, from 0 to 1, and where the new card is
-  float changed_{1}, changed_from_{0}, x_{0}, x_from_{0};
+  float changed_{1}, changed_from_{0}, x_{0}, x_from_{0}, grab_{0};
+  float line_{0};  ///< where the backgrounds on the screen meet
 };
 
 }  // namespace esphome::knob_ui

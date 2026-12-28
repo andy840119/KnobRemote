@@ -17,7 +17,7 @@ const OPERATIONS: Partial<Record<Operation, string>> = {
 
 /** The views where an operation does something. "panel" stands for all of them. */
 const OPERATED_IN: Partial<Record<Operation, string>> = {
-  tap_button: "overlay panel", swipe_left: "weather home", swipe_right: "weather home", swipe_up: "shade", swipe_down: "home",
+  tap_button: "overlay panel", swipe_left: "panel weather home shade", swipe_right: "panel weather home shade", swipe_up: "shade", swipe_down: "home",
   enter: "overlay", leave: "overlay card card_text weather",
 };
 
