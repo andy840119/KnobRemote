@@ -1,6 +1,7 @@
 #include "middle_options.h"
 
 #include "drag.h"
+#include "pixels.h"
 
 #include <algorithm>
 #include <utility>
@@ -14,14 +15,17 @@ static constexpr int OPTION_ICON = 76, OPTION_ICON_Y = 148, OPTION_VALUE_Y = 220
 
 MiddleOptions::MiddleOptions(ContainerOverlay &container, std::vector<Option> options)
     : MiddleOptions(container.canvas(), container.middle(), Direction::VERTICAL, std::move(options)) {
-  // The middle is round: a black ring over the edge of the colours, which is much faster than cutting them
-  const int inner = container.look().middle_r;
-  lv_obj_t *edge = this->canvas_.circle_line(container.middle(), C + 2, C + 2 - inner, style::bg());
-  lv_obj_move_to_index(edge, lv_obj_get_index(this->row_) + 1);
+  this->radius_ = container.look().middle_r;
+  const int size = this->canvas_.px(2 * this->radius_ + 2);
+  lv_obj_set_size(this->row_, size, size);  // so that the ring is not drawn again with them
+  container.hide_background();
 }
 
 MiddleOptions::MiddleOptions(Canvas &canvas, lv_obj_t *parent, Direction direction, std::vector<Option> options)
-    : canvas_(canvas), direction_(direction), options_(std::move(options)) {
+    : canvas_(canvas),
+      direction_(direction),
+      background_ms_(direction == Direction::VERTICAL ? style::SLIDE_BACKGROUND_MS : style::SHADE_BACKGROUND_MS),
+      options_(std::move(options)) {
   const bool vertical = direction == Direction::VERTICAL;
   this->row_ = canvas.layer(parent);
   if (!vertical) {
@@ -29,7 +33,7 @@ MiddleOptions::MiddleOptions(Canvas &canvas, lv_obj_t *parent, Direction directi
     lv_obj_set_height(this->row_, height);
     lv_obj_align(this->row_, LV_ALIGN_TOP_MID, 0, top);
   }
-  lv_obj_add_event_cb(this->row_, draw, LV_EVENT_DRAW_MAIN, this);
+  draw_instead(this->row_, draw, this, !vertical);
   for (Slot &slot : this->slots_) {
     slot.icon = canvas.icon(parent, OPTION_ICON, "", style::text(), C, OPTION_ICON_Y);
     slot.text = canvas.label(parent, canvas.text_m, "", style::text(), C, C, vertical ? OPTION_WIDTH : 0);
@@ -54,7 +58,8 @@ void MiddleOptions::move_to(int current) {
   this->current_ = current;
   this->back_from_ = this->back_;
   this->front_from_ = this->front_;
-  animate(this, step, 0, style::SLIDE_BACKGROUND_MS, style::SLIDE_BACKGROUND_MS);
+  const uint32_t duration = std::max(this->background_ms_, style::SLIDE_MS);
+  animate(this, step, 0, duration, duration);
 }
 
 void MiddleOptions::grab() {
@@ -85,7 +90,7 @@ void MiddleOptions::step(void *options, int32_t ms) {
   auto towards = [&](float from, uint32_t duration) {
     return from + (self->current_ - from) * ease_out(static_cast<float>(ms) / duration);
   };
-  self->back_ = towards(self->back_from_, style::SLIDE_BACKGROUND_MS);
+  self->back_ = towards(self->back_from_, self->background_ms_);
   self->front_ = towards(self->front_from_, style::SLIDE_MS);
   self->place_();
 }
@@ -137,20 +142,19 @@ void MiddleOptions::place_front_() {
 }
 
 void MiddleOptions::draw(lv_event_t *event) {
-  auto *self = static_cast<MiddleOptions *>(lv_event_get_user_data(event));
-  lv_area_t area;
-  lv_obj_get_coords(self->row_, &area);
-  self->draw_(lv_event_get_layer(event), area);
+  static_cast<MiddleOptions *>(lv_event_get_user_data(event))->draw_(lv_event_get_layer(event));
 }
 
-/// Each colour covers everything from its line on, up to the background after the last one
-void MiddleOptions::draw_(lv_layer_t *layer, const lv_area_t &area) const {
+/// Each colour goes from its line to the next one, up to the background after the last one
+void MiddleOptions::draw_(lv_layer_t *layer) const {
   const bool vertical = this->direction_ == Direction::VERTICAL;
   const float(&lines)[4] = vertical ? style::OPTION_LINES_V : style::OPTION_LINES_H;
   const int before = std::floor(this->back_), count = this->options_.size();
-  lv_area_t screen;
-  lv_obj_get_coords(lv_obj_get_parent(this->row_), &screen);
   auto rest = [&](int index, int current) { return lines[std::clamp(index - current + 1, 0, 3)]; };
+  // The lines of VERTICAL are nearly flat, but they are also crossed from left to right
+  Bands bands{.colors = {style::bg()},
+              .lean = vertical ? 1 / style::OPTION_LEAN_V : style::OPTION_LEAN_H,
+              .radius = static_cast<float>(this->radius_)};
   for (int i = std::max(before - 1, 0); i <= std::min(before + 2, count); i++) {
     const float at = rest(i, before) + (rest(i, before + 1) - rest(i, before)) * (this->back_ - before);
     lv_color_t color = style::bg();
@@ -160,12 +164,12 @@ void MiddleOptions::draw_(lv_layer_t *layer, const lv_area_t &area) const {
       color = style::tint(hue < 0 ? style::muted() : Palette(hue).active,
                           style::OPTION_LOW + (style::OPTION_CURRENT - style::OPTION_LOW) * near);
     }
-    if (vertical) {
-      this->canvas_.draw_below(layer, area, at, style::OPTION_LEAN_V, color);
-    } else {
-      this->canvas_.draw_right_of(layer, area, at, style::OPTION_LEAN_H, (screen.y1 + screen.y2 + 1) / 2, color);
-    }
+    bands.lines.push_back(vertical ? C + (at - C) / style::OPTION_LEAN_V : at);
+    bands.colors.push_back(color);
   }
+  lv_area_t screen;
+  lv_obj_get_coords(lv_obj_get_parent(this->row_), &screen);
+  draw_bands(layer, screen, bands);
 }
 
 }  // namespace esphome::knob_ui

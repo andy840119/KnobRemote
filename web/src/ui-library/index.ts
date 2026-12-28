@@ -6,6 +6,7 @@ import { type Command, type Library, type Operation, readLibrary, sendLibrary } 
 import {
   BUTTONS, currentExample, describe, EXAMPLES, isPanel, type Kind, kindOf, KINDS, MIDDLES, partNames, RINGS, UX, UX_HOW,
 } from "./examples";
+import { buildFrames, updateFrames } from "./frames";
 import { forgetScreen, updateScreen } from "./screen";
 import "./style.css";
 
@@ -102,6 +103,8 @@ function draw() {
   $("library-screen-note").hidden = !now.screen;
   if (now.active && $<HTMLInputElement>("library-live").checked) updateScreen($("library-canvas"), now.screen);
 
+  updateFrames(now);
+
   for (const part of document.querySelectorAll<HTMLElement>("[data-views]"))
     part.hidden = !part.dataset.views!.split(" ").includes(panel ? "panel" : now.view);
   if (!brightness.sending) {
@@ -148,6 +151,7 @@ function build() {
       h("h3", {}, h("label", { htmlFor: "library-brightness" }, "裝置的螢幕亮度"), " ", h("span", { id: "library-brightness-value" })),
       h("input", { type: "range", id: "library-brightness", min: "1", max: "100", oninput: (event: Event) => sendBrightness(Number((event.target as HTMLInputElement).value)) }),
       h("p.muted.small", {}, "只在這個頁面使用，切回硬體測試會恢復。上面的畫面不會跟著變暗。"),
+      buildFrames((measure) => send({ measure })),
       h("p.muted.small", {}, "可以直接操作裝置，或用這些按鈕："),
       h("div.actions", { id: "library-operations" }, (Object.entries(OPERATIONS) as [Operation, string][]).map(([key, name]) =>
         h("button", { "data-key": key, "data-views": OPERATED_IN[key], onclick: () => send({ do: key }) }, name))),

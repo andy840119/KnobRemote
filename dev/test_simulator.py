@@ -315,6 +315,21 @@ async def run(program, shots):
     await tap(180, 240)
     check("a tap on a number selects it, one below applies", kinds_after(await library(), last), [
         ("tap", "field", 2), ("turn", "right", 1), ("limit", "right", 0), ("turn", "left", 1), ("tap", "middle", 0), ("apply", "", -1)])
+    last = (await library(middle="time", check=False))["events"][-1][0]
+    await turn(-12)  # past 0
+    await settle()
+    await shot("library-time-start-again")
+    check("the hours start again", [event for event in kinds_after(await library(), last) if event[0] == "limit"], [])
+    last = (await library(middle="date"))["events"][-1][0]
+    await tap(90, 172)  # the year
+    await turn(20)
+    await settle()
+    await shot("library-date-year")
+    check("the years go on", [event for event in kinds_after(await library(), last) if event[0] in ("tap", "limit")], [("tap", "field", 0)])
+    check("the times of the pictures are only sent when asked for", "frames" in await library(), False)
+    frames = (await library(measure=True))["frames"]
+    check("how long each picture took", (len(frames["times"]), all(len(times) == 4 for times in frames["times"])), (48, True))
+    await library(measure=False)
     last = (await library(ring="page", middle="options", check=True))["events"][-1][0]
     await turn(-1)
     await turn(-1)
@@ -379,7 +394,7 @@ async def run(program, shots):
         return now["view"], [event[1:] for event in kinds_after(now, last) if event[0] == "drag"], kinds_after(now, last)
 
     await library(view="home")
-    check("a short way goes back", (await dragged("home-back", (280, 180), (160, 180)))[:2], ("home", [("left", 0)]))
+    check("a short way goes back", (await dragged("home-back", (280, 180), (200, 180)))[:2], ("home", [("left", 0)]))
     check("Home goes on", (await dragged("home", (320, 180), (70, 180)))[:2], ("home", [("left", 1)]))
     await tap(180, 180)
     check("it is the second card", (await library())["events"][-1][2:], ["tap", "item", 1])

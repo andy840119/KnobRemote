@@ -75,11 +75,6 @@ class Canvas {
   void set_angles(lv_obj_t *arc, float start, float end);
   /// Fills this part of an arc, from its start
   void set_arc_level(lv_obj_t *arc, float level, lv_color_t color);
-  // For draw events: fill an area from a leaning line on. The area is as wide as the screen.
-  /// The line crosses the middle of the area at `y`, and is higher on the right
-  void draw_below(lv_layer_t *layer, const lv_area_t &area, float y, float lean, lv_color_t color) const;
-  /// The line is at `x` where the height is `middle` in px of the screen, and further to the right above it
-  void draw_right_of(lv_layer_t *layer, const lv_area_t &area, float x, float lean, int middle, lv_color_t color) const;
   /// A thin black line across a ring
   lv_obj_t *seam(lv_obj_t *parent, float angle, int outer, int width);
 

@@ -5,6 +5,7 @@
 namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote";
+static constexpr uint32_t ANIMATION_END_MS = 100;  ///< without a new picture
 static constexpr uint32_t LIBRARY_ANSWER_MS = 250;  ///< the page asks about as often
 
 // ---------------- Setup and loop ----------------
@@ -75,6 +76,14 @@ void KnobRemote::loop() {
     this->web_.set_answer(Web::LIBRARY, this->gallery_.to_json(this->frame_));
   }
   this->frame_.loop(now);
+  // Between two loops there is usually a rest of up to 16 ms, which would make some pictures of an animation late
+  if (this->frame_.sent() != this->pictures_) {
+    this->pictures_ = this->frame_.sent();
+    this->picture_at_ = now;
+    this->animation_loop_.start();
+  } else if (now - this->picture_at_ > ANIMATION_END_MS) {
+    this->animation_loop_.stop();
+  }
 }
 
 // ---------------- UI library ----------------

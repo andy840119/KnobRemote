@@ -44,12 +44,14 @@ class MiddleOptions final : public Part {
  protected:
   static void step(void *options, int32_t ms);
   static void draw(lv_event_t *event);
-  void draw_(lv_layer_t *layer, const lv_area_t &area) const;
+  void draw_(lv_layer_t *layer) const;
   void place_();
   void place_front_();
 
   Canvas &canvas_;
   Direction direction_;
+  uint32_t background_ms_;
+  int radius_{0};  ///< of the round middle that the backgrounds are cut to, or 0
   std::vector<Option> options_;
   lv_obj_t *row_;  ///< the backgrounds
   /// Only three can be seen at the same time

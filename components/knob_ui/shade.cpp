@@ -36,6 +36,7 @@ void ContainerShade::open(const std::vector<MiddleOptions::Option> &options, int
   this->clear_();
   this->open_ = true;
   this->dim_ = this->canvas_.circle(this->root_, C, C, C, style::bg());
+  lv_obj_set_style_radius(this->dim_, 0, 0);  // the screen is round itself
   lv_obj_set_style_bg_opa(this->dim_, std::lround((1 - style::SHADE_DIM) * 255), 0);
   this->body_ = this->canvas_.layer(this->root_);
   this->block_(0, style::SHADE_H, style::bg());

@@ -22,7 +22,7 @@ const newState = (): State => ({
 });
 
 const newLibrary = (): Library => ({
-  active: false, brightness: 100, ring: "level", middle: "value", button: "text", view: "overlay", ux: "normal", check: false, hue: 45, level: 60, on: false,
+  active: false, brightness: 100, measure: false, ring: "level", middle: "value", button: "text", view: "overlay", ux: "normal", check: false, hue: 45, level: 60, on: false,
   text: "亮度", icon: "lightbulb",
   screen: { width: 4, height: 2, swapped: true, picture: 1 }, events: [[1, 1000, "turn", "right", 2], [2, 2000, "tap", "item", 1]],
 });
@@ -249,6 +249,21 @@ test("UI library: values and operations", async () => {
   await sent('{"icon":"fan"}');
   await page.getByRole("button", { name: "往左轉" }).click();
   await sent('{"do":"turn_left"}');
+  assert.deepEqual(errors, []);
+});
+
+test("UI library: the time of each picture", async () => {
+  library.frames = { refresh_us: 16000, last: 3, times: [[900000, 9000, 0, 5000], [1000, 10000, 4000, 5000], [2000, 20000, 3000, 5000]] };
+  await openLibrary();
+  assert.equal(await page.locator("#library-frames").isVisible(), false, "only when the person wants it");
+  await page.getByLabel("顯示 fps").check();
+  await sent('{"measure":true}');
+  await has("#library-fps", "40 fps");  // without the first one, which comes after a rest
+  await has("#library-frames-summary", "平均 25 ms，最慢 30 ms");
+  await has("#library-frames-draw", "15 ms");
+  assert.equal(await page.locator("#library-frames-chart g").count(), 3);
+  library.frames = { refresh_us: 16000, last: 4, times: [...library.frames.times, [1000, 5000, 4000, 5000]] };
+  await page.waitForFunction(() => document.querySelectorAll("#library-frames-chart g").length === 4);
   assert.deepEqual(errors, []);
 });
 

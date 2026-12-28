@@ -173,39 +173,6 @@ void Canvas::set_arc_level(lv_obj_t *arc, float level, lv_color_t color) {
   lv_obj_set_style_arc_opa(arc, level > 0 ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
 }
 
-// A triangle at the line, and a rectangle for the rest
-static void fill_from_line(lv_layer_t *layer, const lv_point_precise_t (&corners)[3], const lv_area_t &rest,
-                           lv_color_t color) {
-  lv_draw_triangle_dsc_t triangle;
-  lv_draw_triangle_dsc_init(&triangle);
-  triangle.color = color;
-  triangle.opa = LV_OPA_COVER;
-  std::copy(std::begin(corners), std::end(corners), triangle.p);
-  lv_draw_triangle(layer, &triangle);
-  if (rest.x1 > rest.x2 || rest.y1 > rest.y2)
-    return;
-  lv_draw_rect_dsc_t rect;
-  lv_draw_rect_dsc_init(&rect);
-  rect.bg_color = color;
-  lv_draw_rect(layer, &rect, &rest);
-}
-
-void Canvas::draw_below(lv_layer_t *layer, const lv_area_t &area, float y, float lean, lv_color_t color) const {
-  const int left = area.y1 + this->px(y + C * lean), right = area.y1 + this->px(y - C * lean);
-  lv_area_t rest = area;
-  rest.y1 = std::max<int32_t>(left, area.y1);
-  fill_from_line(layer, {{area.x2 + 1, right}, {area.x2 + 1, left}, {area.x1, left}}, rest, color);
-}
-
-void Canvas::draw_right_of(lv_layer_t *layer, const lv_area_t &area, float x, float lean, int middle,
-                           lv_color_t color) const {
-  auto at = [&](int y) { return area.x1 + this->px(x) + static_cast<int>(std::lround((middle - y) * lean)); };
-  const int top = at(area.y1), bottom = at(area.y2 + 1);
-  lv_area_t rest = area;
-  rest.x1 = std::max<int32_t>(top, area.x1);
-  fill_from_line(layer, {{top, area.y1}, {top, area.y2 + 1}, {bottom, area.y2 + 1}}, rest, color);
-}
-
 lv_obj_t *Canvas::seam(lv_obj_t *parent, float angle, int outer, int width) {
   lv_obj_t *obj = this->circle(parent, C, C, outer, style::bg());
   lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSP, 0);

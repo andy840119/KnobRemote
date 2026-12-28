@@ -142,6 +142,7 @@ class Gallery final : public GestureListener {
   std::function<void()> on_open_;
   bool active_{false};
   bool changed_{false};
+  bool measure_{false};  ///< the web page shows how long each picture takes
 
   int brightness_{0};      ///< percent, 0 until the page changes it. Comes back when the preview opens again.
   int old_brightness_{0};  ///< from before the preview, for the tests

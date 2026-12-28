@@ -129,6 +129,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   GestureRecognizer gestures_{&this->tests_};
   Gallery gallery_{this->canvas_, this->backlight_};
   uint32_t library_pictures_{0}, library_at_{0};  // of the last answer for the page
+  HighFrequencyLoopRequester animation_loop_;  // while the pictures change
+  uint32_t pictures_{0}, picture_at_{0};
   HighFrequencyLoopRequester fast_loop_;  // while a finger is on the screen
 };
 

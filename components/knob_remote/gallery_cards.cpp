@@ -88,7 +88,8 @@ void GalleryCards::show(Kind kind, const Values &values) {
     reading.set(value);
     return;
   }
-  this->slide_ = std::make_unique<CarouselSlide>(this->canvas_, parent);
+  this->slide_ = std::make_unique<CarouselSlide>(
+      this->canvas_, parent, kind == Kind::HOME ? CarouselSlide::Kind::INFO : CarouselSlide::Kind::CARD);
   this->show_current_(0);
   this->pages_ = std::make_unique<RingPage>(this->canvas_, parent,
                                            kind == Kind::HOME ? RingPage::Size::LARGE : RingPage::Size::CARD,
@@ -110,7 +111,7 @@ CarouselSlide::Card GalleryCards::slide_card_(int index) {
         .set({.title = day.name, .icon = day.icon, .hue = day.hue, .value = day.degrees, .unit = "°",
               .text = std::string(day.weather) + "    " + day.rest});
   };
-  return {build, Palette(day.hue).inactive};
+  return {build, Palette(day.hue).card};
 }
 
 void GalleryCards::show_current_(int direction) {

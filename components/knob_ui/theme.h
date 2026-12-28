@@ -120,6 +120,7 @@ static constexpr int OPTION_STEP_V = 74, OPTION_STEP_H = 136;
 
 static constexpr int CARD_R = 138;
 static constexpr float CARD_DIM = 0.30f;  ///< what is left of the screen below it
+static constexpr int SLIDE_STEP = 200;    ///< between two cards. Less than their width, so they fade on the way.
 static constexpr int SLANT = 60;          ///< the line between two cards that slide, on each side of its middle
 
 // ---------------- Shade ----------------
@@ -142,12 +143,13 @@ static constexpr float MIDDLE_FIXED = 0.15f;
 static constexpr uint32_t ENTER_MS = 150;
 static constexpr uint32_t LEAVE_MS = 100;
 static constexpr int ENTER_FROM = 50;           ///< px: how far outside of the screen the ring starts
-static constexpr uint32_t FLASH_MS = 600;       ///< Button and Switch
+static constexpr uint32_t FLASH_MS = 350;       ///< Button and Switch
 static constexpr uint32_t FLASH_FULL_MS = 100;  ///< of these at full brightness, then it fades
 static constexpr uint32_t SIDE_FLASH_MS = 150;  ///< − and +
 static constexpr uint32_t LIMIT_FLASH_MS = 150;  ///< turned past the end
 static constexpr uint32_t SLIDE_MS = 300;             ///< cards and options
 static constexpr uint32_t SLIDE_BACKGROUND_MS = 600;  ///< their backgrounds, slow because the screen shows few pictures
+static constexpr uint32_t SHADE_BACKGROUND_MS = 400;  ///< the same in the shade
 static constexpr uint32_t PAGE_MS = 200;  ///< the ticks of ring-page
 static constexpr uint32_t SHADE_OPEN_MS = 200, SHADE_CLOSE_MS = 150;
 static constexpr uint32_t ARROW_BLINK_MS = 500, ARROW_TURNED_MS = 500;
@@ -162,6 +164,7 @@ static constexpr float DRAG_FLICK = 0.3f;       ///< px/ms: from this speed on, 
 
 inline lv_color_t bg() { return lv_color_hex(0x000000); }
 inline lv_color_t surface() { return lv_color_hex(0x24282D); }
+inline lv_color_t card() { return lv_color_hex(0x14171A); }  ///< a card that can only be read
 inline lv_color_t raised() { return lv_color_hex(0x3A4047); }
 inline lv_color_t text() { return lv_color_hex(0xFFFFFF); }
 inline lv_color_t muted() { return lv_color_hex(0xB4BAC2); }
@@ -191,6 +194,7 @@ inline lv_color_t warm_cool(float level) {
 struct Palette {
   lv_color_t active, inactive, track;
   lv_color_t level;  ///< the filled part of a slider in a panel
+  lv_color_t card;   ///< the background of a card that can only be read
 
   explicit Palette(int hue = HUE_NONE) {
     if (hue < 0) {
@@ -198,10 +202,12 @@ struct Palette {
       this->inactive = style::surface();
       this->track = style::raised();
       this->level = lv_color_hex(0x5A626C);
+      this->card = style::card();
       return;
     }
     this->inactive = hsl(hue, 0.55f, 0.15f);
     this->track = hsl(hue, 0.45f, 0.27f);
+    this->card = hsl(hue, 0.60f, 0.09f);
     // Lighter until the contrast with black is at least 7:1, so that blue and purple can be read
     for (float l = 0.55f; l < 1.0f; l += 0.005f) {
       this->active = hsl(hue, 0.95f, l);

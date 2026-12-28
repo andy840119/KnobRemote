@@ -1,11 +1,13 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "canvas.h"
+#include "pixels.h"
 
 // Cards, and how they slide. See container/info-card, container/card and carousel/slide in design/device/ui-library/
 
@@ -40,17 +42,19 @@ class ContainerInfoCard {
   std::vector<Labels> items_;
 };
 
-/// container-card: a round card over the screen below it, which is dimmed. For content that can only be read.
+/// container-card: a round card over the screen below it, which is dimmed. For content that can only be read. The screen
+/// below is not drawn again while the card is there, see Backdrop.
 class ContainerCard {
  public:
   /// `parent` is a layer as large as the screen
   ContainerCard(Canvas &canvas, lv_obj_t *parent);
-  /// As large as the screen, but only seen on the card
+  /// As large as the screen. It is cut at the sides of the card, but not at its round edge.
   lv_obj_t *content() { return this->content_; }
   /// Is this px of the screen on the card? Outside of it, a tap closes the card.
   static bool is_inside(const Canvas &canvas, int x, int y);
 
  protected:
+  std::unique_ptr<Backdrop> backdrop_;
   lv_obj_t *content_;
 };
 
@@ -64,8 +68,14 @@ class CarouselSlide {
     lv_color_t color;
   };
 
+  /// What slides
+  enum class Kind : uint8_t {
+    INFO,   ///< the info cards of Home. They are close to each other and fade on the way.
+    CARD,   ///< the same in the content of a ContainerCard
+    PANEL,  ///< whole screens, side by side
+  };
   /// `parent` is a layer as large as the screen, or the content of a ContainerCard
-  CarouselSlide(Canvas &canvas, lv_obj_t *parent);
+  CarouselSlide(Canvas &canvas, lv_obj_t *parent, Kind kind);
   CarouselSlide(const CarouselSlide &) = delete;
   CarouselSlide &operator=(const CarouselSlide &) = delete;
   ~CarouselSlide() {
@@ -97,8 +107,12 @@ class CarouselSlide {
   void place_lines_();
   size_t color_beside_(int side, lv_color_t color);
   void remove_old_();
+  lv_obj_t *make_card_(const Build &build);
+  lv_obj_t *part_(lv_obj_t *card, uint32_t index) const;
 
   Canvas &canvas_;
+  Kind kind_;
+  int step_;  ///< from one card to the next one
   lv_obj_t *background_, *cards_;
   lv_obj_t *card_{nullptr}, *old_card_{nullptr};
   int direction_{0};  ///< 1: the old card is at the left of the new one, -1: at the right

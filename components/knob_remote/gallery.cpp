@@ -35,7 +35,7 @@ static constexpr const char *SWIPES[] = {"left", "right", "up", "down"};  // as 
 static constexpr int STEP = 50;                 ///< of the level for one step of the knob: 5 %
 static constexpr int DURATION_S = 60;           ///< of ring-progress
 static constexpr uint32_t REOPEN_MS = 900;      ///< after a tap on the button, so that both animations are seen
-static constexpr uint32_t TRIGGER_MS = 700;     ///< until the next step runs ring-trigger again
+static constexpr uint32_t TRIGGER_MS = 450;     ///< until the next step runs ring-trigger again
 static constexpr size_t MAX_EVENTS = 40;
 static constexpr size_t MAX_TEXT = 60;
 static constexpr float RIGHT_METER = 0.7f;  ///< the right side of ring-meters shows this share of the level
@@ -130,6 +130,20 @@ std::string Gallery::to_json(const Frame &frame) const {
     screen["swapped"] = frame.is_swapped();
     screen["picture"] = frame.sent();  // another number: the screen has changed
   }
+  doc["measure"] = this->measure_;
+  if (this->measure_ && frame.picture() != nullptr) {
+    JsonObject frames = doc["frames"].to<JsonObject>();
+    frames["refresh_us"] = frame.refresh_period();
+    frames["last"] = frame.sent();  // the number of the last one in "times"
+    JsonArray times = frames["times"].to<JsonArray>();
+    const uint32_t size = frame.times().size();
+    for (uint32_t i = frame.sent() - std::min(frame.sent(), size); i != frame.sent(); i++) {
+      const Frame::Times &picture = frame.times()[i % size];
+      JsonArray row = times.add<JsonArray>();
+      for (const uint32_t us : {picture.other, picture.draw, picture.wait, picture.send})
+        row.add(us);
+    }
+  }
   JsonArray events = doc["events"].to<JsonArray>();
   for (const Event &event : this->events_) {
     JsonArray row = events.add<JsonArray>();
@@ -169,6 +183,8 @@ void Gallery::on_command(const std::string &json) {
     this->backlight_.set(doc["brightness"].as<int>());
     this->brightness_ = this->backlight_.get();
   }
+  if (doc["measure"].is<bool>())
+    this->measure_ = doc["measure"].as<bool>();
   // Other parts, which come in like a new screen
   if (choose(doc["ring"], RINGS, this->ring_)) {
     build = true;
@@ -538,7 +554,7 @@ static int part_of_field(int field, int first, bool has_date) { return (field - 
 void Gallery::refresh_fields_() {
   char text[5][8];
   for (size_t i = 0; i < std::size(text); i++)
-    snprintf(text[i], sizeof(text[i]), "%02d", this->now_.fields[i]);
+    snprintf(text[i], sizeof(text[i]), i == 0 ? "%04d" : "%02d", this->now_.fields[i]);
   const std::vector<std::string> date{text[0], "/", text[1], "/", text[2]}, time{text[3], ":", text[4]};
   std::vector<MiddleFields::Row> rows;
   if (this->middle_ == Middle::DATE)
@@ -558,9 +574,11 @@ void Gallery::refresh_fields_() {
 Gallery::Range Gallery::field_range_() const {
   const int year = this->now_.fields[0], month = this->now_.fields[1];
   static constexpr int DAYS[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-  const Range ranges[] = {{2020, 2040, 5},
+  const bool leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+  const int years = year - year % 20;  // the ring shows 20 of them, and starts again with the next ones
+  const Range ranges[] = {{years, years + 19, 5},
                           {1, 12, 3},
-                          {1, DAYS[month - 1] + (month == 2 && year % 4 == 0), 5},
+                          {1, DAYS[month - 1] + (month == 2 && leap), 5},
                           {0, 23, 6},
                           {0, 59, 5}};
   return ranges[this->field_];
@@ -664,8 +682,16 @@ void Gallery::step_field_(int steps) {
   const Range range = this->field_range_();
   int &value = this->now_.fields[this->field_];
   const int wanted = value + steps;
-  value = std::clamp(wanted, range.first, range.last);
-  const bool limit = wanted != value;
+  if (this->field_ == 0) {
+    value = std::clamp(wanted, 1, 9999);
+  } else if (this->field_ >= 3) {
+    // The time goes on from the start, and does not change the other number
+    const int count = range.last + 1;
+    value = (wanted % count + count) % count;
+  } else {
+    value = std::clamp(wanted, range.first, range.last);
+  }
+  const bool limit = this->field_ < 3 && wanted != value;
   if (this->field_ < 2) {
     // Another month can be shorter
     const int field = std::exchange(this->field_, 2);
@@ -840,6 +866,7 @@ void Gallery::on_drag_end(float speed) {
   const int size = drag == Drag::SHADE         ? SHADE_H
                    : drag == Drag::SHADE_ITEMS ? OPTION_STEP_H
                    : drag == Drag::OPTIONS     ? OPTION_STEP_V
+                   : drag == Drag::CARDS       ? SLIDE_STEP
                                                : CANVAS;
   const bool goes = drag_goes(this->drag_moved_, size, speed);
   const int step = this->drag_moved_ < 0 ? 1 : -1;  // to the left and up is the next one
@@ -1037,7 +1064,7 @@ void Gallery::open_panel_() {
     return;
   if (this->items_.empty())
     this->items_ = example_items(this->canvas_, static_cast<int>(panel));
-  this->panel_slide_ = std::make_unique<CarouselSlide>(this->canvas_, this->panel_layer_);
+  this->panel_slide_ = std::make_unique<CarouselSlide>(this->canvas_, this->panel_layer_, CarouselSlide::Kind::PANEL);
   const CarouselSlide::Card card = this->panel_card_();
   this->panel_slide_->show(card.build, card.color, 0);
   this->panel_button_ = std::make_unique<RingBottomButton>(this->canvas_, this->panel_layer_, this->canvas_.panel_look());

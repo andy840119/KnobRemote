@@ -38,6 +38,8 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
   }
   static Frame *instance;  // LVGL's user data belongs to ESPHome
   instance = this;
+  lv_display_add_event_cb(
+      display, [](lv_event_t *event) { instance->started_ = micros(); }, LV_EVENT_REFR_START, nullptr);
   lv_display_set_flush_cb(display, [](lv_display_t *disp, const lv_area_t *area, uint8_t *pixels) {
     instance->collect_(*area, pixels);
     if (lv_display_flush_is_last(disp))
@@ -92,6 +94,7 @@ void Frame::send_(lv_display_t *display) {
   }
   // Rows in the order of the screen
   auto in_order = [this](int row) { return this->from_bottom_ ? this->height_ - 1 - row : row; };
+  const uint32_t drawn = micros();
   const int one = in_order(top), other = in_order(bottom - 1);
   this->wait_for_beam_(std::min(one, other), std::max(one, other) + 1);
 
@@ -123,10 +126,14 @@ void Frame::send_(lv_display_t *display) {
     }
   }
   this->areas_.clear();
+  const uint32_t end = micros();
+  this->times_[this->sent_ % this->times_.size()] = {this->started_ - this->ended_, drawn - this->started_,
+                                                     start - drawn, end - start};
+  this->ended_ = end;
   this->sent_++;
   this->statistics_.pictures++;
   this->statistics_.torn += torn;
-  this->statistics_.longest = std::max<uint32_t>(this->statistics_.longest, micros() - start);
+  this->statistics_.longest = std::max<uint32_t>(this->statistics_.longest, end - start);
 }
 
 /// The copy is needed because an area can be narrower than the picture, and because the display driver sends from

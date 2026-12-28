@@ -50,6 +50,10 @@ is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp), and
 `ring-rotation`, `ring-meters` and `ring-lights` come from the hardware test and have no drawings in the UI library yet.
 The hardware test uses the same parts, so the style changes it too.
 
+Large areas that move are not drawn with LVGL's shapes, because its masks for round and leaning edges take too long.
+`pixels.h` has what to use instead: `draw_bands` for colours with leaning lines, and `Backdrop` to keep what is below
+something that moves.
+
 Every part of the design is here. `CarouselSlide`, `MiddleOptions` and `ContainerShade` can also follow a finger, see
 [`drag.h`](drag.h).
 

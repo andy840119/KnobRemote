@@ -48,11 +48,13 @@ void ContainerInfoCard::set(size_t index, const Item &item) {
 
 ContainerCard::ContainerCard(Canvas &canvas, lv_obj_t *parent) {
   lv_obj_t *dim = canvas.circle(parent, C, C, C, style::bg());
+  lv_obj_set_style_radius(dim, 0, 0);
   lv_obj_set_style_bg_opa(dim, std::lround((1 - style::CARD_DIM) * 255), 0);
   canvas.circle(parent, C, C, style::CARD_R + style::SEAM_W, style::bg());
-  lv_obj_t *card = canvas.circle(parent, C, C, style::CARD_R, style::surface());
-  lv_obj_set_style_clip_corner(card, true, 0);  // cards that slide are cut at the round edge
-  lv_obj_set_scrollable(card, false);
+  canvas.circle(parent, C, C, style::CARD_R, style::card());
+  this->backdrop_ = std::make_unique<Backdrop>(canvas, parent);
+  lv_obj_t *card = canvas.layer(parent);
+  lv_obj_set_size(card, canvas.px(2 * style::CARD_R), canvas.px(2 * style::CARD_R));
   this->content_ = canvas.layer(card);
 }
 
@@ -64,9 +66,41 @@ bool ContainerCard::is_inside(const Canvas &canvas, int x, int y) {
 
 // ---------------- Slide ----------------
 
-CarouselSlide::CarouselSlide(Canvas &canvas, lv_obj_t *parent)
-    : canvas_(canvas), background_(canvas.layer(parent)), cards_(canvas.layer(parent)) {
-  lv_obj_add_event_cb(this->background_, draw, LV_EVENT_DRAW_MAIN, this);
+CarouselSlide::CarouselSlide(Canvas &canvas, lv_obj_t *parent, Kind kind)
+    : canvas_(canvas),
+      kind_(kind),
+      step_(kind == Kind::PANEL ? style::CANVAS : style::SLIDE_STEP),
+      background_(canvas.layer(parent)),
+      cards_(canvas.layer(parent)) {
+  draw_instead(this->background_, draw, this, kind != Kind::CARD);
+}
+
+lv_obj_t *CarouselSlide::make_card_(const Build &build) {
+  lv_obj_t *card = this->canvas_.layer(this->cards_);
+  build(card);
+  if (this->kind_ != Kind::CARD)
+    return card;
+  // The card is round, but LVGL only cuts to rectangles without much work. So each part gets one that is as wide as the
+  // card is at its height.
+  lv_obj_update_layout(card);
+  lv_area_t screen, part;
+  lv_obj_get_coords(card, &screen);
+  const float middle = (screen.y1 + screen.y2) / 2.0f;
+  const int radius = this->canvas_.px(style::CARD_R);
+  for (uint32_t left = lv_obj_get_child_count(card); left > 0; left--) {
+    lv_obj_t *child = lv_obj_get_child(card, 0);
+    lv_obj_get_coords(child, &part);
+    const float away = std::fmin(std::fmax(middle - part.y1, part.y2 - middle), radius);
+    lv_obj_t *cut = this->canvas_.layer(card);
+    lv_obj_set_width(cut, 2 * std::lround(std::sqrt(radius * radius - away * away)));
+    lv_obj_set_parent(child, cut);
+  }
+  return card;
+}
+
+lv_obj_t *CarouselSlide::part_(lv_obj_t *card, uint32_t index) const {
+  lv_obj_t *part = lv_obj_get_child(card, index);
+  return this->kind_ == Kind::CARD ? lv_obj_get_child(part, 0) : part;
 }
 
 /// Where a line is before it comes in, or after it has left
@@ -84,17 +118,15 @@ void CarouselSlide::show(const Build &build, lv_color_t color, int direction) {
     this->dragged_ = -1;
     this->direction_ = 0;
     this->x_ = 0;
-    this->card_ = this->canvas_.layer(this->cards_);
-    build(this->card_);
+    this->card_ = this->make_card_(build);
     lv_obj_invalidate(this->background_);
     return;
   }
   this->old_card_ = this->card_;
-  this->x_ += direction * style::CANVAS;
+  this->x_ += direction * this->step_;
   this->direction_ = direction;
   this->current_ = this->color_beside_(direction, color);
-  this->card_ = this->canvas_.layer(this->cards_);
-  build(this->card_);
+  this->card_ = this->make_card_(build);
   this->start_();
 }
 
@@ -142,8 +174,7 @@ void CarouselSlide::drag(float moved, const std::function<std::optional<Card>(in
     const std::optional<Card> next = neighbour(side);
     this->direction_ = next.has_value() ? -side : 0;
     if (next.has_value()) {
-      this->old_card_ = this->canvas_.layer(this->cards_);
-      next->build(this->old_card_);
+      this->old_card_ = this->make_card_(next->build);
       const size_t beside = this->color_beside_(side, next->color);
       this->dragged_ = std::min(beside, this->current_);
     } else {
@@ -152,8 +183,8 @@ void CarouselSlide::drag(float moved, const std::function<std::optional<Card>(in
   }
   if (this->old_card_ == nullptr)
     x *= style::DRAG_LIMIT;
-  this->x_ = std::clamp<float>(x, -style::CANVAS, style::CANVAS);
-  const float progress = std::fabs(this->x_) / style::CANVAS;
+  this->x_ = std::clamp<float>(x, -this->step_, this->step_);
+  const float progress = std::fabs(this->x_) / this->step_;
   this->dragged_x_ = side > 0 ? LINE_RIGHT + (LINE_LEFT - LINE_RIGHT) * progress
                               : LINE_LEFT + (LINE_RIGHT - LINE_LEFT) * progress;
   this->place_();
@@ -196,12 +227,17 @@ void CarouselSlide::background_step(void *carousel, int32_t ms) {
 void CarouselSlide::place_() {
   // The parts and not the card, because a card that moves is drawn again as a whole
   auto move = [this](lv_obj_t *card, float x) {
-    for (uint32_t i = 0; i < lv_obj_get_child_count(card); i++)
-      lv_obj_set_style_translate_x(lv_obj_get_child(card, i), this->canvas_.px(x), 0);
+    const lv_opa_t opacity = std::lround(255 * std::fmax(0, 1 - std::fabs(x) / this->step_));
+    for (uint32_t i = 0; i < lv_obj_get_child_count(card); i++) {
+      lv_obj_t *part = this->part_(card, i);
+      lv_obj_set_style_translate_x(part, this->canvas_.px(x), 0);
+      if (this->kind_ != Kind::PANEL)
+        lv_obj_set_style_opa(part, opacity, 0);
+    }
   };
   move(this->card_, this->x_);
   if (this->old_card_ != nullptr)
-    move(this->old_card_, this->x_ - this->direction_ * style::CANVAS);
+    move(this->old_card_, this->x_ - this->direction_ * this->step_);
 }
 
 /// Only what a line has passed is drawn again
@@ -229,18 +265,14 @@ void CarouselSlide::draw(lv_event_t *event) {
   auto *self = static_cast<CarouselSlide *>(lv_event_get_user_data(event));
   if (self->colors_.empty())
     return;
-  lv_layer_t *layer = lv_event_get_layer(event);
-  lv_area_t area;
-  lv_obj_get_coords(self->background_, &area);
-  lv_draw_rect_dsc_t rect;
-  lv_draw_rect_dsc_init(&rect);
-  rect.bg_color = self->colors_.front();
-  lv_draw_rect(layer, &rect, &area);
-  // Each colour covers everything from its line on
-  for (size_t i = 0; i < self->lines_.size(); i++) {
-    self->canvas_.draw_right_of(layer, area, self->lines_[i].drawn, static_cast<float>(style::SLANT) / C,
-                                (area.y1 + area.y2 + 1) / 2, self->colors_[i + 1]);
-  }
+  Bands bands{.colors = self->colors_,
+              .lean = static_cast<float>(style::SLANT) / C,
+              .radius = self->kind_ == Kind::CARD ? static_cast<float>(style::CARD_R) : 0};
+  for (const Line &line : self->lines_)
+    bands.lines.push_back(line.drawn);
+  lv_area_t screen;
+  lv_obj_get_coords(self->background_, &screen);
+  draw_bands(lv_event_get_layer(event), screen, bands);
 }
 
 }  // namespace esphome::knob_ui
