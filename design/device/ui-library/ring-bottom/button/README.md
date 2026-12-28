@@ -19,7 +19,7 @@
 
 | 項目 | 數值 |
 | --- | --- |
-| 位置 | 外半徑 178，寬 64，角度 180°，寬度 60°，貼齊螢幕底部 |
+| 位置 | 外半徑 180，寬 66，角度 180°，寬度 60°，貼齊螢幕底部 |
 | 文字 | 24 |
 | 圖示 | 48，「回 Home」用 36；疊上 `ring-page` 時用 32，並往上移 11 |
 | 要給的資料 | 文字或圖示、填滿的顏色（選填） |
@@ -33,7 +33,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [Slider](../../../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../../../control/slider/full-screen.svg)、[Slider，亮度低的時候](../../../control/slider/low.svg)、[Slider，不勾選 Immediately-Apply](../../../control/slider/apply.svg)、[Slider，目標溫度](../../../control/slider/temperature.svg)、[Slider，色溫](../../../control/slider/color-temperature.svg) |
+| [Slider](../../../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../../../control/slider/full-screen.svg)、[Slider，不勾選 Immediately-Apply](../../../control/slider/apply.svg)、[Slider，目標溫度](../../../control/slider/temperature.svg)、[Slider，色溫](../../../control/slider/color-temperature.svg) |
 | [Select、Text-select](../../../control/select/README.md) | [Select 和 Text-select，勾選 Immediately-Apply](../../../control/select/full-screen.svg)、[Select，第一個選項](../../../control/select/first.svg)、[Select，最後一個選項](../../../control/select/last.svg)、[Select，選項超過 10 個](../../../control/select/many.svg)、[Select 和 Text-select，不勾選 Immediately-Apply](../../../control/select/apply.svg) |
 | [Color](../../../control/color/README.md) | [Color，勾選 Immediately-Apply](../../../control/color/full-screen.svg)、[Color，不勾選 Immediately-Apply](../../../control/color/apply.svg) |
 | [Plus / Minus Slider](../../../control/plus-minus/README.md) | [Plus / Minus Slider，還沒轉動](../../../control/plus-minus/full-screen.svg)、[Plus / Minus Slider，往右轉一格](../../../control/plus-minus/increase.svg) |
