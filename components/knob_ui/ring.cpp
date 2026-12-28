@@ -394,12 +394,12 @@ void RingPage::move_to(int current) {
   this->current_ = current;
   this->at_from_ = this->at_;
   this->first_from_ = this->first_;
-  animate(this, step, 0, style::SLIDE_BACKGROUND_MS, style::SLIDE_BACKGROUND_MS);
+  animate(this, step, 0, style::PAGE_MS, style::PAGE_MS);
 }
 
 void RingPage::step(void *ring, int32_t ms) {
   auto *self = static_cast<RingPage *>(ring);
-  const float t = ease_out(static_cast<float>(ms) / style::SLIDE_BACKGROUND_MS);
+  const float t = ease_out(static_cast<float>(ms) / style::PAGE_MS);
   self->at_ = self->at_from_ + (self->current_ - self->at_from_) * t;
   self->first_ = self->first_from_ + (self->first_of_(self->current_) - self->first_from_) * t;
   self->place_();

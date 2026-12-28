@@ -54,17 +54,20 @@ void MiddleOptions::move_to(int current) {
   this->current_ = current;
   this->back_from_ = this->back_;
   this->front_from_ = this->front_;
-  animate(this, step, 0, style::SLIDE_MS, style::SLIDE_MS);
+  animate(this, step, 0, style::SLIDE_BACKGROUND_MS, style::SLIDE_BACKGROUND_MS);
 }
 
 void MiddleOptions::grab() {
   this->stop();
   this->grab_ = this->front_;
+  this->lag_ = this->back_ - this->front_;
 }
 
 void MiddleOptions::drag(float moved) {
   const int step = this->direction_ == Direction::VERTICAL ? style::OPTION_STEP_V : style::OPTION_STEP_H;
-  this->back_ = this->front_ = drag_position(this->grab_, -moved / step, this->current_, this->options_.size());
+  const int count = this->options_.size();
+  this->front_ = drag_position(this->grab_, -moved / step, this->current_, count);
+  this->back_ = std::clamp<float>(this->front_ + this->lag_, -1, count);
   this->place_();
 }
 
@@ -73,6 +76,7 @@ void MiddleOptions::set_text(int index, const std::string &text) {
     return;
   this->options_[index].text = text;
   this->slots_[index % 3].index = -1;
+  this->placed_ = NAN;
   this->place_();
 }
 
@@ -87,6 +91,16 @@ void MiddleOptions::step(void *options, int32_t ms) {
 }
 
 void MiddleOptions::place_() {
+  if (this->front_ != this->placed_)
+    this->place_front_();
+  this->placed_ = this->front_;
+  // They cover a lot
+  if (this->back_ != this->drawn_)
+    lv_obj_invalidate(this->row_);
+  this->drawn_ = this->back_;
+}
+
+void MiddleOptions::place_front_() {
   const bool vertical = this->direction_ == Direction::VERTICAL;
   for (Slot &slot : this->slots_) {
     for (lv_obj_t *obj : {slot.icon, slot.text, slot.side})
@@ -120,10 +134,6 @@ void MiddleOptions::place_() {
       this->canvas_.move_label(slot.side, this->canvas_.icon_font(OPTION_SIDE_ICON), x, C);
     }
   }
-  // They cover a lot, and only move in the first pictures
-  if (this->back_ != this->drawn_)
-    lv_obj_invalidate(this->row_);
-  this->drawn_ = this->back_;
 }
 
 void MiddleOptions::draw(lv_event_t *event) {

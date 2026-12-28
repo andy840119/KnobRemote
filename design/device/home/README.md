@@ -23,7 +23,7 @@
 
 切換時，兩個背景的交界是一條斜線，比中間的內容更早到達（[實際速度](switch.svg)）：
 
-<img src="switch-frames.svg" width="827" alt="切換 info card 的五個瞬間：0、30、60、120、300 ms">
+<img src="switch-frames.svg" width="827" alt="切換 info card 的五個瞬間：0、60、150、300、600 ms">
 
 底部的刻度是 page 的位置，白色的長刻度是目前的 page。
 

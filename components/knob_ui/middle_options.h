@@ -10,7 +10,7 @@
 namespace esphome::knob_ui {
 
 /// One out of a few. The current one is in the middle and its neighbours are beside it. Every one has its colour, and
-/// leaning lines are between them. The backgrounds move faster than the content.
+/// leaning lines are between them. The backgrounds take longer than the content.
 class MiddleOptions final : public Part {
  public:
   enum class Direction : uint8_t {
@@ -46,6 +46,7 @@ class MiddleOptions final : public Part {
   static void draw(lv_event_t *event);
   void draw_(lv_layer_t *layer, const lv_area_t &area) const;
   void place_();
+  void place_front_();
 
   Canvas &canvas_;
   Direction direction_;
@@ -61,7 +62,8 @@ class MiddleOptions final : public Part {
   // Which option is in the middle. Fractions while they move.
   float back_{0}, front_{0}, back_from_{0}, front_from_{0};
   float drawn_{NAN};  ///< `back_` of the backgrounds on the screen
-  float grab_{0};
+  float placed_{NAN};  ///< the same for `front_`
+  float grab_{0}, lag_{0};  ///< at the start of a drag. `lag_`: how far the backgrounds were behind.
 };
 
 }  // namespace esphome::knob_ui

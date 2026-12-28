@@ -693,7 +693,7 @@ CARD_SCENE = ("情境", "movie-open", SCENE, "電影模式", None, None)
 
 # Switching info cards. The line between the two backgrounds leans by SLANT px on each side of its
 # middle and arrives before the content does.
-SWITCH_MS, SWITCH_BACKGROUND_MS, SLANT = 300, 67, 60
+SWITCH_MS, SWITCH_BACKGROUND_MS, SLANT = 300, 600, 60
 
 
 def slanted_background(hue):
@@ -719,7 +719,7 @@ def switch_frame(ms):
 
 def switch_animated():
     """Real speed: hold the first card, switch, hold the second card, switch back."""
-    total, hold = 3000, 1200
+    total, hold = 3600, 1200
 
     def slide(content, a, b, ms):
         times = [0, hold, hold + ms, 2 * hold + SWITCH_MS, 2 * hold + SWITCH_MS + ms, total]
@@ -891,7 +891,7 @@ def color_screen(name, hue, applied=True, changed=True):
 # Slanted lines part the colours. They rest at 15 % and 85 % of the middle.
 WHEEL_TOP, WHEEL_BOTTOM = C - INNER_R * 0.7, C + INNER_R * 0.7
 WHEEL_SLANT = 38  # each line is this much lower at the left edge of the canvas, and higher at the right edge
-WHEEL_MS, WHEEL_BACKGROUND_MS = 300, 67
+WHEEL_MS, WHEEL_BACKGROUND_MS, WHEEL_TICKS_MS = 300, 600, 200
 
 
 @pattern("middle-options")
@@ -907,7 +907,8 @@ def wheel(items, at, below, item, checked=False, move=None):
     back = at + (to - at) * ease_out(ms / WHEEL_BACKGROUND_MS)
     front = at + (to - at) * ease_out(ms / WHEEL_MS)
     first, first_to = page_first(at, n), page_first(to, n)
-    ring = ring_page([hue for _, hue in items], back, "right", PAGE_LARGE, ARC_R + SHIFT, first + (first_to - first) * ease_out(ms / WHEEL_BACKGROUND_MS)), ""
+    ticks = ease_out(ms / WHEEL_TICKS_MS)
+    ring = ring_page([hue for _, hue in items], at + (to - at) * ticks, "right", PAGE_LARGE, ARC_R + SHIFT, first + (first_to - first) * ticks), ""
     middle = disc(T["bg"])  # shown above the first item and below the last one
     for i in range(n + 1):
         y = rest(i, at) + (rest(i, to) - rest(i, at)) * ease_out(ms / WHEEL_BACKGROUND_MS)
@@ -1723,13 +1724,13 @@ HARDWARE_TEST = {
 
 # Moments of an animation, side by side in one file.
 FRAMES = {
-    "home/switch-frames": ("切換 info card 的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], switch_frame),
+    "home/switch-frames": ("切換 info card 的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], switch_frame),
     "ui-library/container/overlay/enter-frames": ("外圈的進場：0、50、100、150 ms", [0, 50, 100, 150], enter_frame),
-    "control/select/frames": ("切換選項的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], select_frame),
-    "control/select/many-frames": ("選項超過 10 個時，刻度跟著移動的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], many_frame),
+    "control/select/frames": ("切換選項的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], select_frame),
+    "control/select/many-frames": ("選項超過 10 個時，刻度跟著移動的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], many_frame),
     "settings/open-frames": ("下拉欄打開的四個瞬間：0、50、100、200 ms", [0, 50, 100, 200], shade_frame),
-    "settings/frames": ("切換項目的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], settings_frame),
-    "control/weather/frames": ("換到下一天的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], weather_frame),
+    "settings/frames": ("切換項目的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], settings_frame),
+    "control/weather/frames": ("換到下一天的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], weather_frame),
 }
 
 LIGHT_THEME = [

@@ -147,7 +147,8 @@ static constexpr uint32_t FLASH_FULL_MS = 100;  ///< of these at full brightness
 static constexpr uint32_t SIDE_FLASH_MS = 150;  ///< − and +
 static constexpr uint32_t LIMIT_FLASH_MS = 150;  ///< turned past the end
 static constexpr uint32_t SLIDE_MS = 300;             ///< cards and options
-static constexpr uint32_t SLIDE_BACKGROUND_MS = 67;  ///< their backgrounds arrive first, in few pictures
+static constexpr uint32_t SLIDE_BACKGROUND_MS = 600;  ///< their backgrounds, slow because the screen shows few pictures
+static constexpr uint32_t PAGE_MS = 200;  ///< the ticks of ring-page
 static constexpr uint32_t SHADE_OPEN_MS = 200, SHADE_CLOSE_MS = 150;
 static constexpr uint32_t ARROW_BLINK_MS = 500, ARROW_TURNED_MS = 500;
 static constexpr uint32_t ALERT_FLASH_MS = 500;  ///< on, and the same time off
@@ -156,7 +157,6 @@ static constexpr uint32_t ALERT_FLASH_MS = 500;  ///< on, and the same time off
 
 static constexpr float DRAG_LIMIT = 0.3f;       ///< share of the way past the end
 static constexpr float DRAG_FLICK = 0.3f;       ///< px/ms: from this speed on, the direction decides and not the way
-static constexpr float DRAG_BACKGROUND = 1.5f;  ///< the line between two backgrounds is this much faster
 
 // ---------------- Colours, dark theme ----------------
 

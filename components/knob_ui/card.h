@@ -54,7 +54,8 @@ class ContainerCard {
   lv_obj_t *content_;
 };
 
-/// carousel-slide: goes from one card to the next one. The line between the two backgrounds arrives before the content.
+/// carousel-slide: goes from one card to the next one. The background takes longer than the content, so several lines
+/// between two colours can be on their way when the cards change quickly.
 class CarouselSlide {
  public:
   using Build = std::function<void(lv_obj_t *card)>;
@@ -67,7 +68,10 @@ class CarouselSlide {
   CarouselSlide(Canvas &canvas, lv_obj_t *parent);
   CarouselSlide(const CarouselSlide &) = delete;
   CarouselSlide &operator=(const CarouselSlide &) = delete;
-  ~CarouselSlide() { lv_anim_delete(this, step); }
+  ~CarouselSlide() {
+    lv_anim_delete(this, step);
+    lv_anim_delete(this, background_step);
+  }
 
   /// `build` puts the content on the new card. `direction`: 1 comes in as the next one, -1 as the previous one, 0 shows
   /// it at once. Another call starts from what is on the screen.
@@ -80,20 +84,32 @@ class CarouselSlide {
   void release();
 
  protected:
+  /// The left edge of a colour, which leans
+  struct Line {
+    float x, from;
+    float drawn;  ///< on the screen
+  };
   static void step(void *carousel, int32_t ms);
+  static void background_step(void *carousel, int32_t ms);
   static void draw(lv_event_t *event);
+  void start_();
   void place_();
-  float line_at_() const;
+  void place_lines_();
+  size_t color_beside_(int side, lv_color_t color);
   void remove_old_();
 
   Canvas &canvas_;
   lv_obj_t *background_, *cards_;
   lv_obj_t *card_{nullptr}, *old_card_{nullptr};
-  int direction_{0};
-  lv_color_t color_left_{}, color_right_{}, color_{};
-  // How far the background has changed, from 0 to 1, and where the new card is
-  float changed_{1}, changed_from_{0}, x_{0}, x_from_{0}, grab_{0};
-  float line_{0};  ///< where the backgrounds on the screen meet
+  int direction_{0};  ///< 1: the old card is at the left of the new one, -1: at the right
+  float x_{0}, x_from_{0}, grab_{0};  ///< of the new card
+  // From left to right. Line i is between the colours i and i + 1. All lines go away from the current colour.
+  std::vector<lv_color_t> colors_;
+  std::vector<Line> lines_;
+  size_t current_{0};
+  // The line that the finger moves, and where to. The others go on by themselves.
+  int dragged_{-1};
+  float dragged_x_{0};
 };
 
 }  // namespace esphome::knob_ui

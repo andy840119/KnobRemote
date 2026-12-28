@@ -69,34 +69,63 @@ CarouselSlide::CarouselSlide(Canvas &canvas, lv_obj_t *parent)
   lv_obj_add_event_cb(this->background_, draw, LV_EVENT_DRAW_MAIN, this);
 }
 
+/// Where a line is before it comes in, or after it has left
+static constexpr float LINE_LEFT = -style::SLANT, LINE_RIGHT = style::CANVAS + style::SLANT;
+
 void CarouselSlide::show(const Build &build, lv_color_t color, int direction) {
   lv_anim_delete(this, step);
   this->remove_old_();
-  if (this->card_ == nullptr)
-    direction = 0;
-  if (direction == 0) {
+  if (this->card_ == nullptr || direction == 0) {
+    lv_anim_delete(this, background_step);
     lv_obj_clean(this->cards_);
-  } else {
-    this->old_card_ = this->card_;
-    this->x_from_ = this->x_ + direction * style::CANVAS;
-    // Back while it still moves: the line turns around where it is
-    this->changed_from_ = direction == -this->direction_ ? 1 - this->changed_ : 0;
-  }
-  this->color_left_ = direction > 0 ? this->color_ : color;
-  this->color_right_ = direction < 0 ? this->color_ : color;
-  this->color_ = color;
-  this->direction_ = direction;
-  this->card_ = this->canvas_.layer(this->cards_);
-  build(this->card_);
-  lv_obj_invalidate(this->background_);
-  if (direction != 0) {
-    step(this, 0);
-    animate(this, step, 0, style::SLIDE_MS, style::SLIDE_MS);
+    this->colors_ = {color};
+    this->lines_.clear();
+    this->current_ = 0;
+    this->dragged_ = -1;
+    this->direction_ = 0;
+    this->x_ = 0;
+    this->card_ = this->canvas_.layer(this->cards_);
+    build(this->card_);
+    lv_obj_invalidate(this->background_);
     return;
   }
-  this->x_ = 0;
-  this->changed_ = 1;
+  this->old_card_ = this->card_;
+  this->x_ += direction * style::CANVAS;
+  this->direction_ = direction;
+  this->current_ = this->color_beside_(direction, color);
+  this->card_ = this->canvas_.layer(this->cards_);
+  build(this->card_);
+  this->start_();
+}
+
+/// The colour of the next (1) or previous (-1) card, which can still be on the screen. Returns its index.
+size_t CarouselSlide::color_beside_(int side, lv_color_t color) {
+  if (side > 0) {
+    if (this->current_ + 1 == this->colors_.size()) {
+      this->colors_.push_back(color);
+      this->lines_.push_back({LINE_RIGHT, LINE_RIGHT, LINE_RIGHT});
+    }
+    return this->current_ + 1;
+  }
+  if (this->current_ == 0) {
+    this->colors_.insert(this->colors_.begin(), color);
+    this->lines_.insert(this->lines_.begin(), {LINE_LEFT, LINE_LEFT, LINE_LEFT});
+    this->current_ = 1;
+    if (this->dragged_ >= 0)
+      this->dragged_++;
+  }
+  return this->current_ - 1;
+}
+
+/// From what is on the screen to the current card
+void CarouselSlide::start_() {
+  for (Line &line : this->lines_)
+    line.x = line.from = line.drawn;
+  this->dragged_ = -1;
+  this->x_from_ = this->x_;
   this->place_();
+  animate(this, step, 0, style::SLIDE_MS, style::SLIDE_MS);
+  animate(this, background_step, 0, style::SLIDE_BACKGROUND_MS, style::SLIDE_BACKGROUND_MS);
 }
 
 void CarouselSlide::grab() {
@@ -112,26 +141,26 @@ void CarouselSlide::drag(float moved, const std::function<std::optional<Card>(in
     this->remove_old_();
     const std::optional<Card> next = neighbour(side);
     this->direction_ = next.has_value() ? -side : 0;
-    this->color_left_ = side < 0 && next.has_value() ? next->color : this->color_;
-    this->color_right_ = side > 0 && next.has_value() ? next->color : this->color_;
     if (next.has_value()) {
       this->old_card_ = this->canvas_.layer(this->cards_);
       next->build(this->old_card_);
+      const size_t beside = this->color_beside_(side, next->color);
+      this->dragged_ = std::min(beside, this->current_);
+    } else {
+      this->dragged_ = -1;
     }
-    lv_obj_invalidate(this->background_);
   }
   if (this->old_card_ == nullptr)
     x *= style::DRAG_LIMIT;
   this->x_ = std::clamp<float>(x, -style::CANVAS, style::CANVAS);
-  this->changed_ = 1 - std::fmin(1.0f, std::fabs(this->x_) / style::CANVAS * style::DRAG_BACKGROUND);
+  const float progress = std::fabs(this->x_) / style::CANVAS;
+  this->dragged_x_ = side > 0 ? LINE_RIGHT + (LINE_LEFT - LINE_RIGHT) * progress
+                              : LINE_LEFT + (LINE_RIGHT - LINE_LEFT) * progress;
   this->place_();
+  this->place_lines_();
 }
 
-void CarouselSlide::release() {
-  this->x_from_ = this->x_;
-  this->changed_from_ = this->changed_;
-  animate(this, step, 0, style::SLIDE_MS, style::SLIDE_MS);
-}
+void CarouselSlide::release() { this->start_(); }
 
 void CarouselSlide::remove_old_() {
   if (this->old_card_ != nullptr)
@@ -141,29 +170,30 @@ void CarouselSlide::remove_old_() {
 
 void CarouselSlide::step(void *carousel, int32_t ms) {
   auto *self = static_cast<CarouselSlide *>(carousel);
-  self->changed_ = self->changed_from_ +
-                   (1 - self->changed_from_) * ease_out(static_cast<float>(ms) / style::SLIDE_BACKGROUND_MS);
   self->x_ = self->x_from_ * (1 - ease_out(static_cast<float>(ms) / style::SLIDE_MS));
   if (ms >= static_cast<int32_t>(style::SLIDE_MS)) {
     self->remove_old_();
     self->direction_ = 0;
-    self->color_left_ = self->color_right_ = self->color_;
   }
   self->place_();
 }
 
-void CarouselSlide::place_() {
-  // Only what the line has passed. The backgrounds are as large as the screen, but arrive long before the content.
-  const float line = this->line_at_();
-  if (line != this->line_ && !lv_color_eq(this->color_left_, this->color_right_)) {
-    lv_area_t area;
-    lv_obj_get_coords(this->background_, &area);
-    const int left = area.x1;
-    area.x1 = left + this->canvas_.px(std::fmin(line, this->line_) - style::SLANT) - 1;
-    area.x2 = left + this->canvas_.px(std::fmax(line, this->line_) + style::SLANT) + 1;
-    lv_obj_invalidate_area(this->background_, &area);
+void CarouselSlide::background_step(void *carousel, int32_t ms) {
+  auto *self = static_cast<CarouselSlide *>(carousel);
+  const float t = ease_out(static_cast<float>(ms) / style::SLIDE_BACKGROUND_MS);
+  for (size_t i = 0; i < self->lines_.size(); i++) {
+    Line &line = self->lines_[i];
+    line.x = line.from + ((i < self->current_ ? LINE_LEFT : LINE_RIGHT) - line.from) * t;
   }
-  this->line_ = line;
+  self->place_lines_();
+  if (ms < static_cast<int32_t>(style::SLIDE_BACKGROUND_MS) || self->dragged_ >= 0)
+    return;
+  self->colors_ = {self->colors_[self->current_]};
+  self->lines_.clear();
+  self->current_ = 0;
+}
+
+void CarouselSlide::place_() {
   // The parts and not the card, because a card that moves is drawn again as a whole
   auto move = [this](lv_obj_t *card, float x) {
     for (uint32_t i = 0; i < lv_obj_get_child_count(card); i++)
@@ -174,25 +204,43 @@ void CarouselSlide::place_() {
     move(this->old_card_, this->x_ - this->direction_ * style::CANVAS);
 }
 
-/// The line leaves the screen on one side and comes from the other
-float CarouselSlide::line_at_() const {
-  const float distance = style::CANVAS + 2 * style::SLANT, moved = distance * this->changed_;
-  return -style::SLANT + (this->direction_ < 0 ? moved : distance - moved);
+/// Only what a line has passed is drawn again
+void CarouselSlide::place_lines_() {
+  lv_area_t screen;
+  lv_obj_get_coords(this->background_, &screen);
+  for (size_t i = 0; i < this->lines_.size(); i++) {
+    Line &line = this->lines_[i];
+    float x = line.x;
+    // One that is still on its way out can be further in than the finger
+    if (static_cast<int>(i) == this->dragged_)
+      x = i < this->current_ ? std::fmax(x, this->dragged_x_) : std::fmin(x, this->dragged_x_);
+    if (x == line.drawn)
+      continue;
+    lv_area_t area = screen;
+    area.x1 = screen.x1 + this->canvas_.px(std::fmin(x, line.drawn) - style::SLANT) - 1;
+    area.x2 = screen.x1 + this->canvas_.px(std::fmax(x, line.drawn) + style::SLANT) + 1;
+    line.drawn = x;
+    if (!lv_color_eq(this->colors_[i], this->colors_[i + 1]))
+      lv_obj_invalidate_area(this->background_, &area);
+  }
 }
 
 void CarouselSlide::draw(lv_event_t *event) {
   auto *self = static_cast<CarouselSlide *>(lv_event_get_user_data(event));
+  if (self->colors_.empty())
+    return;
   lv_layer_t *layer = lv_event_get_layer(event);
   lv_area_t area;
   lv_obj_get_coords(self->background_, &area);
   lv_draw_rect_dsc_t rect;
   lv_draw_rect_dsc_init(&rect);
-  rect.bg_color = self->color_left_;
+  rect.bg_color = self->colors_.front();
   lv_draw_rect(layer, &rect, &area);
-  if (self->direction_ == 0)
-    return;
-  self->canvas_.draw_right_of(layer, area, self->line_at_(), static_cast<float>(style::SLANT) / C, (area.y1 + area.y2 + 1) / 2,
-                              self->color_right_);
+  // Each colour covers everything from its line on
+  for (size_t i = 0; i < self->lines_.size(); i++) {
+    self->canvas_.draw_right_of(layer, area, self->lines_[i].drawn, static_cast<float>(style::SLANT) / C,
+                                (area.y1 + area.y2 + 1) / 2, self->colors_[i + 1]);
+  }
 }
 
 }  // namespace esphome::knob_ui
