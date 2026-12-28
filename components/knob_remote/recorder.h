@@ -26,7 +26,8 @@ class Recorder {
   bool is_running() const { return this->state_ == State::RUNNING; }
 
   /// Nothing happens while it is not running. Times in µs.
-  void add_picture(uint32_t draw, uint32_t send, uint32_t wait, uint32_t other, uint32_t pixels, uint32_t idle);
+  void add_picture(uint32_t draw, uint32_t send, uint32_t wait, uint32_t other, uint32_t pixels, uint32_t idle,
+                   uint32_t blocked);
   void add_cpu(int core_0, int core_1);  ///< percent, -1 without this core
   void add_touch(int x, int y);             ///< for every report of the touchscreen
   /// The texts are not escaped

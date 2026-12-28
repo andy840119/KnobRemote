@@ -8,6 +8,15 @@
 #include "esphome/components/lvgl/lvgl_esphome.h"
 #include "esphome/core/hal.h"
 
+#ifdef USE_ESP32
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+#include <freertos/task.h>
+#if !CONFIG_FREERTOS_UNICORE
+#define KNOB_REMOTE_SENDS_IN_PARALLEL
+#endif
+#endif
+
 namespace esphome::knob_remote {
 
 /// Puts a complete picture together before it goes to the screen.
@@ -15,6 +24,9 @@ namespace esphome::knob_remote {
 /// LVGL draws a large change in parts, one draw buffer at a time. Sent one by one, each part is visible before
 /// the next one is drawn. Here the parts are collected in PSRAM and sent together, at the moment when the screen
 /// does not read those rows (see Beam). LVGL keeps its small draw buffer in the faster internal memory.
+///
+/// With two cores, one sends a picture while the other already draws the next one. So there are two pictures: one
+/// that is drawn, and one that is sent and stays as it is meanwhile.
 class Frame {
  public:
   /// The refresh signal of the screen. Without it, the picture is complete but not in step with the screen.
@@ -36,11 +48,11 @@ class Frame {
   const Statistics &statistics() const { return this->statistics_; }
   /// Gets the times of each picture, and is drawn over it
   void set_monitor(Monitor *monitor) { this->monitor_ = monitor; }
-  /// All pictures since the start
+  /// All complete pictures since the start
   uint32_t sent() const { return this->sent_; }
   void reset_statistics() { this->statistics_ = {}; }
-  /// The picture that is on the screen, or nullptr. RGB565, row by row.
-  const uint8_t *picture() const { return this->pixel_size_ == 2 ? this->picture_ : nullptr; }
+  /// The picture that is on the screen, or nullptr. RGB565, row by row. Another one after each picture.
+  const uint8_t *picture() const { return this->pixel_size_ == 2 ? this->shown_ : nullptr; }
   size_t picture_size() const { return this->width_ * this->height_ * this->pixel_size_; }
   int width() const { return this->width_; }
   int height() const { return this->height_; }
@@ -68,7 +80,10 @@ class Frame {
   };
 
   void collect_(const lv_area_t &area, const uint8_t *pixels);
-  void send_(lv_display_t *display);
+  void catch_up_();
+  void hand_over_(lv_display_t *display);
+  void finish_(bool wait);
+  void send_();
   bool has_monitor_() const;
   void send_part_(lv_display_t *display, const lv_area_t &part);
   Beam beam_() const;
@@ -83,16 +98,31 @@ class Frame {
   uint32_t sent_{0};
   Monitor *monitor_{nullptr};
   std::vector<Monitor::Area> monitor_areas_;
-  /// µs: when LVGL began with this picture and the one before, when the last one was sent, and when something changed
-  /// since then
-  uint32_t started_{0}, started_before_{0}, ended_{0}, changed_at_{0};
+  /// µs: when LVGL began with this picture and the one before, when it could go on after that one, and when something
+  /// changed since then
+  uint32_t started_{0}, started_before_{0}, released_{0}, changed_at_{0};
   bool is_changed_{false};
   int width_{0}, height_{0};
   size_t pixel_size_{0};
   bool swapped_{false};
-  uint8_t *picture_{nullptr};
+  uint8_t *picture_{nullptr};     ///< LVGL draws it
+  std::vector<lv_area_t> areas_;  ///< what is new in it
+
+  // What is sent. Between hand_over_() and finish_(), it belongs to send_().
+  uint8_t *shown_{nullptr};
+  struct {
+    lv_display_t *display;
+    std::vector<lv_area_t> areas;
+    Monitor::Times times;
+    bool torn;
+  } sending_{};
   uint8_t *chunk_{nullptr};
-  std::vector<lv_area_t> areas_;
+  bool is_sending_{false};
+#ifdef KNOB_REMOTE_SENDS_IN_PARALLEL
+  static void run_task_(void *frame);
+  TaskHandle_t task_{nullptr};
+  SemaphoreHandle_t is_sent_{nullptr};
+#endif
 };
 
 }  // namespace esphome::knob_remote

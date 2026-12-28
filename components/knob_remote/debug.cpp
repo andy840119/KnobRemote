@@ -34,6 +34,7 @@ std::string Debug::to_json() const {
     JsonObject newest = doc["movement"].to<JsonObject>();  // averages, in µs
     newest["pictures"] = movement.pictures;
     newest["longest"] = movement.longest;
+    newest["busy"] = movement.busy() / movement.pictures;
     newest["draw"] = movement.draw / movement.pictures;
     newest["send"] = movement.send / movement.pictures;
     newest["wait"] = movement.wait / movement.pictures;

@@ -122,12 +122,13 @@ void Monitor::Movement::add(const Times &times) {
   this->wait += times.wait;
   this->other += times.other;
   this->idle += times.idle;
+  this->blocked += times.blocked;
 }
 
 void Monitor::add(Times times) {
   if (!this->is_measuring())
     return;
-  this->recorder_.add_picture(times.draw, times.send, times.wait, times.other, times.pixels, times.idle);
+  this->recorder_.add_picture(times.draw, times.send, times.wait, times.other, times.pixels, times.idle, times.blocked);
   const bool first = times.other + times.idle > REST_US;
   if (first) {
     times.other = times.idle = 0;
@@ -363,8 +364,9 @@ void Monitor::draw_bar_(const Target &target, uint32_t number) const {
     from = to;
   };
   part(bar.times.draw, DRAW);
-  part(bar.times.send, SEND);
-  part(bar.times.wait, WAIT);
+  const uint32_t sending = std::min(bar.times.blocked, bar.times.send);  // the rest was at the same time
+  part(sending, SEND);
+  part(bar.times.blocked - sending, WAIT);
   part(bar.times.other, OTHER);
   if (sum > CHART_US)  // higher than the chart
     target.fill(x, CHART_TOP, end, CHART_TOP + 2, WHITE);

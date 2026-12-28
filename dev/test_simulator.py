@@ -234,7 +234,7 @@ async def run(program, shots):
     rows = json.loads(body)["rows"]
     check("it has the pictures, the processor and what was done",
           (status, {row[0] for row in rows} >= {"start", "picture", "cpu", "turn", "touch", "finger", "end"}), (200, True))
-    check("each picture has its times", all(len(row) == 8 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
+    check("each picture has its times", all(len(row) == 9 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
     await shot("debug-charts")
     check("without the fps, there are no charts", (await debug(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
     await shot("debug-off")
@@ -381,6 +381,20 @@ async def run(program, shots):
     before = (await library())["screen"]["picture"]
     await asyncio.sleep(1)
     check("then only when something changes", (await library())["screen"]["picture"] - before < 5, True)
+    # Two pictures take turns. Each must have what was drawn into the other one.
+    for view in ("overlay", "many", "weather"):
+        await library(view=view, ring="level", middle="value", level=50)
+        await settle()
+        for steps in (1, 1, -1, 1):
+            await turn(steps)
+            await asyncio.sleep(0.05)
+        await settle(1)
+        parts = (await web("/api/screen"))[1]
+        await debug(monitor={"fps": True})
+        await debug(monitor={"fps": False})
+        await settle(0.5)
+        check(f"drawn in parts, {view} looks as drawn at once", parts == (await web("/api/screen"))[1], True)
+    await library(view="overlay")
     last = (await library(ring="page", middle="options", check=True))["events"][-1][0]
     await turn(-1)
     await turn(-1)

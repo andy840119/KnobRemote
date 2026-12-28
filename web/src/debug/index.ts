@@ -1,6 +1,6 @@
 // The debug menu, for every part of the page. The device decides what is shown, so every open page and the device agree.
 import { $, h, saveFile } from "../common/dom";
-import { type Command, type Debug, type Monitor, type Movement, readDebug, readRecording, sendDebug } from "./api";
+import { type Command, type Debug, type Monitor, readDebug, readRecording, sendDebug } from "./api";
 import { copyScreen, timeName } from "./copy";
 import "./style.css";
 
@@ -16,7 +16,6 @@ let sending = 0;
 
 const input = (key: string) => $<HTMLInputElement>(`debug-${key}`);
 const ms = (us: number) => (us / 1000).toFixed(us < 10000 ? 1 : 0);
-const busy = (movement: Movement) => movement.draw + movement.send + movement.wait + movement.other;
 const isOpen = () => !$("debug-menu").hidden;
 
 /** While this is true, other parts of the page do not load the picture of the device, because sending it takes time */
@@ -82,7 +81,7 @@ function draw() {
   for (const part of Object.keys(PARTS) as Part[])
     $(`debug-frames-${part}`).textContent = movement ? `${ms(movement[part])} ms` : "";
   $("debug-frames-summary").textContent = movement
-    ? `${Math.round(1e6 / (busy(movement) + movement.idle))} fps，每張平均花 ${ms(busy(movement))} ms，最慢 ${ms(movement.longest)} ms，共 ${movement.pictures} 張`
+    ? `${Math.round(1e6 / (movement.busy + movement.idle))} fps，每張平均花 ${ms(movement.busy)} ms，最慢 ${ms(movement.longest)} ms，共 ${movement.pictures} 張`
     : "測量中。";
   $("debug-touch-rate").hidden = !monitor.fps;
   $("debug-touch-rate").textContent = touchRate ? `觸控：上次滑動時，每秒回報 ${touchRate} 次` : "觸控：在裝置上滑動一下，這裡會顯示每秒回報幾次";
@@ -120,7 +119,7 @@ function build() {
         h("ul", { id: "debug-frames-legend" }, Object.entries(PARTS).map(([part, name]) =>
           h("li", {}, h(`i.part-${part}`, {}), name, " ", h("span.muted", { id: `debug-frames-${part}` })))),
         h("details", {}, h("summary.small", {}, "怎麼看裝置上的圖表"),
-          h("p.muted.small", {}, "圖表在裝置畫面的下半部，被蓋住的地方一樣能操作。一條是一張畫面，越高越慢，從左邊開始畫，到底後再從左邊蓋過去。兩條虛線是 60 和 30 fps，白點是你的操作，灰色直線是停下來後的第一張。白色數字是圖表裡的平均，灰色是最慢，單位是 ms；slow 是慢於 30 fps 的張數，KB 是平均每張傳送的資料。"))),
+          h("p.muted.small", {}, "圖表在裝置畫面的下半部，被蓋住的地方一樣能操作。一條是一張畫面，越高越慢，從左邊開始畫，到底後再從左邊蓋過去。兩條虛線是 60 和 30 fps，白點是你的操作，灰色直線是停下來後的第一張。白色數字是圖表裡的平均，灰色是最慢，單位是 ms；裝置會一邊傳送一邊畫下一張，所以加起來可以比每張的時間長，圖表只畫出真正多花的時間。slow 是慢於 30 fps 的張數，KB 是平均每張傳送的資料。"))),
       h("p.muted.small", { id: "debug-cpu-note" }, h("i.cpu-0", {}), "核心 0（Wi-Fi 等） ", h("i.cpu-1", {}), "核心 1（畫面）"),
       h("p.small", { id: "debug-touch-rate" }),
       h("h3", {}, "錄製效能"),
