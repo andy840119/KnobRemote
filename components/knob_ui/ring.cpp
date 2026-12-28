@@ -166,7 +166,7 @@ void RingTrigger::step(void *ring, int32_t ms) {
   auto *self = static_cast<RingTrigger *>(ring);
   const float faded = std::max<float>(ms - static_cast<int32_t>(style::FLASH_FULL_MS), 0) /
                       (style::FLASH_MS - style::FLASH_FULL_MS);
-  const lv_opa_t opacity = std::lround(LV_OPA_COVER * (1 - faded));
+  const lv_opa_t opacity = std::lround(static_cast<float>(LV_OPA_COVER) * (1 - faded));
   lv_obj_set_hidden(self->light_, opacity == 0);
   if (opacity == lv_obj_get_style_border_opa(self->light_, LV_PART_MAIN) && ms > 0)
     return;
