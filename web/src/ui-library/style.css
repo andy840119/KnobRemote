@@ -9,11 +9,6 @@
 #library-icons svg { display: block; width: 100%; fill: currentColor; }
 #library-text { font: inherit; color: inherit; width: 100%; max-width: 400px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 #ui-library .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-#library-side { display: grid; gap: 16px; }
-#library-settings { border-top: 3px solid var(--accent); }
-#theme-files { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-#theme-message { margin: 8px 0 0; }
-#theme-message:empty { display: none; }
 #ui-library #library-screen-note { margin-top: 14px; }
 @media (max-width: 1000px) {
   #ui-library { grid-template-columns: 340px minmax(0, 1fr); }

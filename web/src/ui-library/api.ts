@@ -8,15 +8,7 @@ export type Button = "none" | "text" | "icon";
 export type Panel = "none" | "few" | "many" | "colors" | "center";
 /** How a panel is operated, see spec/device/interaction.md */
 export type Ux = "normal" | "knob";
-export type Lines = "none" | "thin" | "thick";
-export type MiddleColor = "black" | "fixed" | "by_value";
 export type Operation = "turn_left" | "turn_right" | "tap_middle" | "tap_button" | "enter" | "leave";
-
-export interface Theme {
-  overlay_lines: Lines;
-  panel_lines: Lines;
-  middle: MiddleColor;
-}
 
 /** What the parts show */
 export interface Values {
@@ -39,13 +31,12 @@ export type LibraryEvent = [id: number, ms: number, kind: string, detail: string
 export interface Library extends Values {
   active: boolean;
   brightness: number;  // percent, of the real screen
-  theme: Theme;
   /** Only when the board collects complete pictures. Another `picture`: the screen has changed. */
   screen?: { width: number; height: number; swapped: boolean; picture: number };
   events: LibraryEvent[];
 }
 
-export type Command = Partial<Values> & { active?: boolean; brightness?: number; theme?: Partial<Theme>; do?: Operation };
+export type Command = Partial<Values> & { active?: boolean; brightness?: number; do?: Operation };
 
 async function check(answer: Response) {
   if (!answer.ok) throw new Error(String(answer.status));

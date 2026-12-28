@@ -285,7 +285,7 @@ async def run(program, shots):
     await web("/api/library", b"oops")
     now = await library(ring="nothing", icon="nothing", hue=999, level=-5)
     check("unknown values change nothing", (now["ring"], now["icon"], now["hue"], now["level"]), ("level", "wifi-sync", 360, 0))
-    await library(theme={"middle": "black"})
+    await library(theme={"overlay_lines": "thin", "panel_lines": "thin", "middle": "black"})
     now = await library(active=False)
     check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 100))
     await turn(-1)
@@ -326,14 +326,6 @@ async def main():
         try:
             await wait_until_ready()
             failures = await run(program, shots)
-            device.kill()
-            device.wait()
-            device = start(program, folder)
-            await wait_until_ready()
-            style = json.loads((await web("/api/library"))[1])["theme"]["middle"]
-            print("ok  " if style == "black" else "FAIL", "the style is kept after a restart", flush=True)
-            if style != "black":
-                failures.append("the style is kept after a restart")
         finally:
             device.kill()
             screen.terminate()

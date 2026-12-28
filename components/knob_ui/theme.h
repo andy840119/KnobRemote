@@ -22,16 +22,11 @@ enum class Lines : uint8_t { THICK, THIN, NONE };
 /// The middle of a full-screen UI. BY_VALUE gets lighter with the brightness of a light.
 enum class MiddleColor : uint8_t { BY_VALUE, FIXED, BLACK };
 
-/// Used by everything that is made from then on. Plain data, so that it can be saved as it is.
+/// Used by everything that is made from then on. The defaults are the style of design/device/.
 struct Theme {
-  Lines overlay_lines{Lines::THICK};
-  Lines panel_lines{Lines::THICK};
-  MiddleColor middle{MiddleColor::BY_VALUE};
-
-  bool operator==(const Theme &) const = default;
-  bool is_valid() const {
-    return this->overlay_lines <= Lines::NONE && this->panel_lines <= Lines::NONE && this->middle <= MiddleColor::BLACK;
-  }
+  Lines overlay_lines{Lines::THIN};
+  Lines panel_lines{Lines::THIN};
+  MiddleColor middle{MiddleColor::BLACK};
 };
 
 /// Sizes of the ring and what it leaves free, in design px and degrees
@@ -46,9 +41,8 @@ struct Look {
 };
 
 static constexpr Look LOOKS[] = {
-    // As in design/device/
     {Lines::THICK, 178, 64, 106, 178, 32, 211, 298, 140, 46, 4, 2},
-    // The ring reaches the edge of the screen and the button at the bottom
+    // The style of design/device/. The ring reaches the edge of the screen and the button at the bottom
     {Lines::THIN, 180, 66, 112, 180, 34, 210, 300, 144, 46, 2, 1},
     {Lines::NONE, 180, 66, 115, 180, 34, 210, 300, 147, 48, 0, 0},
 };

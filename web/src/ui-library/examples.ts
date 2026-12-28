@@ -1,5 +1,5 @@
 // The examples to choose from, and the names of the parts. The names are the ones in design/device/ui-library/.
-import type { Button, Command, Lines, LibraryEvent, Middle, MiddleColor, Panel, Ring, Ux, Values } from "./api";
+import type { Button, Command, LibraryEvent, Middle, Panel, Ring, Ux, Values } from "./api";
 
 export const RINGS: Record<Ring, string> = {
   none: "沒有", level: "ring-level", progress: "ring-progress", spectrum: "ring-spectrum", spin_direction: "ring-spin-direction",
@@ -17,10 +17,6 @@ export const UX_HOW: Record<Ux, string> = {
   normal: "轉動調整主要的控制項，點控制項會改變它。",
   knob: "轉動移動白框，點任何地方都會改變白框裡的控制項。",
 };
-
-export const OVERLAY_LINES: Record<Lines, string> = { none: "沒有線", thin: "細線（2 px）", thick: "粗線（6 px）" };
-export const PANEL_LINES: Record<Lines, string> = { none: "沒有線，深淺交錯", thin: "細線（2 px）", thick: "粗線（6 到 8 px）" };
-export const MIDDLE_COLORS: Record<MiddleColor, string> = { black: "黑色", fixed: "淡底色（15%）", by_value: "隨亮度變（8% 到 40%）" };
 
 export interface Example {
   name: string;
@@ -43,7 +39,7 @@ export const EXAMPLES: Record<Kind, Record<string, Example>> = {
       { ring: "level", middle: "value", button: "text", hue: 45, level: 60, text: "亮度", icon: "lightbulb" }),
     apply: overlay("Slider，需要套用", "轉動後右下角出現勾，點中間才套用。按返回會放棄。",
       { ring: "level", middle: "value", button: "text", check: true, hue: 200, level: 50, text: "音量", icon: "speaker" }),
-    temperature: overlay("色溫", "轉動從暖光調到冷光，中間的底色跟著變。",
+    temperature: overlay("色溫", "轉動從暖光調到冷光，中間顯示色溫。",
       { ring: "spectrum", middle: "value", button: "text", hue: 45, level: 40, text: "色溫", icon: "thermometer" }),
     plus_minus: overlay("Plus / Minus Slider", "每轉一格，該方向的外圈和符號會閃一下。",
       { ring: "spin_direction", middle: "plus_minus", button: "text", hue: 45, text: "亮度", icon: "brightness-6" }),

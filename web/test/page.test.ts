@@ -23,7 +23,7 @@ const newState = (): State => ({
 
 const newLibrary = (): Library => ({
   active: false, brightness: 100, ring: "level", middle: "value", button: "text", panel: "none", ux: "normal", check: false, hue: 45, level: 60, on: false,
-  text: "亮度", icon: "lightbulb", theme: { overlay_lines: "thick", panel_lines: "thick", middle: "by_value" },
+  text: "亮度", icon: "lightbulb",
   screen: { width: 4, height: 2, swapped: true, picture: 1 }, events: [[1, 1000, "turn", "right", 2], [2, 2000, "tap", "item", 1]],
 });
 
@@ -44,8 +44,8 @@ const server = createServer((request, answer) => {
     let body = "";
     request.on("data", (part) => { body += part; }).on("end", () => {
       commands.push(body);
-      const { theme, do: _, ...values } = JSON.parse(body) as Command;
-      library = { ...library, ...values, theme: { ...library.theme, ...theme } };
+      const { do: _, ...values } = JSON.parse(body) as Command;
+      library = { ...library, ...values };
       answer.end();
     });
   } else if (request.url === "/api/test") {
@@ -213,10 +213,15 @@ test("UI library: every example, and what it uses", async () => {
   await has("#library-try", "轉動移動白框");
   await has("#library-parts", "panel-layout");
   assert.equal(await page.locator("#library-ring").isVisible(), false, "a panel has no ring to choose");
+  await page.click("#library-list [data-key=overlay]");
+  await sent('{"panel":"none"}');
+  await has("#library-list [aria-pressed=true]", "全螢幕 UI");
+  await page.click("#library-list [data-key=panel]");
+  await has("#library-list [aria-pressed=true]", "Panel");
   assert.deepEqual(errors, []);
 });
 
-test("UI library: values, operations and style", async () => {
+test("UI library: values and operations", async () => {
   await openLibrary();
   await page.getByLabel("裝置的螢幕亮度").fill("40");
   await sent('{"brightness":40}');
@@ -233,37 +238,6 @@ test("UI library: values, operations and style", async () => {
   await sent('{"icon":"fan"}');
   await page.getByRole("button", { name: "往左轉" }).click();
   await sent('{"do":"turn_left"}');
-  await page.click("#theme-overlay [data-key=none]");
-  await sent('{"theme":{"overlay_lines":"none"}}');
-  await page.locator("#theme-overlay [data-key=none][aria-pressed=true]").waitFor();
-  assert.deepEqual(errors, []);
-});
-
-test("UI library: exports the style, and imports only a valid file", async () => {
-  await openLibrary();
-  library.theme.middle = "black";
-  await page.locator("#theme-middle [data-key=black][aria-pressed=true]").waitFor();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#theme-export")]);
-  const content = readFileSync(await download.path(), "utf8");
-  assert.deepEqual(JSON.parse(content), { format: "knobremote-theme", version: 1, theme: { overlay_lines: "thick", panel_lines: "thick", middle: "black" } });
-
-  const choose = (text: string) => page.setInputFiles("#theme-file", { name: "a.json", mimeType: "application/json", buffer: Buffer.from(text) });
-  const before = commands.length;
-  for (const [text, reason] of [
-    ["oops", "這不是 JSON"], ["null", "這不是樣式設定"], ['{"pages":[]}', "這不是樣式設定"],
-    [content.replace('"version": 1', '"version": 2'), "版本不支援"], [content.replace("black", "pink"), "不認得 middle"],
-  ]) {
-    await choose(text);
-    await has("#theme-message.bad", reason);
-  }
-  assert.equal(commands.length, before, "a file that cannot be used changes nothing");
-  await choose(content.replace('"overlay_lines": "thick"', '"overlay_lines": "none"'));
-  await sent('{"theme":{"overlay_lines":"none","panel_lines":"thick","middle":"black"}}');
-  await has("#theme-message:not(.bad)", "已匯入");
-  await page.click("#theme-undo");
-  await sent('{"theme":{"overlay_lines":"thick","panel_lines":"thick","middle":"black"}}');
-  await has("#theme-message", "已復原");
-  assert.equal(await page.locator("#theme-undo").isVisible(), false);
   assert.deepEqual(errors, []);
 });
 

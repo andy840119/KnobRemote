@@ -1,15 +1,13 @@
 // Shows parts of the UI library on the device, with values from here. The device decides what is shown, so every open
-// page and the device agree. Only the style is a setting, which the device keeps. It is the start of a theme: everything
-// in it is sent as `theme`.
+// page and the device agree. Nothing here is a setting.
 import icons from "../../../components/knob_remote/icons.json";
-import { $, choices, h, saveFile, svg } from "../common/dom";
-import { type Command, type Library, type Operation, readLibrary, sendLibrary, type Theme } from "./api";
+import { $, choices, h, svg } from "../common/dom";
+import { type Command, type Library, type Operation, readLibrary, sendLibrary } from "./api";
 import {
-  BUTTONS, currentExample, describe, EXAMPLES, type Kind, kindOf, KINDS, MIDDLE_COLORS, MIDDLES, OVERLAY_LINES, PANEL_LINES, partNames, RINGS, UX, UX_HOW,
+  BUTTONS, currentExample, describe, EXAMPLES, type Kind, kindOf, KINDS, MIDDLES, partNames, RINGS, UX, UX_HOW,
 } from "./examples";
 import { forgetScreen, updateScreen } from "./screen";
 import "./style.css";
-import { readTheme, writeTheme } from "./theme-file";
 
 const POLL_MS = 300;
 const OPERATIONS: Partial<Record<Operation, string>> = {
@@ -19,14 +17,11 @@ const OPERATIONS: Partial<Record<Operation, string>> = {
 let library: Library | null = null;
 let run = 0;  // the poll that counts: opening the part again starts a new one
 let sending = 0;
-let beforeImport: Theme | null = null;
 
 const isOpen = () => !$("ui-library").hidden;
 const message = (text: string) => { $("library-message").textContent = text; };
 
-/** Tells whether the device got it */
 async function send(command: Command) {
-  let ok = true;
   sending++;
   try {
     await sendLibrary(command);
@@ -34,31 +29,9 @@ async function send(command: Command) {
     message("");
   } catch {
     message("裝置沒有收到，請再試一次");
-    ok = false;
   }
   sending--;
   draw();
-  return ok;
-}
-
-/** `before` is the style from before an import, which can be brought back */
-async function sendTheme(theme: Partial<Theme>, done = "已儲存到裝置", before: Theme | null = null) {
-  const ok = await send({ theme });
-  if (ok) beforeImport = before;
-  themeMessage(ok ? done : "沒有儲存，請再試一次", !ok);
-}
-function themeMessage(text: string, isError = false) {
-  $("theme-message").textContent = text;
-  $("theme-message").classList.toggle("bad", isError);
-  $("theme-undo").hidden = !beforeImport;
-}
-async function importTheme(input: HTMLInputElement) {
-  const file = input.files?.[0];
-  if (!file || !library) return;
-  const before = library.theme, theme = readTheme(await file.text());
-  input.value = "";  // so that the same file can be chosen again
-  if (typeof theme === "string") themeMessage(`沒有匯入：${theme}`, true);
-  else sendTheme(theme, "已匯入，並儲存到裝置", before);
 }
 
 /** Sends while the slider moves, but only the newest value when the device is slower */
@@ -114,7 +87,7 @@ function draw() {
   const now = library, isPanel = now.panel !== "none", example = currentExample(now);
   const kind = kindOf(now);
   if (isPanel) lastValues.panel = { panel: now.panel };
-  choices("library-list", KINDS, kind, (next) => { if (next !== kind) send(lastValues[next]); });
+  choices("library-list", KINDS, kind, (next) => { if (library && next !== kindOf(library)) send(lastValues[next]); });
   drawExamples(kind, example?.[0]);
   $("library-parts").textContent = partNames(now).join("、");
   $("library-try").textContent = [isPanel && UX_HOW[now.ux], example?.[1].try ?? "自己選的組合。"].filter(Boolean).join("");
@@ -141,10 +114,6 @@ function draw() {
   setInput("library-text", now.text);
   for (const button of $("library-icons").querySelectorAll<HTMLElement>("[data-key]"))
     button.setAttribute("aria-pressed", String(button.dataset.key === now.icon));
-
-  choices("theme-overlay", OVERLAY_LINES, now.theme.overlay_lines, (overlay_lines) => sendTheme({ overlay_lines }));
-  choices("theme-middle", MIDDLE_COLORS, now.theme.middle, (middle) => sendTheme({ middle }));
-  choices("theme-panel", PANEL_LINES, now.theme.panel_lines, (panel_lines) => sendTheme({ panel_lines }));
 
   const log = $("library-log"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   log.textContent = now.events.map(describe).join("\n") || "轉動旋鈕或點螢幕，這裡會出現元件收到的操作。";
@@ -180,42 +149,29 @@ function build() {
         h("p.muted.small", {}, "畫面每秒約更新 2 次。評估動畫順不順時請看裝置，並先取消勾選，因為傳送畫面會佔用裝置。")),
       h("h3", {}, "收到的操作"),
       h("pre", { id: "library-log", tabindex: "0" })),
-    h("div", { id: "library-side" },
-      h("section.card", { id: "library-settings" },
-        h("h2", {}, "樣式設定"),
-        h("p.muted.small", {}, "會改變裝置上所有的 UI。選了就存在裝置裡，重新啟動後也會保留。"),
-        h("h3", {}, "全螢幕 UI：外圈和中間的分隔"), h("div.actions", { id: "theme-overlay" }),
-        h("h3", {}, "全螢幕 UI：中間的底色"), h("div.actions", { id: "theme-middle" }),
-        h("h3", {}, "Panel：區塊的分隔"), h("div.actions", { id: "theme-panel" }),
-        h("div.actions", { id: "theme-files" },
-          h("button", { id: "theme-export", onclick: () => { if (library) saveFile("knobremote-theme.json", writeTheme(library.theme), "application/json"); } }, "匯出"),
-          h("button", { id: "theme-import", onclick: () => $("theme-file").click() }, "匯入"),
-          h("button", { id: "theme-undo", hidden: true, onclick: () => { if (beforeImport) sendTheme(beforeImport, "已復原"); } }, "復原匯入"),
-          h("input", { type: "file", id: "theme-file", accept: ".json,application/json", hidden: true, "aria-label": "匯入檔案", onchange: (event: Event) => importTheme(event.target as HTMLInputElement) })),
-        h("p.small", { id: "theme-message", role: "status" })),
-      h("section.card", { id: "library-content" },
-        h("h2", {}, "預覽內容"),
-        h("p.muted.small", {}, "只用來測試元件，不會儲存，也不會改變任何設定。"),
-        h("label.field", {}, "範例", h("select", { id: "library-example", onchange: (event: Event) => {
-          if (library) send(EXAMPLES[kindOf(library)][(event.target as HTMLSelectElement).value].values);
-        } })),
-        h("p.muted.small", {}, "使用的元件：", h("span", { id: "library-parts" })),
-        h("div", { "data-overlay-only": true },
-          select("library-ring", "外圈", RINGS, (ring) => send({ ring } as Command)),
-          select("library-middle", "中間", MIDDLES, (middle) => send({ middle } as Command)),
-          select("library-button", "按鈕", BUTTONS, (button) => send({ button } as Command)),
-          checkbox("library-check", "需要套用（middle-check）", { onchange: (event: Event) => send({ check: checked(event) }) })),
-        h("div", { "data-panel-only": true }, h("h3", {}, "操作方式"), h("div.actions", { id: "library-ux" })),
-        range("library-hue", 360, "色相", (hue) => send({ hue })),
-        checkbox("library-no-hue", "沒有顏色", { onchange: (event: Event) => send({ hue: checked(event) ? -1 : Number($<HTMLInputElement>("library-hue").value) }) }),
-        h("div", { "data-overlay-only": true },
-          range("library-level", 100, "數值", (level) => send({ level })),
-          h("h3", {}, h("label", { htmlFor: "library-text" }, "文字")),
-          h("input", { type: "text", id: "library-text", maxLength: 20, onchange: (event: Event) => send({ text: (event.target as HTMLInputElement).value }) }),
-          h("h3", {}, "圖示"),
-          h("div", { id: "library-icons" }, Object.entries(icons).map(([name, { path }]) =>
-            h("button", { "data-key": name, title: name, "aria-label": name, onclick: () => send({ icon: name }) },
-              svg("svg", { viewBox: "0 0 24 24" }, svg("path", { d: path })))))))));
+    h("section.card", { id: "library-content" },
+      h("h2", {}, "預覽內容"),
+      h("p.muted.small", {}, "只用來測試元件，不會儲存，也不會改變任何設定。"),
+      h("label.field", {}, "範例", h("select", { id: "library-example", onchange: (event: Event) => {
+        if (library) send(EXAMPLES[kindOf(library)][(event.target as HTMLSelectElement).value].values);
+      } })),
+      h("p.muted.small", {}, "使用的元件：", h("span", { id: "library-parts" })),
+      h("div", { "data-overlay-only": true },
+        select("library-ring", "外圈", RINGS, (ring) => send({ ring } as Command)),
+        select("library-middle", "中間", MIDDLES, (middle) => send({ middle } as Command)),
+        select("library-button", "按鈕", BUTTONS, (button) => send({ button } as Command)),
+        checkbox("library-check", "需要套用（middle-check）", { onchange: (event: Event) => send({ check: checked(event) }) })),
+      h("div", { "data-panel-only": true }, h("h3", {}, "操作方式"), h("div.actions", { id: "library-ux" })),
+      range("library-hue", 360, "色相", (hue) => send({ hue })),
+      checkbox("library-no-hue", "沒有顏色", { onchange: (event: Event) => send({ hue: checked(event) ? -1 : Number($<HTMLInputElement>("library-hue").value) }) }),
+      h("div", { "data-overlay-only": true },
+        range("library-level", 100, "數值", (level) => send({ level })),
+        h("h3", {}, h("label", { htmlFor: "library-text" }, "文字")),
+        h("input", { type: "text", id: "library-text", maxLength: 20, onchange: (event: Event) => send({ text: (event.target as HTMLInputElement).value }) }),
+        h("h3", {}, "圖示"),
+        h("div", { id: "library-icons" }, Object.entries(icons).map(([name, { path }]) =>
+          h("button", { "data-key": name, title: name, "aria-label": name, onclick: () => send({ icon: name }) },
+            svg("svg", { viewBox: "0 0 24 24" }, svg("path", { d: path }))))))));
 }
 
 /** Shows the preview on the device */

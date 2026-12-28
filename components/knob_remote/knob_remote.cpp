@@ -12,7 +12,6 @@ void KnobRemote::setup() {
   // KnobRemote reads the touchscreen itself, so LVGL's widgets must not react to it
   for (lv_indev_t *indev = lv_indev_get_next(nullptr); indev != nullptr; indev = lv_indev_get_next(indev))
     lv_indev_enable(indev, false);
-  this->load_theme_();
   lv_obj_t *screen = this->lvgl_->get_screen_active();
   this->canvas_.setup(this->lvgl_->get_width(), this->lvgl_->get_height());
   this->ui_.setup(screen);
@@ -76,22 +75,10 @@ void KnobRemote::loop() {
 
 // ---------------- UI library ----------------
 
-void KnobRemote::load_theme_() {
-  this->theme_preference_ = global_preferences->make_preference<knob_ui::Theme>(fnv1_hash("knob_remote_theme"));
-  knob_ui::Theme saved;
-  if (this->theme_preference_.load(&saved) && saved.is_valid())
-    this->canvas_.theme = saved;
-}
-
 /// The preview covers the tests, and takes the knob and the touches while it is open
 void KnobRemote::on_library_command_(const std::string &command) {
-  const knob_ui::Theme before = this->canvas_.theme;
   const bool was_active = this->gallery_.is_active();
   this->gallery_.on_command(command);
-  // At once, because ESPHome otherwise writes it a minute later
-  if (this->canvas_.theme != before &&
-      !(this->theme_preference_.save(&this->canvas_.theme) && global_preferences->sync()))
-    ESP_LOGW(TAG, "The style could not be saved");
   if (this->gallery_.is_active() != was_active) {
     this->gestures_.ignore_until_release();
     this->ui_.set_covered(!was_active);

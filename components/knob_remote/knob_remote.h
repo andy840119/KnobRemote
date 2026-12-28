@@ -103,7 +103,6 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void release() override;
 
  protected:
-  void load_theme_();
   void on_library_command_(const std::string &command);
   void run_vibration_(bool strong);
   void load_motor_();
@@ -121,7 +120,6 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
 
   Web web_;
   knob_ui::Canvas canvas_;
-  ESPPreferenceObject theme_preference_;
   Ui ui_{this->canvas_};
   Frame frame_;
   bool complete_pictures_{false};

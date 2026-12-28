@@ -8,7 +8,7 @@ The design of every part is in [`design/device/ui-library/`](../../design/device
 ## Try it
 
 Open the web page of the device or of the [simulator](../../dev/README.md) and choose **UI library**. The device shows
-the parts and reacts to the knob and the touches, and the page changes their values and the style. The code behind it
+the parts and reacts to the knob and the touches, and the page changes their values. The code behind it
 is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp).
 
 ## Parts
@@ -72,5 +72,7 @@ if (overlay.part_at(x, y) == OverlayPart::BUTTON)
 
 `Canvas::theme` has what can be changed while the device runs: the lines and the colour in the middle. Everything that
 is made afterwards uses it, so open the screen again after a change. Sizes, times and colours that are fixed are in
-[`theme.h`](theme.h). To make another one changeable, move it into `Theme` and add it to the web page
-(`web/src/ui-library/`, also in `theme-file.ts` for the exported file) and to `Gallery::on_command()`.
+[`theme.h`](theme.h).
+
+The defaults are the style of the design. The web page has no settings for it yet, and nothing is saved: a theme editor
+may add both. `Gallery::on_command()` already takes a `theme`, which the tests use to draw every style.
