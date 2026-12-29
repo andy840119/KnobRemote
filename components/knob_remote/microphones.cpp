@@ -66,13 +66,26 @@ void Microphones::measure_(const microphone::AudioCapture &capture) {
     return;
   const uint32_t window = capture.stream_info.get_sample_rate() * WINDOW_MS / 1000;
   const uint8_t *data = capture.data.data();
+  const uint32_t frames_per_sample = std::max<uint32_t>(1, capture.stream_info.get_sample_rate() / CAPTURE_HZ);
   for (size_t left = capture.data.size() / (bytes * channels); left > 0; left--, data += bytes * channels) {
+    int64_t both = 0;
     for (uint32_t channel = 0; channel < 2; channel++) {
       // The highest 16 or 32 bits of the sample, as a 32 bit number. One microphone counts for both sides.
       int32_t value = 0;
       memcpy(reinterpret_cast<uint8_t *>(&value) + 4 - bytes, data + bytes * std::min(channel, channels - 1), bytes);
+      both += value;
       this->sum_[channel] += value;
       this->energy_[channel] += static_cast<double>(value) * value;
+    }
+    this->capture_sum_ += both / 2;
+    if (++this->capture_frames_ >= frames_per_sample) {
+      const int at = this->captured_;
+      if (at < CAPTURE_SAMPLES) {
+        this->samples_[at] = static_cast<int32_t>(this->capture_sum_ / this->capture_frames_);
+        this->captured_ = at + 1;
+      }
+      this->capture_sum_ = 0;
+      this->capture_frames_ = 0;
     }
     if (++this->frames_ < window)
       continue;

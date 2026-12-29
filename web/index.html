@@ -63,9 +63,16 @@
         <div class="effect"><label for="motor-short">短震動</label><select id="motor-short"></select><button id="motor-short-play" aria-label="測試短震動">測試</button></div>
         <div class="effect"><label for="motor-long">長震動</label><select id="motor-long"></select><button id="motor-long-play" aria-label="測試長震動">測試</button></div>
         <h2>自訂震動</h2>
-        <p class="muted small">最多 8 組，修改會馬上儲存。只留一段，就是震一下。力道 0% 是停頓。<span id="swing"></span></p>
+        <p class="muted small">最多 8 組，修改會馬上儲存。只留一段，就是震一下。力道 0% 是停頓，低於 0% 是反向推，用來讓馬達停下來。<span id="swing"></span></p>
         <div id="customs"></div>
         <div class="actions"><button id="custom-add">加一組</button></div>
+        <div id="recording" hidden>
+          <h2>量測</h2>
+          <p class="muted small">再播放一次剛才測試的震動，用麥克風聽馬達實際動了多久。只錄 0.4 秒，不會儲存。請把裝置放在桌上，保持安靜。</p>
+          <div class="actions"><button id="record">量剛才測試的震動</button></div>
+          <p id="record-message" class="small" role="status"></p>
+          <div id="recordings"></div>
+        </div>
         <h2>檔案</h2>
         <p class="muted small">包含短震動、長震動和所有自訂震動。匯入會取代現在的設定，但不會改變馬達的種類和校正。</p>
         <div class="actions"><button id="export">匯出</button><button id="import">匯入</button><button id="import-undo" hidden>復原匯入</button></div>

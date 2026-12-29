@@ -1,12 +1,13 @@
-import type { Brake, Motor, MotorType, Vibrations } from "../api";
+import type { Brake, Custom, Motor, MotorType, Vibrations } from "../api";
 import { $, h, saveFile } from "../../common/dom";
 import { page, send } from "../page";
 import { EFFECT_GROUPS } from "./effects";
 import type { Test } from "./test";
+import { drawRecording, record } from "./vibration-recording";
 import { CUSTOM, MAX_CUSTOMS, MAX_MS, MAX_NAME, MAX_STEPS, readFile, writeFile } from "./vibration-file";
 
 const MOTOR_TYPES: Record<MotorType, string> = { linear: "線性馬達", rotating: "轉子馬達" };
-const BRAKES: Record<Brake, string> = { off: "不煞車", normal: "一般", strong: "強" };
+const BRAKES: Record<Brake, string> = { off: "不煞車", normal: "一般", strong: "強", manual: "反向推（自己設定）" };
 
 /** What the page shows. Every change goes to the device, which saves it. */
 let shown: Vibrations = { short: 0, long: 0, customs: [] };
@@ -25,7 +26,15 @@ function queue(command: string) {
   last = last.then(() => send(command)).then(() => { waiting--; sentAt = Date.now(); });
 }
 const save = () => queue(`motor_set ${JSON.stringify(shown)}`);
-const play = (effect: number) => queue(`motor_play ${effect}`);
+/** The effect of the last test, which can then be recorded */
+let played = CUSTOM;
+function play(effect: number) {
+  played = effect;
+  queue(`motor_play ${effect}`);
+}
+/** Pushes the other way only work when the chip does not brake by itself */
+const canPushBack = (brake: Brake) => brake === "manual" || page.state?.motor?.type === "rotating";
+const frequency = ({ result, hz }: Motor) => result === "linear" ? (hz[0] + hz[1]) / 2 : 0;
 
 /** Another page can change them too. The answers right after a change can still have the old values. */
 function receive({ short, long, customs }: Motor) {
@@ -49,6 +58,8 @@ function resultText({ checking, ready, result, hz, type }: Motor) {
 
 const options = (names: Record<string, string>) => Object.entries(names).map(([value, text]) => h("option", { value }, text));
 const nameOf = (i: number) => shown.customs[i].name || `自訂 ${i + 1}`;
+const effectName = (effect: number) => effect >= CUSTOM ? shown.customs[effect - CUSTOM] && nameOf(effect - CUSTOM)
+  : Object.values(EFFECT_GROUPS).map((effects) => effects[effect]).find(Boolean);
 
 /** The two lists of effects, with the custom ones first */
 function drawChoices() {
@@ -67,7 +78,7 @@ function stepView(i: number, j: number) {
   const strength = h("span", {}, `${step[0]}%`);
   return h("div.step", { role: "group", "aria-label": `第 ${j + 1} 段` },
     h("span.muted.small", {}, `第 ${j + 1} 段`),
-    h("label", {}, "力道 ", h("input", { type: "range", min: 0, max: 100, step: 5, value: step[0],
+    h("label", {}, "力道 ", h("input", { type: "range", min: canPushBack(shown.customs[i].brake) ? -100 : 0, max: 100, step: 5, value: step[0],
       oninput: (e: Event) => { strength.textContent = `${(e.target as HTMLInputElement).value}%`; },
       onchange: (e: Event) => { step[0] = (e.target as HTMLInputElement).valueAsNumber; save(); } }), strength),
     h("label", {}, "時間 ", h("input", { type: "number", min: 1, max: MAX_MS, value: step[1], onchange: (e: Event) => {
@@ -82,8 +93,9 @@ function stepView(i: number, j: number) {
 function editor(i: number) {
   const custom = shown.customs[i];
   const isUsed = [shown.short, shown.long].includes(CUSTOM + i);
-  const brake = h("select", { onchange: (e: Event) => { custom.brake = (e.target as HTMLSelectElement).value as Brake; save(); } }, options(BRAKES)) as HTMLSelectElement;
+  const brake = h("select", { onchange: (e: Event) => { changeBrake(i, (e.target as HTMLSelectElement).value as Brake); } }, options(BRAKES)) as HTMLSelectElement;
   brake.value = custom.brake;
+  brake.querySelector<HTMLOptionElement>("[value=manual]")!.disabled = !page.state?.motor?.can_push_back;
   return h("div.editor", {},
     h("label.field", {}, "名稱", h("input", { type: "text", maxLength: MAX_NAME, value: custom.name, placeholder: `自訂 ${i + 1}`, onchange: (e: Event) => {
       custom.name = (e.target as HTMLInputElement).value.trim();
@@ -121,17 +133,35 @@ function drawMotor(motor: Motor) {
   const type = $<HTMLSelectElement>("motor-type");
   if (type.dataset.shown !== motor.type) type.value = type.dataset.shown = motor.type;
   $("customs").classList.toggle("rotating", motor.type === "rotating");
-  const hz = motor.result === "linear" ? (motor.hz[0] + motor.hz[1]) / 2 : 0;
+  const hz = frequency(motor);
   $("swing").textContent = hz ? `這顆馬達擺動一次約 ${(1000 / hz).toFixed(1)} ms。` : "";
   receive(motor);
+  drawRecording(motor.recording, hz);
 }
 
 // ---------------- Changes ----------------
 
+function changeBrake(i: number, brake: Brake) {
+  const custom = shown.customs[i], { steps } = custom;
+  custom.brake = brake;
+  if (brake === "manual" && steps.length === 1) steps.push([-steps[0][0], Math.max(1, steps[0][1] - 1)]);
+  if (!canPushBack(brake)) for (const step of steps) step[0] = Math.max(0, step[0]);
+  save();
+  drawCustoms();
+}
+
+/** One swing, and almost one back to stop it, or what the chip can do by itself */
+function newCustom(): Custom {
+  const motor = page.state?.motor, hz = motor && frequency(motor);
+  if (!motor?.can_push_back || !hz) return { name: "", brake: "normal", steps: [[100, 10]] };
+  const ms = Math.round(1000 / hz);
+  return { name: "", brake: "manual", steps: [[100, ms], [-100, Math.max(1, ms - 1)]] };
+}
+
 /** A copy of the open one, so that small differences are easy to compare */
 function add() {
   const from = shown.customs[open];
-  shown.customs.push(from ? { ...structuredClone(from), name: "" } : { name: "", brake: "normal", steps: [[100, 10]] });
+  shown.customs.push(from ? { ...structuredClone(from), name: "" } : newCustom());
   open = shown.customs.length - 1;
   save();
   drawVibrations();
@@ -170,8 +200,8 @@ export const vibration: Test = {
   name: "震動",
   picture: () => [],
   setup() {
-    $("vibrate-short").onclick = $("motor-short-play").onclick = () => queue("vibrate_short");
-    $("vibrate-long").onclick = $("motor-long-play").onclick = () => queue("vibrate_long");
+    $("vibrate-short").onclick = $("motor-short-play").onclick = () => { played = shown.short; queue("vibrate_short"); };
+    $("vibrate-long").onclick = $("motor-long-play").onclick = () => { played = shown.long; queue("vibrate_long"); };
     $("motor-check").onclick = () => queue("motor_check");
     const type = $<HTMLSelectElement>("motor-type");
     type.append(...options(MOTOR_TYPES));
@@ -181,6 +211,12 @@ export const vibration: Test = {
       list.onchange = () => { shown[key] = Number(list.value); save(); drawCustoms(); };
     }
     $("custom-add").onclick = add;
+    $("record").onclick = () => {
+      const name = effectName(played);
+      if (!name) return;
+      record(name);
+      queue(`motor_record ${played}`);
+    };
     $("export").onclick = () => { if (page.state?.motor) saveFile("knobremote-vibration.json", new Blob([writeFile(shown, page.state.motor)], { type: "application/json" })); };
     const file = $<HTMLInputElement>("import-file");
     $("import").onclick = () => file.click();

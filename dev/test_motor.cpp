@@ -59,8 +59,8 @@ struct Chip : MotorBus {
       this->levels.emplace_back(this->now, value);
     return true;
   }
-  uint32_t time() override { return this->now; }
-  void wait(uint32_t ms) override { this->now += ms; }
+  uint32_t time() override { return this->now * 1000; }
+  void wait(uint32_t us) override { this->now += us / 1000; }
 };
 
 static int failures = 0;
@@ -148,6 +148,27 @@ int main() {
     chip.levels.clear();
     motor.play(Motor::CUSTOM + 2);
     expect("a vibration that is not there does nothing", chip.levels.empty());
+  }
+  {
+    Chip chip(Chip::Has::LINEAR);
+    Motor motor(&chip);
+    motor.settings.drive_time = Motor::drive_time_for(173);
+    motor.apply();
+    motor.waveforms.count = 1;
+    motor.waveforms.list[0] = {"", Waveform::Brake::MANUAL, 2, {{100, 6}, {-100, 5}}};
+    motor.play(Motor::CUSTOM);
+    using Levels = std::vector<std::pair<uint32_t, int>>;
+    expect("pushes back after the click", chip.levels == Levels{{0, 0xFF}, {6, 1}, {11, 0x80}});
+    expect("at the frequency of the motor", chip.reg[0x20] == 59 && (chip.reg[0x1D] & 0x05) == 0x05);
+    for (int i = 0; i < 10; i++)
+      motor.loop(chip.now += 16);
+    expect("the effects follow the motor again", (chip.reg[0x1D] & 0x05) == 0 && chip.reg[1] == 0);
+    chip.reg[0] = 0x60;
+    motor.apply();
+    chip.levels.clear();
+    const uint32_t start = chip.now;
+    motor.play(Motor::CUSTOM);
+    expect("a DRV2605 cannot push back", !motor.can_push_back() && chip.levels == Levels{{start, 255}, {start + 6, 0}, {start + 11, 0}});
   }
   {
     Chip chip(Chip::Has::ROTATING);

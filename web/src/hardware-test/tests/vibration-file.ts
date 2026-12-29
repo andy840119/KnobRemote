@@ -4,7 +4,7 @@ import type { Brake, Custom, Motor, MotorType, Vibrations } from "../api";
 /** As in the firmware, motor.h. The name has to fit in 31 bytes, 3 for each Chinese character. */
 export const CUSTOM = 128, MAX_EFFECT = 123, MAX_CUSTOMS = 8, MAX_STEPS = 8, MAX_MS = 500, MAX_NAME = 10;
 const FORMAT = "knobremote-vibration", VERSION = 1;
-const BRAKES: Brake[] = ["off", "normal", "strong"];
+const BRAKES: Brake[] = ["off", "normal", "strong", "manual"];
 const TYPES: MotorType[] = ["linear", "rotating"];
 
 /** The kind of motor is only a note for the reader: another one needs other vibrations */
@@ -19,7 +19,7 @@ function readCustom(item: Partial<Custom> | null): Custom | null {
   const { name, brake, steps } = item ?? {};
   if (typeof name !== "string" || name.length > MAX_NAME || !brake || !BRAKES.includes(brake)) return null;
   if (!Array.isArray(steps) || !isWhole(steps.length, 1, MAX_STEPS)) return null;
-  if (!steps.every((step) => Array.isArray(step) && isWhole(step[0], 0, 100) && isWhole(step[1], 1, MAX_MS))) return null;
+  if (!steps.every((step) => Array.isArray(step) && isWhole(step[0], -100, 100) && isWhole(step[1], 1, MAX_MS))) return null;
   return { name, brake, steps: steps.map(([strength, ms]) => [strength, ms]) };
 }
 

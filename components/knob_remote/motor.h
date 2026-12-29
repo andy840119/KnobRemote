@@ -1,19 +1,20 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 
 namespace esphome::knob_remote {
 
-/// Reads and writes the registers of the vibration chip, and tells the time in ms
+/// Reads and writes the registers of the vibration chip, and tells the time in µs
 class MotorBus {
  public:
   virtual bool read(uint8_t reg, uint8_t *value) = 0;
   virtual bool write(uint8_t reg, uint8_t value) = 0;
   virtual uint32_t time() = 0;
   /// Blocks, because the main loop is too slow to end a click of 10 ms in time
-  virtual void wait(uint32_t ms) = 0;
+  virtual void wait(uint32_t us) = 0;
 };
 
 /// Kept when the power is off
@@ -31,9 +32,10 @@ struct MotorSettings {
 struct Waveform {
   static constexpr int MAX_STEPS = 8;
   static constexpr int MAX_MS = 500;
-  enum class Brake : uint8_t { OFF, NORMAL, STRONG };
+  /// The chip brakes by itself, or for MANUAL the steps have to: a negative strength pushes the other way
+  enum class Brake : uint8_t { OFF, NORMAL, STRONG, MANUAL };
   struct Step {
-    uint8_t strength;  ///< in %, 0 is a pause
+    int8_t strength;  ///< in %, 0 is a pause. Below 0 only works with MANUAL, or with a rotating motor.
     uint16_t ms;
   };
   char name[32]{};             ///< for the web page
@@ -42,10 +44,10 @@ struct Waveform {
   Step steps[MAX_STEPS]{{100, 10}};
 
   bool is_valid() const {
-    if (this->brake > Brake::STRONG || this->count < 1 || this->count > MAX_STEPS)
+    if (this->brake > Brake::MANUAL || this->count < 1 || this->count > MAX_STEPS)
       return false;
     for (int i = 0; i < this->count; i++) {
-      if (this->steps[i].strength > 100 || this->steps[i].ms < 1 || this->steps[i].ms > MAX_MS)
+      if (this->steps[i].strength < -100 || this->steps[i].strength > 100 || this->steps[i].ms < 1 || this->steps[i].ms > MAX_MS)
         return false;
     }
     return true;
@@ -90,6 +92,8 @@ class Motor {
   bool can_play(int effect) const {
     return (effect >= 1 && effect <= MAX_EFFECT) || (effect >= CUSTOM && effect < CUSTOM + this->waveforms.count);
   }
+  /// Only the DRV2605L can swing a linear motor at a frequency of our choice, which Waveform::Brake::MANUAL needs
+  bool can_push_back() const { return this->has_period_; }
   bool is_ready() const { return this->ready_; }
   bool is_checking() const { return this->step_ != Step::IDLE; }
   Result result() const { return this->result_; }
@@ -100,8 +104,10 @@ class Motor {
   bool apply() {
     uint8_t status;
     this->playing_ = false;
+    this->has_period_ = false;
     this->ready_ = this->bus_->read(STATUS, &status) && this->use_effects_() && this->use_type_(this->settings.linear) &&
                    this->bus_->write(LIBRARY, this->settings.linear ? 6 : 1);
+    this->has_period_ = this->ready_ && (status >> 5) == DRV2605L;
     if (this->ready_ && this->settings.linear)
       this->ready_ = this->change_(CONTROL1, 0x1F, this->settings.drive_time);
     if (this->ready_ && this->settings.calibrated) {
@@ -194,14 +200,18 @@ class Motor {
     CONTROL2 = 0x1C,
     CONTROL3 = 0x1D,
     CONTROL4 = 0x1E,
+    OPEN_LOOP_PERIOD = 0x20,
     PERIOD = 0x22,
   };
   static constexpr uint8_t MODE_LEVEL = 5, MODE_CALIBRATE = 7, FAILED = 0x08;
   static constexpr int GUESS_HZ[GUESSES] = {150, 240};
   static constexpr int SAMPLES = 8;
   static constexpr uint8_t BIDIRECTIONAL = 0x80, BRAKE_MASK = 0x70;
-  static constexpr uint8_t BRAKES[] = {0x70, 0x30, 0x50};  // as Waveform::Brake: off, 4x as after a reset, 8x
-  static constexpr int MAX_WAIT = 20, SETTLE_MS = 100;
+  static constexpr uint8_t BRAKES[] = {0x70, 0x30, 0x50, 0x70};  // as Waveform::Brake: off, 4x as after a reset, 8x
+  static constexpr uint8_t DRV2605L = 7;            // in STATUS
+  static constexpr uint8_t OPEN_LOOP = 0x05;        // for a linear motor, and change the level twice per swing
+  static constexpr float PERIOD_US = 98.46f;
+  static constexpr int MAX_WAIT_US = 20000, SETTLE_US = 100000;
 
   enum class Step : uint8_t { IDLE, GUESS, BUZZ, FINAL, ROTATING };
 
@@ -214,6 +224,14 @@ class Motor {
     return this->change_(FEEDBACK, 0x80, linear ? 0x80 : 0) && this->change_(CONTROL3, 0x29, linear ? 0x08 : 0x28);
   }
 
+  /// Drive a linear motor at its own frequency, without the feedback of the chip. LEVEL then goes from -100 % at 0
+  /// over nothing at 0x80 to 100 %. Below 0x80 it swings the other way round, which stops a motor that still swings.
+  bool use_open_loop_() {
+    const int half_us = 500 + 100 * this->settings.drive_time;
+    return this->use_level_(false) &&
+           this->bus_->write(OPEN_LOOP_PERIOD, static_cast<uint8_t>(std::lround(2 * half_us / PERIOD_US))) &&
+           this->change_(CONTROL3, OPEN_LOOP, OPEN_LOOP);
+  }
   /// Drive the motor at LEVEL. In the bidirectional mode, which the effects need, a linear motor gets nothing
   /// below 0x80, so use the other mode: from 0 to 0xFF. The chip then brakes by itself when the level falls.
   bool use_level_(bool linear) {
@@ -223,11 +241,21 @@ class Motor {
   bool use_effects_() {
     return this->bus_->write(MODE, 0) && this->bus_->write(LEVEL, 0) &&
            this->change_(CONTROL2, BIDIRECTIONAL, BIDIRECTIONAL) &&
+           this->change_(CONTROL3, OPEN_LOOP, 0) &&
            this->change_(FEEDBACK, BRAKE_MASK, BRAKES[static_cast<int>(Waveform::Brake::NORMAL)]);
   }
 
   void play_waveform_() {
-    this->playing_ = this->use_level_(this->settings.linear) &&
+    this->both_ways_ = !this->settings.linear;
+    if (this->settings.linear && this->waveform_.brake == Waveform::Brake::MANUAL) {
+      if (this->can_push_back()) {
+        this->both_ways_ = true;
+      } else {
+        this->waveform_.brake = Waveform::Brake::NORMAL;
+      }
+    }
+    const bool open_loop = this->both_ways_ && this->settings.linear;
+    this->playing_ = (open_loop ? this->use_open_loop_() : this->use_level_(this->settings.linear)) &&
                      this->change_(FEEDBACK, BRAKE_MASK, BRAKES[static_cast<int>(this->waveform_.brake)]);
     if (!this->playing_) {
       this->apply();
@@ -241,7 +269,7 @@ class Motor {
   /// Sends the strength of the current step, and nothing after the last one
   void write_step_() {
     const int strength = this->index_ < this->waveform_.count ? this->waveform_.steps[this->index_].strength : 0;
-    this->bus_->write(LEVEL, this->settings.linear ? strength * 255 / 100 : 0x80 + strength * 127 / 100);
+    this->bus_->write(LEVEL, this->both_ways_ ? 0x80 + strength * 127 / 100 : std::max(strength, 0) * 255 / 100);
     this->step_at_ = this->bus_->time();
   }
 
@@ -250,10 +278,10 @@ class Motor {
     int waited = 0;
     while (true) {
       const bool last = this->index_ >= this->waveform_.count;
-      const int ms = last ? SETTLE_MS : this->waveform_.steps[this->index_].ms;
-      const int left = ms - static_cast<int>(this->bus_->time() - this->step_at_);
+      const int us = last ? SETTLE_US : this->waveform_.steps[this->index_].ms * 1000;
+      const int left = us - static_cast<int>(this->bus_->time() - this->step_at_);
       if (left > 0) {
-        if (last || waited + left > MAX_WAIT)
+        if (last || waited + left > MAX_WAIT_US)
           return;
         this->bus_->wait(left);
         waited += left;
@@ -380,7 +408,9 @@ class Motor {
   int samples_{0}, sum_{0}, low_{0}, high_{0};
   // The custom vibration
   Waveform waveform_;  ///< a copy, because the list can change meanwhile
+  bool has_period_{false};
   bool playing_{false};
+  bool both_ways_{false};  ///< LEVEL can be negative
   int index_{0};  ///< the current step, or the number of steps while the motor stops
   uint32_t step_at_{0};
 };

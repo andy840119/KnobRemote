@@ -14,6 +14,7 @@
 #include "gesture.h"
 #include "lights.h"
 #include "microphones.h"
+#include "motor_recorder.h"
 #include "motor.h"
 #include "sd_card.h"
 #include "sound.h"
@@ -165,6 +166,7 @@ class Tests final : public GestureListener {
   std::unique_ptr<Sound> sound_;
 #endif
   Microphones microphones_;
+  MotorRecorder motor_recorder_{this->microphones_};
   Lights lights_;
   Battery battery_;
   SdCard sd_card_;

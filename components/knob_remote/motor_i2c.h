@@ -15,8 +15,8 @@ class MotorI2C final : public i2c::I2CDevice, public MotorBus {
  public:
   bool read(uint8_t reg, uint8_t *value) override { return this->read_byte(reg, value); }
   bool write(uint8_t reg, uint8_t value) override { return this->write_byte(reg, value); }
-  uint32_t time() override { return millis(); }
-  void wait(uint32_t ms) override { delay_microseconds_safe(ms * 1000); }
+  uint32_t time() override { return micros(); }
+  void wait(uint32_t us) override { delay_microseconds_safe(us); }
 };
 
 }  // namespace esphome::knob_remote

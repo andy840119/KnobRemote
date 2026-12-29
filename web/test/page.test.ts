@@ -21,7 +21,7 @@ const newState = (): State => ({
   battery: { state: "battery", mv: 3900, percent: 70 },
   sd_card: { state: "idle" },
   lights: { mode: "one_by_one", count: 13, current: 2 },
-  motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, customs: [{ name: "點一下", brake: "normal", steps: [[100, 10]] }], hz: [170, 171] },
+  motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, can_push_back: true, short: 1, long: 14, customs: [{ name: "點一下", brake: "normal", steps: [[100, 10]] }], hz: [170, 171] },
 });
 
 const newLibrary = (): Library => ({
@@ -217,6 +217,43 @@ test("vibration: custom ones", async () => {
   await has("#customs", "別頁");
   await custom(1).getByRole("button", { name: "編輯" }).click();
   assert.equal(await page.getByLabel("煞車").isVisible(), false);
+});
+
+test("vibration: pushing back", async () => {
+  await show("vibration");
+  await custom(1).getByRole("button", { name: "編輯" }).click();
+  await page.getByLabel("煞車").selectOption("manual");
+  await saved({ customs: [{ name: "點一下", brake: "manual", steps: [[100, 10], [-100, 9]] }] });
+  await page.getByLabel("煞車").selectOption("normal");
+  await saved({ customs: [{ name: "點一下", brake: "normal", steps: [[100, 10], [0, 9]] }] });
+  // A new one swings once and back, at the frequency of the motor
+  await custom(1).getByRole("button", { name: "收起" }).click();
+  await click("加一組");
+  await saved({ customs: [state.motor!.customs[0], { name: "", brake: "manual", steps: [[100, 6], [-100, 5]] }] });
+});
+
+test("vibration: how long the motor moves", async () => {
+  // 40 ms of 170 Hz that get quieter to 20 %, after some noise
+  const samples = Array.from({ length: 800 }, (_, i) => {
+    const ms = (i - 200) / 2;
+    return Math.round(ms < 0 ? (i % 3) - 1 : 100 * Math.exp((-ms / 40) * Math.log(5)) * Math.cos((2 * Math.PI * 170 * ms) / 1000));
+  });
+  state.motor!.recording = { state: "idle" };
+  await show("vibration");
+  await custom(1).getByRole("button", { name: "測試" }).click();
+  await page.click("#record");
+  await sent("motor_record 128");
+  state.motor!.recording = { state: "recording" };
+  await has("#record-message", "錄音中");
+  state.motor!.recording = { state: "done", rate: 2000, loudness: 10000, samples };
+  await has("#recordings", "點一下");
+  const [, ms, swings] = /約 (\d+) ms，約晃了 (\d+) 下/.exec(await page.textContent("#recordings") ?? "")!.map(Number);
+  assert.ok(Math.abs(ms - 40) <= 4 && Math.abs(swings - 7) <= 1, `${ms} ms, ${swings}`);
+  await page.click("#record");
+  state.motor!.recording = { state: "recording" };
+  await has("#record-message", "錄音中");
+  state.motor!.recording = { state: "failed" };
+  await has("#record-message", "沒有錄到聲音");
 });
 
 test("vibration: export and import", async () => {

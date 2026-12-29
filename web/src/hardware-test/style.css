@@ -28,3 +28,8 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .step input[type=number] { width: 72px; }
 .step button { margin-left: auto; }
 #log { height: 330px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }
+.recording { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.wave { display: block; width: 100%; margin-top: 6px; }
+.wave rect { fill: var(--accent-soft); }
+.wave polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#recording { margin-top: 24px; }
