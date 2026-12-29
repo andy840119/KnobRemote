@@ -2,10 +2,7 @@
 #library-list { display: grid; gap: 4px; padding: 8px; }
 #library-list button { border: 0; padding: 9px 12px; text-align: left; }
 #library-list button[aria-pressed=true] { color: var(--accent); }
-#library-picture { position: relative; max-width: 360px; margin: 0 auto 12px; }
-#library-paused { position: absolute; inset: 0; display: grid; align-content: center; gap: 6px; margin: 0; padding: 0 44px; border-radius: 50%; background: #000c; color: #fff; text-align: center; font-size: 14px; }
-#library-paused[hidden] { display: none; }
-#library-paused strong { font-size: 18px; }
+#library-picture { max-width: 360px; margin: 0 auto 12px; }
 #library-canvas { display: block; width: 100%; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #6b737d; }
 #library-log { height: 190px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }
 #library-icons { display: flex; flex-wrap: wrap; gap: 4px; }

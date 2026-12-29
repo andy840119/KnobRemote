@@ -2,7 +2,7 @@
 // page and the device agree. Nothing here is a setting.
 import icons from "../../../components/knob_remote/icons.json";
 import { $, choices, h, svg } from "../common/dom";
-import { isMeasuring, onMeasuring } from "../debug";
+import { isMeasuring, onMeasuring, pausedNote } from "../debug";
 import { type Command, type Library, type Operation, readLibrary, sendLibrary } from "./api";
 import {
   BUTTONS, currentExample, describe, EXAMPLES, isPanel, type Kind, kindOf, KINDS, MIDDLES, partNames, RINGS, UX, UX_HOW,
@@ -106,7 +106,6 @@ function draw() {
   $("library-screen-note").hidden = !now.screen;
   // Sending the picture takes time from the device, which would change what it measures
   const paused = isMeasuring();
-  $("library-paused").hidden = !paused || !now.screen;
   $<HTMLInputElement>("library-live").disabled = paused;
   $("library-canvas").classList.toggle("paused", paused);
   if (now.active && !paused && $<HTMLInputElement>("library-live").checked) updateScreen($("library-canvas"), now.screen);
@@ -151,10 +150,9 @@ function build() {
   $("ui-library").append(
     h("div.card", { id: "library-list", "aria-label": "UI 的種類" }),
     h("section.card", {},
-      h("div", { id: "library-picture" },
+      h("div.device-picture", { id: "library-picture" },
         h("canvas", { id: "library-canvas", width: 360, height: 360, role: "img", "aria-label": "裝置的畫面" }),
-        h("p", { id: "library-paused", role: "status", hidden: true },
-          h("strong", {}, "預覽已暫停"), "FPS 計數器或錄製開啟時，這裡不會更新。請看裝置，或在右上角的 Debug 關閉。")),
+        pausedNote()),
       h("p.bad.small", { id: "library-message", role: "status" }),
       h("p", { id: "library-try" }),
       h("h3", {}, h("label", { htmlFor: "library-brightness" }, "裝置的螢幕亮度"), " ", h("span", { id: "library-brightness-value" })),

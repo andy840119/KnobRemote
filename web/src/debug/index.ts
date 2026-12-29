@@ -24,6 +24,14 @@ const listeners: (() => void)[] = [];
 let wasMeasuring = false;
 export const onMeasuring = (changed: () => void) => { listeners.push(changed); };
 
+/** Covers a picture of the device while it is not updated. Goes into an element with the class `device-picture`. */
+export function pausedNote() {
+  const note = h("p.paused-note", { role: "status", hidden: !isMeasuring() }, h("strong", {}, "預覽已暫停"),
+    "FPS 計數器或錄製開啟時，這裡不會更新。請看裝置，或在右上角的 Debug 關閉。");
+  onMeasuring(() => { note.hidden = !isMeasuring(); });
+  return note;
+}
+
 async function read() {
   try {
     const answer = await readDebug();

@@ -272,16 +272,16 @@ test("UI library: values and operations", async () => {
 
 test("UI library: the debug menu pauses the copy of the screen", async () => {
   await openLibrary();
-  assert.equal(await page.locator("#library-paused").isVisible(), false);
+  assert.equal(await page.locator("#library-picture .paused-note").isVisible(), false);
   await page.getByRole("button", { name: "Debug" }).click();
   await page.getByLabel("FPS", { exact: true }).check();
-  await has("#library-paused", "預覽已暫停");
+  await has("#library-picture .paused-note", "預覽已暫停");
   const before = screenReads;
   library.screen!.picture++;
   await new Promise((done) => setTimeout(done, 1500));
   assert.equal(screenReads, before, "the copy of the screen waits");
   await page.getByLabel("FPS", { exact: true }).uncheck();
-  await page.locator("#library-paused").waitFor({ state: "hidden" });
+  await page.locator("#library-picture .paused-note").waitFor({ state: "hidden" });
   for (let i = 0; i < 100 && screenReads === before; i++) await new Promise((done) => setTimeout(done, 20));
   assert.equal(screenReads, before + 1, "and goes on");
   assert.deepEqual(errors, []);
@@ -324,6 +324,23 @@ test("debug: the device shows its speed", async () => {
   await page.waitForFunction(() => document.getElementById("debug-open")!.textContent === "Debug");
   await page.keyboard.press("Escape");
   assert.equal(await fps.isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+test("debug: the picture of the test waits while the device measures", async () => {
+  const note = page.locator("#dial-area .paused-note"), picture = () => page.locator("#dial").innerHTML();
+  assert.equal(await note.isVisible(), false);
+  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByLabel("FPS", { exact: true }).check();
+  await has("#dial-area", "預覽已暫停");
+  const before = await picture();
+  state.position += 5;
+  await new Promise((done) => setTimeout(done, 1300));
+  assert.equal(await picture(), before);
+  await page.getByLabel("FPS", { exact: true }).uncheck();
+  await note.waitFor({ state: "hidden" });
+  for (let i = 0; i < 50 && await picture() === before; i++) await new Promise((done) => setTimeout(done, 20));
+  assert.notEqual(await picture(), before, "and goes on");
   assert.deepEqual(errors, []);
 });
 

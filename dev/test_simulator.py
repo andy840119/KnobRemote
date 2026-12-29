@@ -238,6 +238,20 @@ async def run(program, shots):
     await shot("debug-charts")
     check("without the fps, there are no charts", (await debug(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
     await shot("debug-off")
+    # Two pictures take turns. Each must have what was drawn into the other one.
+    for steps in (1, 1, -1, 1):
+        await turn(steps)
+        await asyncio.sleep(0.05)
+    await settle(1)
+    above = 360 * 250 * 2  # the text below moves
+    parts = set()
+    for _ in range(6):  # of both
+        parts.add((await web("/api/screen"))[1][:above])
+        await asyncio.sleep(0.07)
+    await debug(monitor={"fps": True})
+    await debug(monitor={"fps": False})
+    await settle(0.5)
+    check("drawn in parts, it looks as drawn at once", parts == {(await web("/api/screen"))[1][:above]}, True)
 
     # ---- Count again
     await web("/api/test", b"reset")
