@@ -33,7 +33,7 @@ void RingBottomButton::set(const Value &value) {
                              LV_PART_MAIN);
   const Font &font = icon ? this->canvas_.icon_font(value.icon_size) : this->canvas_.text_s;
   this->canvas_.set_font(this->label_, font);
-  lv_obj_set_style_text_color(this->label_, filled ? style::on_active() : style::text(), 0);
+  lv_obj_set_style_text_color(this->label_, filled ? Palette(value.filled_hue).ink : style::text(), 0);
   lv_label_set_text(this->label_, icon ? value.icon.c_str() : value.text.c_str());
   this->canvas_.move_label(this->label_, font, C, C + (icon ? value.icon_y : 146));
 }

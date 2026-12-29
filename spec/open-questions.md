@@ -7,7 +7,8 @@
 | 項目 | 需要決定什麼 | 文件 |
 | --- | --- | --- |
 | Panel 的 style | 和 page、control 的配色同時設定時誰優先；在後台的哪裡設定 | [panel.md](model/panel.md#style) |
-| Home theme | Info card 跟隨 page 的配色，Home theme 的配色用在哪裡 | [theme.md](model/theme.md) |
+| UI 大小 | 小、中、大各需要一套中文字型，目前剩下的 flash 放不下。可能的做法是用 LVGL Tiny TTF 縮放同一個字型，速度還沒測過 | [theme.md](model/theme.md#ui-大小) |
+| 使用電池時的睡眠 | 目前只關閉螢幕。Deep sleep 會中斷 Wi-Fi，還要實測哪些腳位能喚醒、耗電差多少 | [system.md](web/system.md) |
 | Select 上下拖動 | 選項要[跟著手指](device/animation.md#跟著手指)上下移動，但 Knob UX 上滑是 Back，兩者要怎麼分 | [interaction.md](device/interaction.md#兩種模式的操作方式) |
 | Back button | 鎖定的範圍是幾度 | [panel-layout.md](model/panel-layout.md#back-button) |
 
@@ -23,7 +24,9 @@
 - 新增 entity 時，直接在現有連線通知 HA 的做法，在真正的 HA 上是否可行。目前只用模擬的 HA 測過。
 - 滑動和按壓滑動的分界，見 [interaction.md](device/interaction.md#觸控手勢)。
 - 拖動畫面時跟得順不順，見 [animation.md](device/animation.md#跟著手指)。
-- 中文字型的容量和顯示速度。
+- System 頁的功能：從後台更新韌體、另外取的裝置名稱、時區、夜間亮度、重新啟動和倒數計時的聲音。模擬器只測得到畫面和設定。
+- 淺色 theme 在實機螢幕上的漏光和顏色。
+- 中文字型的顯示速度。
 
 ## 未來再考慮
 

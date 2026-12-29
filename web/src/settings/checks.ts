@@ -1,25 +1,28 @@
 // What stops the settings from being applied, and warnings. The device checks again.
+import { t } from "../common/i18n";
 import type { Action, Control, InfoItem, Page, Panel } from "./model";
 import { BACK, collide, domainsOf, PROPERTIES, RUNNABLE, SOURCES, TYPES } from "./model";
 import { store } from "./store";
 
 export const ERRORS: Partial<Record<string, string>> = {
-  entity_missing: "還沒有填 Entity ID",
-  entity_invalid: "Entity ID 的格式不對，例如 light.bedroom",
-  entity_type: "Entity ID 的類型不符合這個元件",
-  action_missing: "還沒有填 HA action",
-  action_invalid: "HA action 的格式不對，例如 light.toggle",
-  range_invalid: "最大值要大於最小值，每格的變化量要大於 0",
-  property_missing: "還沒有選擇要調整的項目",
-  options_missing: "還沒有輸入可以選的文字",
-  type_unknown: "這個版本不支援這種元件",
-  no_panel: "這個 page 沒有 panel",
-  too_many_pages: "Page 最多 20 個",
-  json_invalid: "設定檔的格式不對",
-  save_failed: "裝置儲存失敗，可能是空間不足",
-  too_big: "設定太大，裝置放不下",
+  entity_missing: t("還沒有填 Entity ID"),
+  entity_invalid: t("Entity ID 的格式不對，例如 light.bedroom"),
+  entity_type: t("Entity ID 的類型不符合這個元件"),
+  action_missing: t("還沒有填 HA action"),
+  action_invalid: t("HA action 的格式不對，例如 light.toggle"),
+  range_invalid: t("最大值要大於最小值，每格的變化量要大於 0"),
+  property_missing: t("還沒有選擇要調整的項目"),
+  options_missing: t("還沒有輸入可以選的文字"),
+  type_unknown: t("這個版本不支援這種元件"),
+  no_panel: t("這個 page 沒有 panel"),
+  too_many_pages: t("Page 最多 20 個"),
+  json_invalid: t("設定檔的格式不對"),
+  name_invalid: t("裝置名稱只能用小寫英文、數字和連字號，而且不能用連字號開頭或結尾"),
+  save_failed: t("裝置儲存失敗，可能是空間不足"),
+  too_big: t("設定太大，裝置放不下"),
 };
 
+export const validHostName = (name: string) => name.length <= 31 && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(name);
 const ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const domain = (id: string) => id.split(".")[0];
 

@@ -65,6 +65,9 @@ class Tests final : public GestureListener {
 #endif
 #ifdef USE_SPEAKER
   /// `amplifier` can be nullptr. Without `use`, the amplifier only stays off.
+  bool has_sound() const { return this->has_sound_; }
+  /// The chime, also without a test
+  void play_sound() { this->sound_->play(millis()); }
   void set_speaker(speaker::Speaker *speaker, GPIOPin *amplifier, bool use) {
     this->sound_ = std::make_unique<Sound>(speaker);
     this->sound_->set_amplifier(amplifier);

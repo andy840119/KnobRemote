@@ -39,12 +39,14 @@ class Screens {
   explicit Screens(knob_ui::Canvas &canvas) : canvas_(canvas), shade_(canvas), reading_(canvas), overlay_(canvas) {}
 
   void setup(lv_obj_t *screen);
+  /// For everything that is shown from then on
+  void use_theme(bool light);
   /// Something else is on top of all of this, so it needs no drawing
   void set_covered(bool covered) { lv_obj_set_hidden(this->root_, covered); }
 
   // --- The screens below the full-screen UI ---
   /// Without any page: says what is missing. The URL of the web page is always shown.
-  void show_empty(const std::string &url, bool connected);
+  void show_empty(const std::string &url, bool connected, int hue);
   /// direction: 1 slides to this card as the next one, -1 as the previous one, 0 shows it at once
   void show_home(const Config &config, size_t page_index, bool offline, int direction);
   void show_panel(const Config &config, const Page &page, size_t panel_index, const Control *focus, bool offline,
@@ -121,6 +123,7 @@ class Screens {
   void refresh_date_(const Control &control);
 
   knob_ui::Canvas &canvas_;
+  lv_obj_t *screen_{nullptr};
   lv_obj_t *root_{nullptr};
   lv_obj_t *below_{nullptr};  ///< everything that a full-screen UI covers
   lv_obj_t *base_{nullptr};

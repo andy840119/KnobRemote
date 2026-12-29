@@ -47,7 +47,7 @@ void Ui::show_tab(Tab tab, const std::string &url) {
     this->reading_.text = tab == Tab::TOUCH ? style::TEXT_TOUCH : style::TEXT_ON_PAGE;
   this->show_reading_();
   if (tab == Tab::TOUCH) {
-    view.finger = this->canvas_.circle(this->overlay_.front(), C, C, 20, knob_ui::Palette(HUE).active);
+    view.finger = this->canvas_.circle(this->overlay_.front(), C, C, 20, knob_ui::Palette(HUE).line);
     lv_obj_set_hidden(view.finger, true);
   }
 }

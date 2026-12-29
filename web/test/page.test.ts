@@ -27,7 +27,7 @@ const newState = (): State => ({
 });
 
 const newConfig = (): Config => ({
-  version: 1, system: { ux: "normal", brightness: 80, screen_timeout: 60, vibration: true }, theme: { hue: 210 },
+  version: 1, system: { ux: "normal", brightness: 80, screen_timeout: 60, vibration: true, language: "zh-TW" }, theme: { hue: 210 },
   pages: [
     { id: "p1", name: "臥室燈", hue: 45, info_control: null, panels: [{ id: "n1", name: "Panel 1", controls: [
       { id: "c1", type: "slider", name: "亮度", icon: "brightness-6", hue: null, layout: { type: "border", angle: 0, width: 100 },
@@ -95,6 +95,9 @@ const server = createServer((request, answer) => {
       if (body.startsWith("show ")) state.tab = body.slice(5) as Tab;
       answer.end();
     });
+  } else if (request.url === "/update" || (request.url === "/api/status" && request.method === "POST")) {
+    let body = "";
+    request.on("data", (part) => { body += part; }).on("end", () => { commands.push(body); answer.end("Update Successful!"); });
   } else if (request.url === "/api/status") {
     answer.end(JSON.stringify(status));
   } else if (request.url === "/api/config" && request.method === "GET") {
@@ -356,6 +359,98 @@ test("settings: info card, system, and the brightness set on the device", async 
   await field("操作模式").selectOption("knob");
   await page.click("#apply");
   await saved(({ system, pages }) => system.ux === "knob" && system.brightness === 45 && pages[0].info_control === "c2");
+  assert.deepEqual(errors, []);
+});
+
+test("settings: the System page", async () => {
+  Object.assign(status, { battery: true, speaker: true, update: true, sound: true, night_brightness: 20, built: "2026-12-29", esphome: "2026.12.0" });
+  await page.reload();
+  await button("System").click();
+  await page.getByText("ESPHome 2026.12.0").waitFor();
+  await page.getByLabel("夜間使用另一個亮度").check();
+  await field("夜間開始").fill("23:30");
+  await field("使用電池時").selectOption("15");
+  await page.getByLabel("聲音（倒數計時的時間到）").uncheck();
+  await field("名稱").fill("Bed room");
+  await page.click("#apply");
+  await has("#status", "還有需要修正的地方");
+  await has("#name-error", "裝置名稱只能用");
+  await field("名稱").fill("bedroom");
+  const zone = field("時區");
+  await zone.selectOption("Asia/Taipei");
+  await page.click("#apply");
+  await saved(({ system }) => system.time_zone?.standard === -8 * 3600);
+  assert.deepEqual(config.system, { ux: "normal", brightness: 80, night: true, night_from: "23:30", night_to: "07:00", night_brightness: 20, screen_timeout: 60,
+    battery_timeout: 15, vibration: true, sound: false, name: "bedroom", language: "zh-TW", time_zone: { id: "Asia/Taipei", standard: -28800 } });
+  await zone.selectOption("Europe/Berlin");
+  await page.click("#apply");
+  await saved(({ system }) => system.time_zone?.id === "Europe/Berlin");
+  assert.deepEqual(config.system.time_zone, { id: "Europe/Berlin", standard: -3600, summer: -7200, start: [3, 5, 0, 7200], end: [10, 5, 0, 10800] });
+  await zone.selectOption("America/New_York");
+  await page.click("#apply");
+  await saved(({ system }) => system.time_zone?.id === "America/New_York");
+  assert.deepEqual(config.system.time_zone, { id: "America/New_York", standard: 18000, summer: 14400, start: [3, 2, 0, 7200], end: [11, 1, 0, 7200] });
+  await button("重新啟動").click();
+  await page.locator("dialog").getByRole("button", { name: "重新啟動" }).click();
+  await sent("restart");
+  await page.locator("dialog").getByRole("button", { name: "關閉" }).click();
+  await button("更新韌體").click();
+  await page.locator("dialog input[type=file]").setInputFiles({ name: "knob.ota.bin", mimeType: "application/octet-stream", buffer: Buffer.from("firmware") });
+  await button("開始更新").click();
+  await page.getByText("更新完成").waitFor();
+  assert.ok(commands.some((command) => command.includes("firmware")));
+  await button("取消").click();
+  await button("清除設定").click();
+  await button("清除").click();
+  await page.click("#apply");
+  await saved(({ pages }) => !pages.length);
+  assert.deepEqual(errors, []);
+});
+
+test("settings: the languages of the page", async () => {
+  await button("System").click();
+  await field("語言").selectOption("en");
+  assert.equal(await page.locator("#apply").textContent(), "套用設定");
+  await page.click("#apply");
+  await page.getByRole("button", { name: "Tests" }).waitFor();  // it is loaded again
+  assert.equal(await page.locator("#apply").textContent(), "Apply settings");
+  assert.equal(await page.locator("html").getAttribute("lang"), "en");
+  await has("#status", "The device has the same settings");
+  await page.getByText("臥室燈").waitFor();  // a name from the user stays
+  // No Chinese is left in the pages, other than names and the languages
+  for (const tab of ["System", "Tests"]) {
+    await button(tab).click();
+    const text = (await page.locator("body").innerText()).replace(/繁體中文|简体中文|臥室燈|冷氣/g, "");
+    assert.doesNotMatch(text, /[\u4e00-\u9fff]/);
+  }
+  await button("System").click();
+  await field("Language").selectOption("zh-CN");
+  await page.click("#apply");
+  await button("测试").waitFor();
+  assert.equal(await page.locator("#apply").textContent(), "应用设置");
+  // The device decides, also in a browser that had another language
+  config.system.language = "zh-TW";
+  await page.reload();
+  await button("測試").waitFor();
+});
+
+test("settings: characters that the device does not have", async () => {
+  assert.equal(await page.locator("#missing").isVisible(), false);
+  config.pages[0].name = "喆的房间 é ℃";
+  await page.reload();
+  await has("#missing", "喆 é ℃ (喆的房间 é ℃)");
+});
+
+test("settings: Theme", async () => {
+  const theme = (name: string) => page.locator("#theme label.field", { has: page.locator(`span:text-is("${name}")`) }).locator("select");
+  await button("Theme").click();
+  await theme("深淺色").selectOption("light");
+  await theme("Home").selectOption("hue");
+  await edit("臥室燈");
+  assert.equal(await page.locator(".preview circle").first().getAttribute("fill"), "#f4f5f7");
+  await theme("這個 page").selectOption("none");
+  await page.click("#apply");
+  await saved(({ theme, pages }) => theme.light === true && theme.home_hue === 45 && pages[0].hue === -1);
   assert.deepEqual(errors, []);
 });
 

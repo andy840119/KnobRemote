@@ -57,7 +57,7 @@ void MiddleFields::set(const std::string &title, const std::vector<Row> &rows, i
       lv_label_set_text(field.label, part.c_str());
       this->canvas_.move_label(field.label, font, field.x, field.y);
       lv_obj_set_style_text_color(field.label,
-                                  here ? style::on_active() : field.number ? style::text() : style::muted(), 0);
+                                  here ? this->palette_.ink : field.number ? style::text() : style::muted(), 0);
       if (!here)
         continue;
       auto place = [&](lv_obj_t *obj, float y) {
@@ -74,7 +74,7 @@ void MiddleFields::set(const std::string &title, const std::vector<Row> &rows, i
 void MiddleFields::show_arrows_(Arrows arrows) {
   for (int down = 0; down < 2; down++) {
     lv_obj_set_hidden(this->arrows_[down], arrows != BOTH && arrows != (down ? DOWN : UP));
-    lv_obj_set_style_text_color(this->arrows_[down], arrows == BOTH ? this->palette_.active : style::text(), 0);
+    lv_obj_set_style_text_color(this->arrows_[down], arrows == BOTH ? this->palette_.line : style::text(), 0);
   }
 }
 

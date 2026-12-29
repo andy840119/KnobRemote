@@ -32,6 +32,7 @@ static constexpr uint32_t SEND_INTERVAL_MS = 150;
 static constexpr uint32_t SETTLE_MS = 1500;
 /// A turn after this long without one is a new turn: a Button runs again
 static constexpr uint32_t TURN_GAP_MS = 500;
+static constexpr int HUE_SOUND = 175;
 static constexpr uint32_t WAKE_IGNORE_MS = 400;
 static constexpr uint32_t READ_ONLY_MS = 10000;  ///< how often the time since an event is counted
 static constexpr uint32_t FORECAST_MS = 30 * 60000;
@@ -49,7 +50,6 @@ void Remote::setup(lv_obj_t *screen) {
   });
 
   this->brightness_control_.type = ControlType::SLIDER;
-  this->brightness_control_.name = tr(texts::BRIGHTNESS);
   this->brightness_control_.hue = style::HUE_LIGHT;
   this->brightness_control_.property = &SCREEN_BRIGHTNESS;
   this->brightness_control_.show_state = true;
@@ -61,6 +61,19 @@ void Remote::setup(lv_obj_t *screen) {
   this->brightness_control_.whole = true;
   this->brightness_control_.unit = "%";
 
+#if defined(USE_TIME) && defined(USE_TIME_TIMEZONE)
+  this->home_zone_ = time::get_global_tz();
+  if (this->time_ != nullptr) {
+    this->time_->add_on_time_sync_callback([this]() {
+      this->home_zone_ = time::get_global_tz();
+      this->use_time_zone_();
+      this->each_control_([this](Control &control) {
+        if (control.is_date())
+          this->read_state_(control);  // some of them have the time in UTC
+      });
+    });
+  }
+#endif
   this->json_ = load_config();
   std::vector<ConfigError> errors;
   std::unique_ptr<Config> config;
@@ -106,7 +119,11 @@ void Remote::loop(uint32_t now) {
     this->close_overlay_();
   if (this->paused_)
     this->last_input_ = now;  // the screen stays on
-  const uint32_t timeout = this->config_->screen_timeout_s * 1000;
+  this->loop_night_(now);
+  const bool on_battery = this->battery_ != nullptr && this->battery_->state() == Battery::State::BATTERY;
+  const uint32_t timeout = (on_battery && this->config_->battery_timeout_s >= 0 ? this->config_->battery_timeout_s
+                                                                               : this->config_->screen_timeout_s) *
+                           1000;
   if (this->screen_on_ && timeout > 0 && this->overlay_ != Overlay::HOLD && now - this->last_input_ > timeout) {
     this->screen_on_ = false;
     this->backlight_.fade(0);
@@ -151,8 +168,14 @@ void Remote::use_config_(std::unique_ptr<Config> config) {
   this->gestures_.ignore_until_release();
   this->focus_ = nullptr;
   std::string page_id = this->config_ != nullptr && this->page_() != nullptr ? this->page_()->id : "";
-  this->screens_.show_empty("", this->connected_);
+  this->screens_.show_empty("", this->connected_, style::HUE_SYSTEM);
   this->config_ = std::move(config);
+  language = this->config_->language;
+  this->screens_.use_theme(this->config_->light);
+  this->brightness_control_.name = tr(texts::BRIGHTNESS);
+  this->close_shade_();
+  this->use_time_zone_();
+  this->is_night_ = this->find_night_();
 
   this->panel_index_ = -1;
   this->page_index_ = 0;
@@ -164,7 +187,7 @@ void Remote::use_config_(std::unique_ptr<Config> config) {
   this->each_control_([this](Control &control) { this->read_state_(control); });
   this->show_base_();
   if (this->screen_on_)
-    this->backlight_.fade(this->config_->brightness);
+    this->backlight_.fade(this->brightness_());
 }
 
 template<typename F> void Remote::each_control_(F &&f) {
@@ -414,7 +437,10 @@ Panel *Remote::panel_() const {
 
 void Remote::show_base_(int direction) {
   if (this->page_() == nullptr) {
-    this->screens_.show_empty(App.get_name() + ".local", this->connected_);
+    const std::string &name = this->config_->host_name;
+    const int hue = this->config_->home_hue;
+    this->screens_.show_empty((name.empty() ? std::string(App.get_name().c_str()) : name) + ".local", this->connected_,
+                              hue == HUE_NONE ? style::HUE_SYSTEM : hue);
   } else if (this->on_home_()) {
     this->screens_.show_home(*this->config_, this->page_index_, !this->connected_, direction);
   } else {
@@ -804,13 +830,18 @@ Shade Remote::shade_state_() const {
   Shade shade;
   shade.current = this->shade_row_;
   shade.items = {
-      {.text = std::to_string(this->config_->brightness) + "%",
+      {.text = std::to_string(this->brightness_()) + "%",
        .hue = style::HUE_LIGHT,
        .icon = this->screens_.glyph("brightness-6")},
       {.text = format_time(this->countdown_.left_ms(millis())),
        .hue = style::HUE_SYSTEM,
        .icon = this->screens_.glyph("timer-outline")},
   };
+  if (this->on_sound_) {
+    shade.items.push_back({.text = tr(this->config_->sound ? texts::ON : texts::OFF),
+                           .hue = HUE_SOUND,
+                           .icon = this->screens_.glyph("volume-high")});
+  }
 #ifdef USE_TIME
   if (this->time_ != nullptr) {
     const ESPTime now = this->time_->now();
@@ -842,7 +873,7 @@ void Remote::close_shade_() {
 
 /// Returns true when it is another one
 bool Remote::change_shade_item_(int steps) {
-  const int target = std::clamp(this->shade_row_ + steps, static_cast<int>(ROW_BRIGHTNESS), static_cast<int>(ROW_COUNTDOWN));
+  const int target = std::clamp(this->shade_row_ + steps, static_cast<int>(ROW_BRIGHTNESS), static_cast<int>(this->on_sound_ ? ROW_SOUND : ROW_COUNTDOWN));
   if (target == this->shade_row_) {
     this->vibrate_(true);  // the end; it does not start again
     if (this->at_limit_(steps))
@@ -857,8 +888,17 @@ bool Remote::change_shade_item_(int steps) {
 
 void Remote::enter_shade_item_() {
   if (this->shade_row_ == ROW_BRIGHTNESS) {
-    this->brightness_control_.value = this->config_->brightness;
+    this->brightness_control_.value = this->brightness_();
     this->open_overlay_(&this->brightness_control_, Overlay::OPEN);
+    return;
+  }
+  if (this->shade_row_ == ROW_SOUND) {
+    this->config_->sound = !this->config_->sound;
+    this->vibrate_(false);
+    this->screens_.refresh_shade(this->shade_state_());
+    if (this->config_->sound)
+      this->on_sound_();
+    this->save_(with_system(this->json_, "sound", this->config_->sound));
     return;
   }
   this->overlay_ = Overlay::COUNTDOWN;
@@ -868,18 +908,79 @@ void Remote::enter_shade_item_() {
 }
 
 void Remote::change_brightness_() {
-  this->config_->brightness = std::lround(this->brightness_control_.value);
-  this->backlight_.fade(this->config_->brightness);
+  this->brightness_() = std::lround(this->brightness_control_.value);
+  this->backlight_.fade(this->brightness_());
+}
+
+uint8_t &Remote::brightness_() const { return this->is_night_ ? this->config_->night_brightness : this->config_->brightness; }
+
+bool Remote::find_night_() const {
+#ifdef USE_TIME
+  if (!this->config_->night || this->time_ == nullptr)
+    return false;
+  const ESPTime now = this->time_->now();
+  if (!now.is_valid())
+    return this->is_night_;
+  const int minute = now.hour * 60 + now.minute, from = this->config_->night_from, to = this->config_->night_to;
+  return from <= to ? minute >= from && minute < to : minute >= from || minute < to;
+#else
+  return false;
+#endif
+}
+
+/// Not while the brightness is being changed
+void Remote::loop_night_(uint32_t now) {
+  if (now - this->night_checked_at_ < 1000 || this->overlay_control_ == &this->brightness_control_)
+    return;
+  this->night_checked_at_ = now;
+  if (this->find_night_() == this->is_night_)
+    return;
+  this->is_night_ = !this->is_night_;
+  if (this->screen_on_ && !this->paused_)
+    this->backlight_.fade(this->brightness_());
+}
+
+/// Home Assistant sends its own time zone each time it sends the time, so this one is set again after that
+void Remote::use_time_zone_() {
+#if defined(USE_TIME) && defined(USE_TIME_TIMEZONE)
+  const TimeZone &zone = this->config_->time_zone;
+  if (!zone.known) {
+    if (this->home_zone_.has_value())
+      time::set_global_tz(*this->home_zone_);
+    return;
+  }
+  auto change = [](const TimeZone::Change &from) {
+    time::DSTRule rule{};
+    rule.time_seconds = from.seconds;
+    rule.type = time::DSTRuleType::MONTH_WEEK_DAY;
+    rule.month = from.month;
+    rule.week = from.week;
+    rule.day_of_week = from.weekday;
+    return rule;
+  };
+  time::ParsedTimezone parsed{};
+  parsed.std_offset_seconds = zone.standard;
+  parsed.dst_offset_seconds = zone.summer;
+  if (zone.has_summer) {
+    parsed.dst_start = change(zone.start);
+    parsed.dst_end = change(zone.end);
+  }
+  time::set_global_tz(parsed);
+#endif
 }
 
 /// The same setting as on the web page. Saved when its screen closes, not for every step.
 void Remote::save_brightness_() {
   this->screens_.refresh_shade(this->shade_state_());
-  const std::string json = with_brightness(this->json_, this->config_->brightness);
+  this->save_(with_system(this->json_, this->is_night_ ? "night_brightness" : "brightness", this->brightness_()));
+}
+
+/// A setting that was changed on the device
+void Remote::save_(const std::string &json) {
   if (json == this->json_)
     return;
   if (!save_config(json))
-    ESP_LOGW(TAG, "The brightness could not be saved");
+    ESP_LOGW(TAG, "The settings could not be saved");
   this->json_ = json;
   this->on_config_(json);
 }
@@ -890,12 +991,18 @@ void Remote::toggle_countdown_() {
   this->screens_.show_countdown(this->countdown_, millis(), false);
 }
 
+void Remote::play_sound_() {
+  if (this->on_sound_ && this->config_->sound)
+    this->on_sound_();
+}
+
 void Remote::loop_countdown_(uint32_t now) {
   if (this->overlay_ == Overlay::TIME_IS_UP) {
     this->last_input_ = now;  // the screen stays on
     if (now - this->alerted_at_ >= 2 * style::ALERT_FLASH_MS) {
       this->alerted_at_ = now;
       this->vibrate_(true);
+      this->play_sound_();
     }
     return;
   }
@@ -911,6 +1018,7 @@ void Remote::loop_countdown_(uint32_t now) {
     this->overlay_ = Overlay::TIME_IS_UP;
     this->alerted_at_ = now;
     this->vibrate_(true);
+    this->play_sound_();
     this->screens_.show_time_is_up();
     return;
   }
@@ -938,7 +1046,7 @@ bool Remote::wake_() {
   if (this->screen_on_)
     return false;
   this->screen_on_ = true;
-  this->backlight_.fade(this->config_->brightness);
+  this->backlight_.fade(this->brightness_());
   return true;
 }
 

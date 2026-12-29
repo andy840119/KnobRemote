@@ -124,6 +124,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void on_test_command_(const std::string &command);
   void stop_test_();
   void set_status_();
+  void on_status_command_(const std::string &command);
+  void use_host_name_();
   void on_library_command_(const std::string &command);
   void answer_library_(uint32_t now);
   void set_library_answer_();
@@ -158,6 +160,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   Gallery gallery_{this->canvas_, this->backlight_, this->debug_};
   uint32_t library_pictures_{0}, library_at_{0};  // of the last answer for the page
   bool library_changed_{false};
+  std::string host_name_;  // the second address, and where it leads
+  std::string host_address_;
   std::atomic<bool> library_asked_{false};  // by the page, in the task of the web server
   uint32_t library_asked_at_{0};
   bool has_finger_{false};

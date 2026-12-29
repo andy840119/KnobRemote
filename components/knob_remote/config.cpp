@@ -1,6 +1,7 @@
 #include "config.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <iterator>
 
@@ -270,12 +271,55 @@ static void read_info_item(JsonVariantConst src, InfoItem &item, std::vector<Con
   reading.type = reading.attribute.empty() ? reading_type(entity_domain(reading.entity)) : ControlType::SENSOR;
 }
 
-static bool read_config(JsonObject root, Config &config, std::vector<ConfigError> &errors) {
-  JsonVariantConst system = root["system"];
+bool valid_host_name(const std::string &name) {
+  return !name.empty() && name.size() <= 31 && name.front() != '-' && name.back() != '-' &&
+         std::all_of(name.begin(), name.end(),
+                     [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'; });
+}
+
+/// Minutes after midnight, from "22:00"
+static int read_time(JsonVariantConst src, int fallback) {
+  int hour, minute;
+  if (sscanf(read_string(src).c_str(), "%d:%d", &hour, &minute) != 2)
+    return fallback;
+  return std::clamp(hour, 0, 23) * 60 + std::clamp(minute, 0, 59);
+}
+
+static TimeZone::Change read_change(JsonVariantConst src) {
+  return {std::clamp(src[0] | 1, 1, 12), std::clamp(src[1] | 1, 1, 5), std::clamp(src[2] | 0, 0, 6), src[3] | 0};
+}
+
+static void read_system(JsonVariantConst system, Config &config, std::vector<ConfigError> &errors) {
   config.knob_ux = read_string(system["ux"]) == "knob";
   config.brightness = std::clamp(system["brightness"] | 80, 5, 100);
   config.screen_timeout_s = std::clamp(system["screen_timeout"] | 60, 0, 3600);
   config.vibration = system["vibration"] | true;
+  config.sound = system["sound"] | true;
+  config.night = system["night"] | false;
+  config.night_from = read_time(system["night_from"], config.night_from);
+  config.night_to = read_time(system["night_to"], config.night_to);
+  config.night_brightness = std::clamp(system["night_brightness"] | 20, 5, 100);
+  config.battery_timeout_s = std::clamp(system["battery_timeout"] | -1, -1, 3600);
+  config.host_name = read_string(system["name"]);
+  if (!config.host_name.empty() && !valid_host_name(config.host_name))
+    errors.push_back({"", "name_invalid"});
+  const std::string language = read_string(system["language"]);
+  config.language = language == "en"      ? Language::ENGLISH
+                    : language == "zh-CN" ? Language::SIMPLIFIED_CHINESE
+                                          : Language::TRADITIONAL_CHINESE;
+  JsonVariantConst zone = system["time_zone"];
+  config.time_zone.known = zone["standard"].is<int>();
+  config.time_zone.standard = zone["standard"] | 0;
+  config.time_zone.has_summer = zone["start"].is<JsonArrayConst>() && zone["end"].is<JsonArrayConst>();
+  config.time_zone.summer = zone["summer"] | config.time_zone.standard;
+  config.time_zone.start = read_change(zone["start"]);
+  config.time_zone.end = read_change(zone["end"]);
+}
+
+static bool read_config(JsonObject root, Config &config, std::vector<ConfigError> &errors) {
+  read_system(root["system"], config, errors);
+  config.light = root["theme"]["light"] | false;
+  config.home_hue = read_hue(root["theme"]["home_hue"], HUE_NONE);
   config.hue = read_hue(root["theme"]["hue"], 210);
 
   JsonArrayConst pages = root["pages"].as<JsonArrayConst>();
@@ -335,15 +379,17 @@ Control *Panel::main_control() const {
   return nullptr;
 }
 
-std::string with_brightness(const std::string &json, int brightness) {
+template<typename T> static std::string with_value(const std::string &json, const char *key, T value) {
   std::string changed = json;
   json::parse_json(json, [&](JsonObject root) {
-    root["system"]["brightness"] = brightness;
+    root["system"][key] = value;
     changed.clear();
     serializeJson(root, changed);
     return true;
   });
   return changed;
 }
+std::string with_system(const std::string &json, const char *key, int value) { return with_value(json, key, value); }
+std::string with_system(const std::string &json, const char *key, bool value) { return with_value(json, key, value); }
 
 }  // namespace esphome::knob_remote

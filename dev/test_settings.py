@@ -4,11 +4,12 @@
 """
 
 import asyncio
+import datetime
 import json
 import subprocess
 import sys
 
-from test_simulator import ENV, FakeHomeAssistant, control, main, press, release, slider, turn, web
+from test_simulator import ENV, FakeHomeAssistant, control, flick, main, press, release, ring, slider, tap, turn, web
 
 LAMP = "light.desk"
 
@@ -81,6 +82,49 @@ async def run(program, shots):
     ha.send(LAMP, "brightness")
     ha.send(LAMP)
     await shot("settings-info-card-off")
+
+    # ---- System
+    for name, bad in {"name_invalid": {"name": "Knob 1"}}.items():
+        status, body = await web("/api/config", settings(bad))
+        check(f"refused: {name}", (status, json.loads(body)["errors"]), (422, [{"where": "", "code": name}]))
+    now = datetime.datetime.now(datetime.UTC)
+    at = lambda hours: (now + datetime.timedelta(hours=hours)).strftime("%H:%M")
+    zone = {"id": "Asia/Taipei", "standard": -8 * 3600}
+    night = {"night": True, "night_from": at(7), "night_to": at(9), "night_brightness": 15, "time_zone": zone, "language": "en"}
+    check("night, time zone and language", (await web("/api/config", settings(night, {"home_hue": 330}, False)))[0], 200)
+    await flick(0, 100)
+    await shot("settings-shade-night")
+    await tap(180, 180)
+    await turn(2)
+    await shot("settings-brightness-night")
+    await tap(180, 330)
+    await flick(0, -100)
+    saved = json.loads((await web("/api/config"))[1])["system"]
+    check("only the brightness of the night changes", (saved["brightness"], saved["night_brightness"] > 15), (80, True))
+    status = json.loads((await web("/api/status"))[1])
+    check("what the device has", (status["battery"], "speaker" in status, bool(status["built"])), (True, False, True))
+
+    # ---- Theme
+    ha.states[LAMP, ""], ha.states[LAMP, "brightness"] = "on", "166"
+    ha.send(LAMP, "brightness")
+    ha.send(LAMP)
+    check("light theme", (await web("/api/config", settings({"language": "zh-CN"}, {"light": True}, False)))[0], 200)
+    await shot("settings-light-home")
+    await flick(0, 100)
+    await shot("settings-light-shade")
+    await flick(0, -100)
+    await tap(180, 180)
+    await shot("settings-light-panel")
+    await tap(*ring(0))
+    await shot("settings-light-slider")
+    await tap(180, 330)
+    await tap(180, 180)
+    await shot("settings-light-switch", 0.4)
+    await asyncio.sleep(2)
+    check("the switch of the light theme", ha.take()[-1:], [("homeassistant.turn_off", LAMP, {})])
+    await web("/api/config", {**settings({}, {"light": True}), "pages": []})
+    await shot("settings-light-empty")
+    await web("/api/config", settings())
     return failures
 
 

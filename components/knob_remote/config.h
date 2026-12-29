@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "moment.h"
+#include "texts.h"
 
 // The objects the user edits on the web page. See spec/model/.
 // Plain C++: nothing in this file depends on LVGL or on Home Assistant.
@@ -176,12 +177,36 @@ struct Page {
   std::vector<Panel> panels;
 };
 
+/// Rules of a time zone, as the web page finds them. Seconds are positive to the west, like in POSIX.
+struct TimeZone {
+  struct Change {
+    int month, week, weekday;  ///< week 5: the last one
+    int seconds;               ///< after midnight
+  };
+  bool known{false};  ///< without it, the one of Home Assistant is used
+  int standard{0};
+  bool has_summer{false};
+  int summer{0};
+  Change start{}, end{};
+};
+
 struct Config {
   bool knob_ux{false};
   uint8_t brightness{80};         // %
   uint32_t screen_timeout_s{60};  // 0: never
   bool vibration{true};
-  int hue{210};  // Global page theme
+  bool sound{true};
+  // At night, another brightness
+  bool night{false};
+  int night_from{22 * 60}, night_to{7 * 60};  // minutes after midnight
+  uint8_t night_brightness{20};               // %
+  int battery_timeout_s{-1};                  // instead of screen_timeout_s while running on the battery. -1: the same
+  std::string host_name;                      // also finds the web page: <host_name>.local
+  Language language{Language::TRADITIONAL_CHINESE};
+  TimeZone time_zone;
+  bool light{false};       // Global theme
+  int home_hue{HUE_NONE};  // Home theme
+  int hue{210};            // Global page theme
   std::vector<Page> pages;
 
   /// `own`: the hue of a control or of an item on the info card
@@ -201,8 +226,11 @@ struct ConfigError {
 /// Reads the JSON made by the web page. Returns nullptr when there is any error.
 std::unique_ptr<Config> parse_config(const std::string &json, std::vector<ConfigError> &errors);
 
-/// The same settings with another screen brightness
-std::string with_brightness(const std::string &json, int brightness);
+/// The same settings with another number or switch in "system", which was changed on the device
+std::string with_system(const std::string &json, const char *key, int value);
+std::string with_system(const std::string &json, const char *key, bool value);
+/// Letters, digits and hyphens, as in an address
+bool valid_host_name(const std::string &name);
 
 std::string entity_domain(const std::string &entity_id);
 bool valid_entity_id(const std::string &entity_id);

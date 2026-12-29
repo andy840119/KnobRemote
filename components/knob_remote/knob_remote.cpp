@@ -5,6 +5,13 @@
 #include "esphome/components/json/json_util.h"
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
+#include "esphome/core/version.h"
+
+#if defined(USE_ESP32) && defined(USE_MDNS)
+#include <mdns.h>
+
+#include "esphome/components/network/util.h"
+#endif
 
 namespace esphome::knob_remote {
 
@@ -30,6 +37,10 @@ void KnobRemote::setup() {
   this->remote_.set_on_config([this](const std::string &json) { this->web_.set_answer(Web::CONFIG, json); });
   if (this->has_vibration_)
     this->remote_.set_on_vibrate([this](bool strong) { this->run_vibration_(strong); });
+#ifdef USE_SPEAKER
+  if (this->tests_.has_sound())
+    this->remote_.set_on_sound([this]() { this->tests_.play_sound(); });
+#endif
   this->remote_.setup(screen);
   this->gallery_.setup(screen);
   // Before it changes the brightness, because a test can have another one
@@ -81,7 +92,11 @@ void KnobRemote::setup() {
   if (this->frame_.picture() != nullptr)
     this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());
   this->set_status_();
-  this->set_interval("status", 1000, [this]() { this->set_status_(); });
+  this->web_.set_on_command(Web::STATUS, [this](const std::string &command) { this->on_status_command_(command); });
+  this->set_interval("status", 1000, [this]() {
+    this->set_status_();
+    this->use_host_name_();
+  });
   this->web_.setup();
 }
 
@@ -136,11 +151,63 @@ void KnobRemote::set_status_() {
   JsonDocument doc;
   doc["connected"] = this->remote_.is_connected();
   doc["vibration"] = this->has_vibration_;
-  doc["brightness"] = this->remote_.config().brightness;
+  const Config &config = this->remote_.config();
+  // These can also be changed on the device
+  doc["brightness"] = config.brightness;
+  doc["night_brightness"] = config.night_brightness;
+  doc["sound"] = config.sound;
   doc["name"] = App.get_name().c_str();
+#ifdef USE_SPEAKER
+  doc["speaker"] = this->tests_.has_sound();
+#endif
+  doc["battery"] = this->remote_.has_battery();
+#if defined(USE_ESP32) && defined(USE_WEBSERVER_OTA)
+  doc["update"] = true;  // the page can send new firmware to /update
+#endif
+  char built[Application::BUILD_TIME_STR_SIZE];
+  App.get_build_time_string(built);
+  doc["built"] = built;
+  doc["esphome"] = ESPHOME_VERSION;
   std::string text;
   serializeJson(doc, text);
   this->web_.set_answer(Web::STATUS, text);
+}
+
+void KnobRemote::on_status_command_(const std::string &command) {
+  if (command == "restart")
+    this->set_timeout("restart", 500, []() { App.safe_reboot(); });  // after the answer
+}
+
+/// ESPHome and Home Assistant know the device by the name in the YAML, so that one stays. The one of the settings is a
+/// second address in the network.
+void KnobRemote::use_host_name_() {
+#if defined(USE_ESP32) && defined(USE_MDNS)
+  std::string address;
+  esp_ip_addr_t ip{};
+  for (const auto &candidate : network::get_ip_addresses()) {
+    if (!candidate.is_set() || !candidate.is_ip4())
+      continue;
+    char text[network::IP_ADDRESS_BUFFER_SIZE];
+    address = candidate.str_to(text);
+    ip = candidate;
+    break;
+  }
+  std::string name = this->remote_.config().host_name;
+  if (name == App.get_name().c_str())
+    name.clear();
+  if (address.empty() || (name == this->host_name_ && address == this->host_address_))
+    return;
+  if (!this->host_name_.empty())
+    mdns_delegate_hostname_remove(this->host_name_.c_str());
+  this->host_name_ = name;
+  this->host_address_ = address;
+  if (name.empty())
+    return;
+  mdns_ip_addr_t list{};
+  list.addr = ip;
+  if (mdns_delegate_hostname_add(name.c_str(), &list) != ESP_OK)
+    ESP_LOGW(TAG, "The address %s.local could not be added", name.c_str());
+#endif
 }
 
 /// "start", "stop", or a command for the test that is shown, see Tests::on_command(). While testing, input is only

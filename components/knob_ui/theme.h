@@ -164,14 +164,17 @@ static constexpr uint32_t ALERT_FLASH_MS = 500;  ///< on, and the same time off
 static constexpr float DRAG_LIMIT = 0.3f;       ///< share of the way past the end
 static constexpr float DRAG_FLICK = 0.3f;       ///< px/ms: from this speed on, the direction decides and not the way
 
-// ---------------- Colours, dark theme ----------------
+// ---------------- Colours ----------------
 
-inline lv_color_t bg() { return lv_color_hex(0x000000); }
-inline lv_color_t surface() { return lv_color_hex(0x24282D); }
-inline lv_color_t raised() { return lv_color_hex(0x3A4047); }
-inline lv_color_t text() { return lv_color_hex(0xFFFFFF); }
-inline lv_color_t muted() { return lv_color_hex(0xB4BAC2); }
-inline lv_color_t on_active() { return lv_color_hex(0x000000); }
+/// The light theme instead of the dark one. Used by everything that is made from then on.
+inline bool light = false;
+
+inline lv_color_t bg() { return lv_color_hex(light ? 0xF4F5F7 : 0x000000); }
+inline lv_color_t surface() { return lv_color_hex(light ? 0xD9DDE3 : 0x24282D); }
+inline lv_color_t raised() { return lv_color_hex(light ? 0xBCC3CC : 0x3A4047); }
+inline lv_color_t text() { return lv_color_hex(light ? 0x101317 : 0xFFFFFF); }
+inline lv_color_t muted() { return lv_color_hex(light ? 0x48505A : 0xB4BAC2); }
+inline lv_color_t black() { return lv_color_hex(0x000000); }
 
 static constexpr int HUE_DANGER = 0;
 static constexpr int HUE_SYSTEM = 210;
@@ -195,35 +198,41 @@ inline lv_color_t warm_cool(float level) {
 
 /// The shades of one hue. Parts only get the hue.
 struct Palette {
-  lv_color_t active, inactive, track;
+  lv_color_t line;    ///< icons and lines
+  lv_color_t active;  ///< large areas that are on
+  lv_color_t ink;     ///< text and icons on `active`
+  lv_color_t inactive, track;
   lv_color_t level;  ///< the filled part of a slider in a panel
 
   explicit Palette(int hue = HUE_NONE) {
     if (hue < 0) {
-      this->active = style::text();
+      this->line = this->active = style::text();
+      this->ink = style::bg();
       this->inactive = style::surface();
       this->track = style::raised();
-      this->level = lv_color_hex(0x5A626C);
+      this->level = lv_color_hex(style::light ? 0xA3ACB7 : 0x5A626C);
       return;
     }
     // Finding the colours takes long, and a picture needs the same few again and again
-    static std::array<std::pair<int, Palette>, 16> known;  // hue + 1, so that it starts without any
+    static std::array<std::pair<int, Palette>, 16> known;  // the key is never 0, so that it starts without any
     static size_t oldest = 0;
+    const int wanted = style::light ? -hue - 1 : hue + 1;
     for (const auto &[key, palette] : known) {
-      if (key == hue + 1) {
+      if (key == wanted) {
         *this = palette;
         return;
       }
     }
     this->find_(hue);
-    known[oldest++ % known.size()] = {hue + 1, *this};
+    known[oldest++ % known.size()] = {wanted, *this};
   }
 
   /// Without lines, neighbours on a panel take turns with these two backgrounds instead of `inactive`
   static lv_color_t shade(int hue, bool light) {
     if (hue < 0)
-      return lv_color_hex(light ? 0x30363C : 0x1C2024);
-    return hsl(hue, 0.55f, light ? 0.20f : 0.12f);
+      return style::light ? lv_color_hex(light ? 0xE2E5EA : 0xCDD3DA) : lv_color_hex(light ? 0x30363C : 0x1C2024);
+    const float l = light ? 0.20f : 0.12f;
+    return hsl(hue, 0.55f, style::light ? 1 - l : l);
   }
 
   /// The background of an option: `share` is OPTION_CURRENT or OPTION_LOW. Cards that can only be read are like the
@@ -250,13 +259,29 @@ struct Palette {
 
  private:
   void find_(int hue) {
-    this->inactive = hsl(hue, 0.55f, 0.15f);
-    this->track = hsl(hue, 0.45f, 0.27f);
+    this->ink = style::black();
+    this->inactive = hsl(hue, 0.55f, style::light ? 0.84f : 0.15f);
+    this->track = hsl(hue, 0.45f, style::light ? 0.72f : 0.27f);
     // Lighter until the contrast with black is at least 7:1, so that blue and purple can be read
     for (float l = 0.55f; l < 1.0f; l += 0.005f) {
       this->active = hsl(hue, 0.95f, l);
       if ((luminance(this->active) + 0.05f) / 0.05f >= 7.0f)
         break;
+    }
+    this->line = this->active;
+    if (style::light) {
+      // Darker until the contrast with the background is at least 3:1, and lighter for black text on the filled part
+      for (float l = 0.55f; l > 0; l -= 0.005f) {
+        this->line = hsl(hue, 0.95f, l);
+        if ((luminance(style::bg()) + 0.05f) / (luminance(this->line) + 0.05f) >= 3.0f)
+          break;
+      }
+      for (float l = 0.6f; l < 1.0f; l += 0.005f) {
+        this->level = hsl(hue, 0.8f, l);
+        if ((luminance(this->level) + 0.05f) / (luminance(style::text()) + 0.05f) >= 5.0f)
+          break;
+      }
+      return;
     }
     // Darker until the contrast with white text is at least 5:1
     for (float l = 0.4f; l > 0; l -= 1 / 300.0f) {

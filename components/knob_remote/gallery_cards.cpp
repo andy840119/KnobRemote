@@ -14,7 +14,7 @@ static std::vector<ContainerInfoCard::Item> home_items(const Canvas &canvas, int
   using Kind = ContainerInfoCard::Item::Kind;
   auto icon = [&](const char *name, float x, float y, int size, int icon_hue) {
     return ContainerInfoCard::Item{
-        .kind = Kind::ICON, .x = x, .y = y, .size = size, .color = Palette(icon_hue).active, .text = canvas.glyph(name)};
+        .kind = Kind::ICON, .x = x, .y = y, .size = size, .color = Palette(icon_hue).line, .text = canvas.glyph(name)};
   };
   auto text = [](const char *words, float y, int size, lv_color_t color, float x = knob_ui::style::C) {
     return ContainerInfoCard::Item{.kind = Kind::TEXT, .x = x, .y = y, .size = size, .color = color, .text = words};

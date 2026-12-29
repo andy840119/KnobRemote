@@ -21,8 +21,8 @@ IndicatorBattery::IndicatorBattery(Canvas &canvas, lv_obj_t *parent)
 void IndicatorBattery::set(const Value &value) {
   this->value_ = value;
   const int tenth = std::clamp((value.level + 5) / 10, 0, 10);
-  const lv_color_t color = value.charging || tenth == 10         ? Palette(style::HUE_CHARGED).active
-                           : value.level <= style::LOW_BATTERY ? Palette(style::HUE_DANGER).active
+  const lv_color_t color = value.charging || tenth == 10         ? Palette(style::HUE_CHARGED).line
+                           : value.level <= style::LOW_BATTERY ? Palette(style::HUE_DANGER).line
                                                                  : style::text();
   lv_label_set_text(this->icon_, value.charging ? CHARGING[std::max(tenth, 1) - 1] : LEVELS[tenth]);
   lv_label_set_text(this->text_, value.percent ? (std::to_string(value.level) + "%").c_str() : "");

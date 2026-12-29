@@ -41,6 +41,9 @@ psram:
 
 # ---------------- Buses ----------------
 
+ota:
+  - platform: web_server        # Updates from the web page
+
 i2c:
   - id: i2c_touch                 # Touch (0x15) and vibration (0x5A)
     sda: GPIO10

@@ -22,7 +22,8 @@ namespace esphome::knob_remote {
 ///   GET  /                      the page
 ///   GET  /api/config            the settings, as JSON
 ///   POST /api/config            check and use new settings: {"ok": true}, or 422 and {"errors": [...]}
-///   GET  /api/status            {"connected": ..., "vibration": ..., "brightness": ..., "name": ...}
+///   GET  /api/status            what the device has and does, see KnobRemote::set_status_()
+///   POST /api/status            restart
 ///   GET  /api/test              which test is shown, and what the device reports: see Tests::to_json(). {"active": false} without
 ///                               one
 ///   POST /api/test              start, stop, or while a test is shown: reset, vibrate_short, vibrate_long, sound,

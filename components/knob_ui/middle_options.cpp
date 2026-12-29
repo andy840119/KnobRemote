@@ -121,7 +121,7 @@ void MiddleOptions::place_front_() {
       lv_label_set_text(slot.text, option.text.c_str());
       lv_label_set_text(slot.side, vertical ? option.text.c_str() : option.icon.c_str());
       lv_label_set_text(slot.icon, option.icon.c_str());
-      lv_obj_set_style_text_color(slot.icon, Palette(option.hue).active, 0);
+      lv_obj_set_style_text_color(slot.icon, Palette(option.hue).line, 0);
     }
     const float away = i - this->front_;
     const bool here = std::fabs(away) < 0.5f;

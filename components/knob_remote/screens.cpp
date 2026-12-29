@@ -162,6 +162,7 @@ const char *Screens::control_glyph_(const Control &control) const {
 // ---------------- Setup ----------------
 
 void Screens::setup(lv_obj_t *screen) {
+  this->screen_ = screen;
   this->root_ = this->canvas_.layer(screen);
   this->below_ = this->canvas_.layer(this->root_);
   this->base_ = this->canvas_.layer(this->below_);
@@ -169,6 +170,11 @@ void Screens::setup(lv_obj_t *screen) {
   this->reading_.setup(this->root_);
   this->overlay_.setup(this->root_);
   this->overlay_.set_on_cover([this](bool covered) { lv_obj_set_hidden(this->below_, covered); });
+}
+
+void Screens::use_theme(bool light) {
+  style::light = light;
+  lv_obj_set_style_bg_color(this->screen_, style::bg(), 0);  // in the gaps of a full-screen UI
 }
 
 void Screens::clear_base_() {
@@ -183,13 +189,13 @@ void Screens::clear_base_() {
   lv_obj_clean(this->base_);
 }
 
-void Screens::show_empty(const std::string &url, bool connected) {
+void Screens::show_empty(const std::string &url, bool connected, int hue) {
   this->clear_base_();
   this->shown_ = Base::EMPTY;
   Canvas &canvas = this->canvas_;
-  canvas.circle(this->base_, C, C, C, Palette(style::HUE_SYSTEM).inactive);
+  canvas.circle(this->base_, C, C, C, Palette(hue).inactive);
   MiddleStatus(canvas, this->base_)  // it has no animations, so LVGL keeps the rest
-      .set({.icon = canvas.glyph(connected ? "monitor-dashboard" : "wifi-sync"),
+      .set({.hue = hue, .icon = canvas.glyph(connected ? "monitor-dashboard" : "wifi-sync"),
             .text = connected ? tr(texts::EMPTY) : tr(texts::CONNECTING)});
   // The web page also works without Home Assistant, so its address is always there
   canvas.label(this->base_, canvas.text_s, connected ? tr(texts::ADD_PAGE) : tr(texts::WAIT_FOR_HA), style::text(), C,
@@ -250,7 +256,7 @@ std::vector<ContainerInfoCard::Item> Screens::free_items_(const Config &config, 
                                  .size = source.size,
                                  .width = source.width,
                                  .height = source.height,
-                                 .color = Palette(config.resolve_hue(page, source.hue)).active,
+                                 .color = Palette(config.resolve_hue(page, source.hue)).line,
                                  .text = source.text};
     if (source.kind == InfoItem::Kind::ICON) {
       item.kind = Kind::ICON;
@@ -293,7 +299,7 @@ std::vector<ContainerInfoCard::Item> Screens::info_items_(const Config &config, 
   items.push_back({.kind = Kind::ICON,
                    .y = y + 28,
                    .size = 56,
-                   .color = is_switch && !control.is_on ? style::text() : Palette(hue).active,
+                   .color = is_switch && !control.is_on ? style::text() : Palette(hue).line,
                    .text = this->control_glyph_(control)});
   y += 56 + 14;
   items.push_back({.y = y + 11, .width = 250, .color = style::muted(), .text = page.name});
@@ -344,7 +350,9 @@ void Screens::show_home(const Config &config, size_t page_index, bool offline, i
   if (first)
     this->pages_ = std::make_unique<RingPage>(this->canvas_, this->base_, RingPage::Size::SMALL, RingPage::Side::BOTTOM);
   if (first || direction == 0) {
-    this->pages_->set(config.pages.size(), page_index);
+    // The Home theme colours what belongs to Home and not to one of the pages
+    const size_t count = config.home_hue == HUE_NONE ? 0 : config.pages.size();
+    this->pages_->set(config.pages.size(), page_index, std::vector<int>(count, config.home_hue));
   } else {
     this->pages_->move_to(page_index);
   }

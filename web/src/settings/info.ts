@@ -1,4 +1,5 @@
 // The info card of a page: what it shows, where, and its control
+import { t } from "../common/i18n";
 import { h, type Children } from "../common/dom";
 import { controlError, ERRORS, itemError } from "./checks";
 import { changed, hueField, numberField, selectField, textField } from "./fields";
@@ -9,7 +10,7 @@ import { controlProperties, iconPicker } from "./page";
 import { automaticItems, titleOf } from "./preview";
 import { admin, infoItem, page, store } from "./store";
 
-const KINDS: Record<InfoItem["type"], string> = { icon: "圖示", text: "固定文字", value: "Entity 的數值" };
+const KINDS: Record<InfoItem["type"], string> = { icon: t("圖示"), text: t("固定文字"), value: t("Entity 的數值") };
 /** The sizes that the device has fonts for */
 const SIZES: Record<InfoItem["type"], number[]> = { icon: [32, 36, 56, 72, 80, 96, 120], text: [24, 40], value: [24, 40, 64, 96] };
 export const closestSize = (type: InfoItem["type"], size: number) =>
@@ -36,7 +37,7 @@ export function keepInside(item: InfoItem) {
 
 function addItem(p: Page, type: InfoItem["type"]) {
   const item: InfoItem = { id: newId("i"), type, x: 180, y: 180, width: type === "text" ? 160 : 200, height: 48, size: type === "icon" ? 56 : 40, hue: type === "icon" ? null : -1,
-    icon: type === "icon" ? "lightbulb" : "", text: type === "text" ? "文字" : "", entity: "", attribute: "", unit: "", decimals: null };
+    icon: type === "icon" ? "lightbulb" : "", text: type === "text" ? t("文字") : "", entity: "", attribute: "", unit: "", decimals: null };
   p.info_items!.push(item);
   store.view.item = item.id;
   admin.render();
@@ -49,13 +50,13 @@ export function infoView() {
 
 export function infoTree(): Children[] {
   const p = page()!, items = p.info_items;
-  const out: Children[] = [h("h2", {}, "內容"),
-    selectField("排版", items ? "free" : "auto", [["auto", "自動"], ["free", "自己排"]], (mode) => {
+  const out: Children[] = [h("h2", {}, t("內容")),
+    selectField(t("排版"), items ? "free" : "auto", [["auto", t("自動")], ["free", t("自己排")]], (mode) => {
       p.info_items = mode === "free" ? automaticItems(p) : null;
       store.view.item = p.info_items?.[0]?.id;
       admin.render();
     })];
-  if (!items) out.push(h("p.muted.small", {}, "自動顯示圖示、page 名稱，和 control 的狀態。選「自己排」後，從現在的內容開始修改。"));
+  if (!items) out.push(h("p.muted.small", {}, t("自動顯示圖示、page 名稱，和 control 的狀態。選「自己排」後，從現在的內容開始修改。")));
   else {
     out.push(items.map((item) => {
       const error = itemError(item);
@@ -65,51 +66,51 @@ export function infoTree(): Children[] {
     }), h("div.actions-left", {}, (Object.keys(KINDS) as InfoItem["type"][]).map((type) => h("button.small", { onclick: () => addItem(p, type) }, `+ ${KINDS[type]}`))));
   }
   const own = p.info_own, chosen = p.info_control ?? "";
-  out.push(h("h2", {}, "Control"), h("p.muted.small", {}, "在 Home 按住螢幕並轉旋鈕，就能操作這個 control。"),
-    selectField("選擇", chosen, [["", "第一個 panel 的主要 control"], ...controlsOf(p).filter((c) => !isReadOnly(c)).map((c): [string, string] =>
-      [c.id, c === own ? `只在這裡：${titleOf(c)}` : titleOf(c)])], (id) => { p.info_control = id || null; store.view.item = id && id === own?.id ? id : store.view.item; admin.render(); }),
-    own ? h("div.row.item" + (own.id === store.view.item ? ".selected" : ""), {}, h("button.name", { onclick: () => { store.view.item = own.id; admin.render(); } }, `只在這裡：${titleOf(own)}`),
+  out.push(h("h2", {}, "Control"), h("p.muted.small", {}, t("在 Home 按住螢幕並轉旋鈕，就能操作這個 control。")),
+    selectField(t("選擇"), chosen, [["", t("第一個 panel 的主要 control")], ...controlsOf(p).filter((c) => !isReadOnly(c)).map((c): [string, string] =>
+      [c.id, c === own ? t`只在這裡：${titleOf(c)}` : titleOf(c)])], (id) => { p.info_control = id || null; store.view.item = id && id === own?.id ? id : store.view.item; admin.render(); }),
+    own ? h("div.row.item" + (own.id === store.view.item ? ".selected" : ""), {}, h("button.name", { onclick: () => { store.view.item = own.id; admin.render(); } }, t`只在這裡：${titleOf(own)}`),
       controlError(own) && h("span.bad", {}, "!"),
-      h("button.small.danger", { onclick: () => { if (p.info_control === own.id) p.info_control = null; p.info_own = null; store.view.item = undefined; admin.render(); } }, "刪除"))
-      : h("button", { onclick: () => addOwn(p) }, "+ 只用在 info card 的 control"));
+      h("button.small.danger", { onclick: () => { if (p.info_control === own.id) p.info_control = null; p.info_own = null; store.view.item = undefined; admin.render(); } }, t("刪除")))
+      : h("button", { onclick: () => addOwn(p) }, t("+ 只用在 info card 的 control")));
   return out;
 }
 
 function addOwn(p: Page) {
   const types = (Object.keys(TYPES) as ControlType[]).filter((type) => !READ_ONLY.includes(type));
-  dialog("只用在 info card 的 control", h("div.choices", {}, types.map((type) => h("button.choice", { onclick: () => {
+  dialog(t("只用在 info card 的 control"), h("div.choices", {}, types.map((type) => h("button.choice", { onclick: () => {
     p.info_own = newControl(type, newPanel());
     p.info_control = store.view.item = p.info_own.id;
     closeDialog();
     admin.render();
-  } }, h("b", {}, TYPES[type]), h("br", {}), h("span.muted.small", {}, TYPE_HINTS[type])))), h("div.actions", {}, h("button", { onclick: closeDialog }, "取消")));
+  } }, h("b", {}, TYPES[type]), h("br", {}), h("span.muted.small", {}, TYPE_HINTS[type])))), h("div.actions", {}, h("button", { onclick: closeDialog }, t("取消"))));
 }
 
 function properties(p: Page): Children[] {
   if (p.info_own && store.view.item === p.info_own.id) return controlProperties(p.info_own);
   const item = infoItem();
-  if (!item) return [h("p.muted", {}, p.info_items ? "從左邊或預覽選一個項目。" : `現在顯示「${titleOf(p.info_own && p.info_control === p.info_own.id ? p.info_own : mainControl(p.panels[0]) ?? p.info_own ?? newControl("button", newPanel()))}」的狀態。`)];
+  if (!item) return [h("p.muted", {}, p.info_items ? t("從左邊或預覽選一個項目。") : t`現在顯示「${titleOf(p.info_own && p.info_control === p.info_own.id ? p.info_own : mainControl(p.panels[0]) ?? p.info_own ?? newControl("button", newPanel()))}」的狀態。`)];
   const limits = { min: 0, max: 360, step: 1 }, out: Children[] = [h("h3", {}, KINDS[item.type])];
   if (item.type === "icon") out.push(iconPicker(item, false));
-  if (item.type === "text") out.push(textField("文字", item, "text", { maxLength: 80 }));
+  if (item.type === "text") out.push(textField(t("文字"), item, "text", { maxLength: 80 }));
   if (item.type === "value") {
     out.push(textField("Entity ID", item, "entity", { placeholder: "sensor.bedroom_humidity" }),
-      textField("屬性", item, "attribute", { maxLength: 60, placeholder: "不填：顯示狀態" }),
-      textField("單位", item, "unit", { maxLength: 8, placeholder: "使用 HA 的單位" }),
-      selectField("小數位數", String(item.decimals ?? ""), [["", "照 HA 傳來的"], ["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"]],
+      textField(t("屬性"), item, "attribute", { maxLength: 60, placeholder: t("不填：顯示狀態") }),
+      textField(t("單位"), item, "unit", { maxLength: 8, placeholder: t("使用 HA 的單位") }),
+      selectField(t("小數位數"), String(item.decimals ?? ""), [["", t("照 HA 傳來的")], ["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"]],
         (value) => { item.decimals = value === "" ? null : Number(value); changed(); }));
   }
-  out.push(h("h3", {}, "位置和大小（px）"), numberField("X", item, "x", limits, "info-x"), numberField("Y", item, "y", limits, "info-y"));
-  if (item.type !== "icon") out.push(numberField("寬", item, "width", { ...limits, min: 10 }, "info-width"), numberField("高", item, "height", { ...limits, min: 10 }, "info-height"));
-  const size = selectField(item.type === "icon" ? "圖示大小" : "文字大小", String(closestSize(item.type, item.size)), SIZES[item.type].map((s): [string, string] => [String(s), String(s)]),
+  out.push(h("h3", {}, t("位置和大小（px）")), numberField("X", item, "x", limits, "info-x"), numberField("Y", item, "y", limits, "info-y"));
+  if (item.type !== "icon") out.push(numberField(t("寬"), item, "width", { ...limits, min: 10 }, "info-width"), numberField(t("高"), item, "height", { ...limits, min: 10 }, "info-height"));
+  const size = selectField(item.type === "icon" ? t("圖示大小") : t("文字大小"), String(closestSize(item.type, item.size)), SIZES[item.type].map((s): [string, string] => [String(s), String(s)]),
     (value) => { item.size = Number(value); keepInside(item); admin.render(); });
-  out.push(size, h("h3", {}, "Theme"), hueField("顏色", item, "跟隨 page"),
+  out.push(size, h("h3", {}, "Theme"), hueField(t("顏色"), item, t("跟隨 page")),
     h("div.actions", {}, h("button", { onclick: () => {
       const copy = { ...item, id: newId("i"), y: item.y + 30 };
       keepInside(copy);
       p.info_items!.push(copy);
       store.view.item = copy.id;
       admin.render();
-    } }, "複製"), h("button.danger", { onclick: () => { p.info_items = p.info_items!.filter((other) => other !== item); store.view.item = undefined; admin.render(); } }, "刪除")));
+    } }, t("複製")), h("button.danger", { onclick: () => { p.info_items = p.info_items!.filter((other) => other !== item); store.view.item = undefined; admin.render(); } }, t("刪除"))));
   return out;
 }

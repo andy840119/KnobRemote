@@ -34,10 +34,13 @@ class Remote final : public GestureListener {
   void set_steps_per_turn(int steps) { this->steps_per_turn_ = steps; }
   /// Called with true for the longer vibration at the end of a list. Without it, there is no vibration.
   void set_on_vibrate(std::function<void(bool strong)> callback) { this->on_vibrate_ = std::move(callback); }
+  /// Plays a short sound. Without it, there is no speaker.
+  void set_on_sound(std::function<void()> callback) { this->on_sound_ = std::move(callback); }
   /// Called with the settings when they change, for the web page
   void set_on_config(std::function<void(const std::string &json)> callback) { this->on_config_ = std::move(callback); }
   /// Without it, the shade does not show the battery
   void set_battery(const Battery *battery) { this->battery_ = battery; }
+  bool has_battery() const { return this->battery_ != nullptr; }
 #ifdef USE_TIME
   void set_time(time::RealTimeClock *time) { this->time_ = time; }
 #endif
@@ -136,7 +139,7 @@ class Remote final : public GestureListener {
   bool at_limit_(int steps);
 
   // Settings and tools: they also work without Home Assistant and without any page
-  enum ShadeRow : int { ROW_BRIGHTNESS, ROW_COUNTDOWN };
+  enum ShadeRow : int { ROW_BRIGHTNESS, ROW_COUNTDOWN, ROW_SOUND };
   Shade shade_state_() const;
   void show_drag_(float moved);
   void open_shade_();
@@ -145,6 +148,13 @@ class Remote final : public GestureListener {
   void enter_shade_item_();
   void change_brightness_();
   void save_brightness_();
+  void save_(const std::string &json);
+  /// The one of the day or of the night, whichever it is now
+  uint8_t &brightness_() const;
+  bool find_night_() const;
+  void loop_night_(uint32_t now);
+  void use_time_zone_();
+  void play_sound_();
   void loop_countdown_(uint32_t now);
   void toggle_countdown_();
   void stop_alert_();
@@ -157,12 +167,18 @@ class Remote final : public GestureListener {
   HomeAssistant ha_;
   GestureRecognizer gestures_{this};
   std::function<void(bool strong)> on_vibrate_;
+  std::function<void()> on_sound_;
   std::function<void(const std::string &json)> on_config_;
   const Battery *battery_{nullptr};
 #ifdef USE_TIME
   time::RealTimeClock *time_{nullptr};
 #endif
   int steps_per_turn_{30};
+  bool is_night_{false};
+  uint32_t night_checked_at_{0};
+#if defined(USE_TIME) && defined(USE_TIME_TIMEZONE)
+  optional<time::ParsedTimezone> home_zone_;  ///< of Home Assistant, or of the YAML before that
+#endif
 
   std::unique_ptr<Config> config_;
   struct Forecast {
