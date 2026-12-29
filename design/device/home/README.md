@@ -21,11 +21,11 @@
 
 背景是 page 顏色的暗色，不管家電有沒有開啟都一樣，用來分辨現在是哪個 page。
 
-切換時，兩個背景的交界是一條斜線，比中間的內容更早到達（[實際速度](switch.svg)）：
+切換時，內容先到達並在移動中變淡和變清楚，兩個背景的交界是一條斜線，慢慢跟上（[實際速度](switch.svg)）：
 
-<img src="switch-frames.svg" width="827" alt="切換 info card 的五個瞬間：0、30、60、120、300 ms">
+<img src="switch-frames.svg" width="827" alt="切換 info card 的五個瞬間：0、60、150、300、600 ms">
 
-底部的刻度是 page 的位置，白色的長刻度是目前的 page。
+底部的刻度是 page 的位置，白色的長刻度是目前的 page。大小和 panel 的刻度一樣，進出 page 時不會變。
 
 ## 使用的共用元件
 

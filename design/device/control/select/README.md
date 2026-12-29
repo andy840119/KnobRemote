@@ -67,7 +67,7 @@
 
 ## 切換選項的動畫
 
-<img src="frames.svg" width="827" alt="切換選項的五個瞬間：0、30、60、120、300 ms">
+<img src="frames.svg" width="827" alt="切換選項的五個瞬間：0、60、150、300、600 ms">
 
 時間和移動方式見 [animation.md](../../../../spec/device/animation.md#切換選項)，顏色的規則見 [Select 的顏色](../../../../spec/device/controls.md#select-的顏色)。
 

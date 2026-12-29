@@ -39,7 +39,6 @@ T = THEMES["dark"]
 
 # Text sizes. Chinese only uses S and M, because each size needs its own Chinese font.
 S, M, L, XL = 24, 40, 64, 96
-STATE = 56  # the state of a read-only control in words
 
 # Example hues. Users pick the hue; the shades below are derived from it.
 LIGHT, CLIMATE, SCENE, FAN, SENSOR, HOME, DANGER = 45, 200, 280, 150, 175, 210, 0
@@ -486,7 +485,8 @@ def page_first(at, count):
 PAGE_PLACES = {"top": (0, 1), "right": (90, 1), "bottom": (180, -1), "left": (270, -1)}
 # Degrees between two ticks, then length and half the width in degrees of the others and of the current one
 PAGE_LARGE, PAGE_MEDIUM = (11, 20, 2.2, 40, 4), (9, 18, 1.6, 32, 3)
-PAGE_CARD, PAGE_BUTTON = (10, 12, 1.6, 22, 3), (9, 10, 1.6, 16, 3)
+# Small ones for Home and the panels of a page, and for the days of the weather at the edge of the card
+PAGE_SMALL, PAGE_CARD = (9, 10, 1.6, 16, 3), (10, 8, 1.6, 16, 3)
 
 
 @pattern("ring-page")
@@ -605,7 +605,7 @@ def home_button(y=146, size=36):
 
 def panel_bottom(panels, shown):
     """The button of a panel, with ring-page over its lower edge if the page has several panels."""
-    return home_button() if panels == 1 else home_button(135, 32) + ring_page(panels, shown, size=PAGE_BUTTON)
+    return home_button() if panels == 1 else home_button(135, 32) + ring_page(panels, shown, size=PAGE_SMALL)
 
 
 def bottom(applied):
@@ -683,7 +683,7 @@ def card_content(name, icon_name, hue, value, unit, sub, on=True, left=False):
 def info_card(name, icon_name, hue, value, unit, sub, page, on=True, left=False):
     """The background is the dark shade of the page's colour, on or off."""
     content = card_content(name, icon_name, hue, value, unit, sub, on, left)
-    return circle(C, C, 180, inactive(hue)) + content + ring_page(6, page)
+    return circle(C, C, 180, inactive(hue)) + content + ring_page(6, page, size=PAGE_SMALL)
 
 
 CARD_A = ("臥室燈", "lightbulb-on", LIGHT, "80", "%", "4000 K")
@@ -691,45 +691,58 @@ CARD_B = ("冷氣", "snowflake", CLIMATE, "26", "°C", "目前 27.5°")
 CARD_OFF = ("臥室燈", "lightbulb-off", LIGHT, "關閉", None, None)
 CARD_SCENE = ("情境", "movie-open", SCENE, "電影模式", None, None)
 
-# Switching info cards. The line between the two backgrounds leans by SLANT px on each side of its
-# middle and arrives before the content does.
-SWITCH_MS, SWITCH_BACKGROUND_MS, SLANT = 300, 200, 60
+# Switching info cards. The line between the two backgrounds leans by SLANT px on each side of its middle and
+# arrives after the content does. The cards are closer to each other than the screen is wide, so they fade on the way.
+SWITCH_MS, SWITCH_BACKGROUND_MS, SLANT, SWITCH_STEP = 300, 600, 60, 200
 
 
-def slanted_background(hue):
+def slanted_background(color):
     """Everything to the left of the line, for a line whose middle is at x = 0."""
-    return f'<path d="M-520 0H{SLANT}L{-SLANT} 360H-520Z" fill="{inactive(hue)}"/>'
+    return f'<path d="M-520 0H{SLANT}L{-SLANT} 360H-520Z" fill="{color}"/>'
 
 
 def ease_out(t):
     return 1 - (1 - min(t, 1)) ** 3
 
 
-def slide(ms, hues, contents):
+def slide(ms, colors, contents):
     """One moment of the change from one coloured background and its content to the next one."""
     line = 360 + SLANT - (360 + 2 * SLANT) * ease_out(ms / SWITCH_BACKGROUND_MS)
-    x = -360 * ease_out(ms / SWITCH_MS)
-    out = circle(C, C, 180, inactive(hues[1])) + moved(slanted_background(hues[0]), line)
-    return out + moved(contents[0], x) + moved(contents[1], x + 360)
+    t = ease_out(ms / SWITCH_MS)
+    out = circle(C, C, 180, colors[1]) + moved(slanted_background(colors[0]), line)
+    if t < 1:
+        out += moved(faded(contents[0], 1 - t) if t else contents[0], -SWITCH_STEP * t)
+    return out + (moved(faded(contents[1], t) if t < 1 else contents[1], SWITCH_STEP * (1 - t)) if t else "")
 
 
 def switch_frame(ms):
-    return slide(ms, (CARD_A[2], CARD_B[2]), (card_content(*CARD_A), card_content(*CARD_B))) + ring_page(6, int(ms > 0))
+    colors = inactive(CARD_A[2]), inactive(CARD_B[2])
+    return slide(ms, colors, (card_content(*CARD_A), card_content(*CARD_B))) + ring_page(6, int(ms > 0), size=PAGE_SMALL)
 
 
 def switch_animated():
     """Real speed: hold the first card, switch, hold the second card, switch back."""
-    total, hold = 3000, 1200
+    total, hold = 3600, 1200
 
-    def slide(content, a, b, ms):
+    def animated(attribute, values, ms):
+        a, b = values
         times = [0, hold, hold + ms, 2 * hold + SWITCH_MS, 2 * hold + SWITCH_MS + ms, total]
         keys = ";".join(f"{t / total:.4f}" for t in times)
         splines = ";".join(["0 0 1 1", "0.22 0.61 0.36 1"] * 2 + ["0 0 1 1"])
         return (
-            f'<g transform="translate({a})">{content}<animateTransform attributeName="transform" type="translate" '
-            f'values="{a};{a};{b};{b};{a};{a}" keyTimes="{keys}" calcMode="spline" keySplines="{splines}" '
-            f'dur="{total / 1000:g}s" repeatCount="indefinite"/></g>'
+            f'{attribute} values="{a};{a};{b};{b};{a};{a}" keyTimes="{keys}" calcMode="spline" keySplines="{splines}" '
+            f'dur="{total / 1000:g}s" repeatCount="indefinite"/>'
         )
+
+    def slide(content, a, b, ms):
+        move = animated('<animateTransform attributeName="transform" type="translate"', (a, b), ms)
+        return f'<g transform="translate({a})">{content}{move}</g>'
+
+    def card(content, a, b):
+        """Fades while it is not in the middle."""
+        near = int(a == 0), int(b == 0)
+        fade = animated('<animate attributeName="opacity"', near, SWITCH_MS)
+        return slide(f'<g opacity="{near[0]}">{content}{fade}</g>', a, b, SWITCH_MS)
 
     def shown(content, a, b):
         return (
@@ -738,9 +751,9 @@ def switch_animated():
         )
 
     out = circle(C, C, 180, inactive(CARD_B[2]))
-    out += slide(slanted_background(CARD_A[2]), 360 + SLANT, -SLANT, SWITCH_BACKGROUND_MS)
-    out += slide(card_content(*CARD_A), 0, -360, SWITCH_MS) + slide(card_content(*CARD_B), 360, 0, SWITCH_MS)
-    return out + shown(ring_page(6, 0), 1, 0) + shown(ring_page(6, 1), 0, 1)
+    out += slide(slanted_background(inactive(CARD_A[2])), 360 + SLANT, -SLANT, SWITCH_BACKGROUND_MS)
+    out += card(card_content(*CARD_A), 0, -SWITCH_STEP) + card(card_content(*CARD_B), SWITCH_STEP, 0)
+    return out + shown(ring_page(6, 0, size=PAGE_SMALL), 1, 0) + shown(ring_page(6, 1, size=PAGE_SMALL), 0, 1)
 
 
 # ---------------------------------------------------------------- Panel
@@ -891,7 +904,7 @@ def color_screen(name, hue, applied=True, changed=True):
 # Slanted lines part the colours. They rest at 15 % and 85 % of the middle.
 WHEEL_TOP, WHEEL_BOTTOM = C - INNER_R * 0.7, C + INNER_R * 0.7
 WHEEL_SLANT = 38  # each line is this much lower at the left edge of the canvas, and higher at the right edge
-WHEEL_MS, WHEEL_BACKGROUND_MS = 300, 200
+WHEEL_MS, WHEEL_BACKGROUND_MS, WHEEL_TICKS_MS = 300, 600, 200
 
 
 @pattern("middle-options")
@@ -907,7 +920,8 @@ def wheel(items, at, below, item, checked=False, move=None):
     back = at + (to - at) * ease_out(ms / WHEEL_BACKGROUND_MS)
     front = at + (to - at) * ease_out(ms / WHEEL_MS)
     first, first_to = page_first(at, n), page_first(to, n)
-    ring = ring_page([hue for _, hue in items], back, "right", PAGE_LARGE, ARC_R + SHIFT, first + (first_to - first) * ease_out(ms / WHEEL_BACKGROUND_MS)), ""
+    ticks = ease_out(ms / WHEEL_TICKS_MS)
+    ring = ring_page([hue for _, hue in items], at + (to - at) * ticks, "right", PAGE_LARGE, ARC_R + SHIFT, first + (first_to - first) * ticks), ""
     middle = disc(T["bg"])  # shown above the first item and below the last one
     for i in range(n + 1):
         y = rest(i, at) + (rest(i, to) - rest(i, at)) * ease_out(ms / WHEEL_BACKGROUND_MS)
@@ -1000,7 +1014,8 @@ def picker(name, rows, ring, hue=None, changed=True, arrows=ARROWS):
 
 
 def date(month="12", day="31", selected=2, changed=True, arrows=ARROWS):
-    ring = (12, int(month) - 1, 3) if selected == 2 else (31, int(day) - 1, 5)
+    # Years go on without an end, 20 at a time
+    ring = {0: (20, 2026 % 20, 5), 2: (12, int(month) - 1, 3), 4: (31, int(day) - 1, 5)}[selected]
     return picker("日期", [(172, ["2026", "/", month, "/", day], 44, selected)], ring, None, changed, arrows)
 
 
@@ -1028,13 +1043,14 @@ CARD_R = 138
 
 
 @pattern("container-card")
-def read_only(content):
-    """A card over the dimmed panel. The dimmed ring is the area outside, which closes the card."""
+def read_only(content, hue=None):
+    """A card over the dimmed panel. The dimmed ring is the area outside, which closes the card.
+    Its background is that of the current item of a Select, so that it stands out without being bright."""
     global CURRENT
     screen, CURRENT = CURRENT, None  # the dimmed panel is not part of this screen
     panel = faded(climate_panel(), 0.3)
     CURRENT = screen
-    return panel + circle(C, C, CARD_R + LINE, T["bg"]) + circle(C, C, CARD_R, T["surface"]) + content
+    return panel + circle(C, C, CARD_R + LINE, T["bg"]) + circle(C, C, CARD_R, item_color(hue, ITEM_CURRENT)) + content
 
 
 def heading(y, icon_name, title, hue, size=40):
@@ -1048,8 +1064,8 @@ def heading(y, icon_name, title, hue, size=40):
 def reading(name, icon_name, hue, value, unit=None):
     if unit:
         size = XL if number_width(value, unit, XL) <= 240 else L
-        return read_only(heading(116, icon_name, name, hue) + number(C, 200, value, unit, size, T["text"]))
-    return read_only(heading(116, icon_name, name, hue) + text(C, 196, fit(value, STATE, 240), STATE, T["text"]))
+        return read_only(heading(116, icon_name, name, hue) + number(C, 200, value, unit, size, T["text"]), hue)
+    return read_only(heading(116, icon_name, name, hue) + text(C, 196, fit(value, M, 240), M, T["text"]), hue)
 
 
 # The states of Home Assistant's weather entities: name, icon, colour
@@ -1096,17 +1112,17 @@ def on_card(content):
 
 
 def weather(day=0):
-    return on_card(circle(C, C, 180, inactive(WEATHER[FORECAST[day][1]][2])) + day_content(*FORECAST[day]) + ring_page(5, day, size=PAGE_CARD, radius=CARD_R - 6))
+    return on_card(circle(C, C, 180, item_color(WEATHER[FORECAST[day][1]][2], ITEM_CURRENT)) + day_content(*FORECAST[day]) + ring_page(5, day, size=PAGE_CARD, radius=CARD_R - 6))
 
 
 def weather_color(condition):
-    return on_card(circle(C, C, 180, inactive(WEATHER[condition][2])) + day_content("今天", condition, "24") + ring_page(5, 0, size=PAGE_CARD, radius=CARD_R - 6))
+    return on_card(circle(C, C, 180, item_color(WEATHER[condition][2], ITEM_CURRENT)) + day_content("今天", condition, "24") + ring_page(5, 0, size=PAGE_CARD, radius=CARD_R - 6))
 
 
 def weather_frame(ms):
     now, then = FORECAST[1:3]
-    hues = WEATHER[now[1]][2], WEATHER[then[1]][2]
-    return on_card(slide(ms, hues, (day_content(*now), day_content(*then))) + ring_page(5, 2 if ms else 1, size=PAGE_CARD, radius=CARD_R - 6))
+    colors = [item_color(WEATHER[day[1]][2], ITEM_CURRENT) for day in (now, then)]
+    return on_card(slide(ms, colors, (day_content(*now), day_content(*then))) + ring_page(5, 2 if ms else 1, size=PAGE_CARD, radius=CARD_R - 6))
 
 
 # ---------------------------------------------------------------- settings and tools
@@ -1123,7 +1139,7 @@ SETTINGS = (
 SHADE_H, SHADE_TOP = 266, 90
 SHADE_LINES = (-150, 88, 272, 510)  # x of the lines between the items at y = 180
 SHADE_LEAN = 1 / 3  # x per y, about 18 degrees, as between two info cards
-SHADE_MS = 200
+SHADE_MS, SHADE_BACKGROUND_MS = 200, 400
 
 
 @pattern("middle-options")
@@ -1134,12 +1150,12 @@ def option_row(items, at, move=None):
     def rest(i, current):  # where the line at the left of item i rests
         return SHADE_LINES[max(0, min(3, i - current + 1))]
 
-    back = at + (to - at) * ease_out(ms / WHEEL_BACKGROUND_MS)
+    back = at + (to - at) * ease_out(ms / SHADE_BACKGROUND_MS)
     front = at + (to - at) * ease_out(ms / WHEEL_MS)
     top, end = SHADE_TOP + LINE, SHADE_H
     out = rect(C, (top + end) / 2, 360, end - top, T["bg"])  # shown before the first item and after the last one
     for i in range(len(items) + 1):
-        x = rest(i, at) + (rest(i, to) - rest(i, at)) * ease_out(ms / WHEEL_BACKGROUND_MS)
+        x = rest(i, at) + (rest(i, to) - rest(i, at)) * ease_out(ms / SHADE_BACKGROUND_MS)
         near = max(0, 1 - abs(i - back))
         color = item_color(items[i][1], ITEM_LOW + (ITEM_CURRENT - ITEM_LOW) * near) if i < len(items) else T["bg"]
         out += f'<path d="M{x + (C - top) * SHADE_LEAN:.1f} {top}H700V{end}H{x + (C - end) * SHADE_LEAN:.1f}Z" fill="{color}"/>'
@@ -1233,7 +1249,7 @@ def time_is_up(lit=True):
 def offline_home():
     """The value is left out, because it may be out of date."""
     out = circle(C, C, 180, inactive(LIGHT)) + text(C, 44, "臥室燈", S, T["muted"])
-    return out + status(DANGER, "wifi-off", "已斷線") + ring_page(6, 0)
+    return out + status(DANGER, "wifi-off", "已斷線") + ring_page(6, 0, size=PAGE_SMALL)
 
 
 def offline_panel():
@@ -1452,7 +1468,7 @@ def pattern_demos():
         return caption, part("middle", draw)
 
     def days(at):
-        return on_card(circle(C, C, 180, inactive(hue)) + ring_page(5, at, size=PAGE_CARD, radius=CARD_R - 6))
+        return on_card(circle(C, C, 180, item_color(hue, ITEM_CURRENT)) + ring_page(5, at, size=PAGE_CARD, radius=CARD_R - 6))
 
     # A part of a panel in all its states. The first screen of a placed control is the centre.
     controls = (
@@ -1471,7 +1487,7 @@ def pattern_demos():
         "ring-waiting": ("外圈：等待，四個瞬間", [(f"{round(WAIT_MS * i / 8)} ms", connecting(i / 8)) for i in range(4)]),
         "ring-alert": ("外圈：提醒", [("亮", time_is_up()), ("暗", time_is_up(False))]),
         "ring-page": ("外圈：page", [
-            below("在下方", ring_page(6, 2)), below("在上方", ring_page(6, 2, "top")), below("在左側", ring_page(6, 2, "left")), below("在右側", ring_page(6, 2, "right")),
+            below("在下方，用在 Home", ring_page(6, 2, size=PAGE_SMALL)), below("在上方", ring_page(6, 2, "top")), below("在左側", ring_page(6, 2, "left")), below("在右側", ring_page(6, 2, "right")),
             below("每個 page 的色調", ring_page(parts, 1)), below("大的，用在 Select", ring_page(parts, 1, "right", PAGE_LARGE)),
             below("到底", ring_page(parts, 4, "right", PAGE_LARGE, limit=True)),
             below("超過 10 個", ring_page([OPTION_HUES[i % 8] for i in range(16)], 9, "right", PAGE_LARGE)),
@@ -1682,6 +1698,7 @@ SCREENS = {
     "control/color/full-screen": ("Color，勾選 Immediately-Apply", lambda: color_screen("顏色", 24)),
     "control/color/apply": ("Color，不勾選 Immediately-Apply", lambda: color_screen("顏色", 24, False)),
     "control/date-time/date": ("Date，選到月", date),
+    "control/date-time/year": ("Date，改年份", lambda: date(selected=0)),
     "control/date-time/time": ("Time，選到小時", lambda: picker("時間", [(172, ["07", ":", "30"], 68, 0)], (24, 7, 6))),
     "control/date-time/datetime": ("Datetime，選到分鐘", lambda: picker("日期時間", [(128, ["2026", "/", "12", "/", "31"], 32, None), (196, ["07", ":", "45"], 48, 2)], (60, 45, 5))),
     "control/sensor/full-screen": ("Sensor", lambda: reading("濕度", "water-percent", SENSOR, "58", "%")),
@@ -1723,13 +1740,13 @@ HARDWARE_TEST = {
 
 # Moments of an animation, side by side in one file.
 FRAMES = {
-    "home/switch-frames": ("切換 info card 的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], switch_frame),
+    "home/switch-frames": ("切換 info card 的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], switch_frame),
     "ui-library/container/overlay/enter-frames": ("外圈的進場：0、50、100、150 ms", [0, 50, 100, 150], enter_frame),
-    "control/select/frames": ("切換選項的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], select_frame),
-    "control/select/many-frames": ("選項超過 10 個時，刻度跟著移動的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], many_frame),
+    "control/select/frames": ("切換選項的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], select_frame),
+    "control/select/many-frames": ("選項超過 10 個時，刻度跟著移動的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], many_frame),
     "settings/open-frames": ("下拉欄打開的四個瞬間：0、50、100、200 ms", [0, 50, 100, 200], shade_frame),
-    "settings/frames": ("切換項目的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], settings_frame),
-    "control/weather/frames": ("換到下一天的五個瞬間：0、30、60、120、300 ms", [0, 30, 60, 120, 300], weather_frame),
+    "settings/frames": ("切換項目的五個瞬間：0、60、150、300、400 ms", [0, 60, 150, 300, 400], settings_frame),
+    "control/weather/frames": ("換到下一天的五個瞬間：0、60、150、300、600 ms", [0, 60, 150, 300, 600], weather_frame),
 }
 
 LIGHT_THEME = [
