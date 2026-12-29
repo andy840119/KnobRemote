@@ -46,12 +46,12 @@ void ContainerInfoCard::set(size_t index, const Item &item) {
 
 // ---------------- Card ----------------
 
-ContainerCard::ContainerCard(Canvas &canvas, lv_obj_t *parent) {
+ContainerCard::ContainerCard(Canvas &canvas, lv_obj_t *parent, lv_color_t color) {
   lv_obj_t *dim = canvas.circle(parent, C, C, C, style::bg());
   lv_obj_set_style_radius(dim, 0, 0);
   lv_obj_set_style_bg_opa(dim, std::lround((1 - style::CARD_DIM) * 255), 0);
   canvas.circle(parent, C, C, style::CARD_R + style::SEAM_W, style::bg());
-  canvas.circle(parent, C, C, style::CARD_R, style::card());
+  canvas.circle(parent, C, C, style::CARD_R, color);
   this->backdrop_ = std::make_unique<Backdrop>(canvas, parent);
   lv_obj_t *card = canvas.layer(parent);
   lv_obj_set_size(card, canvas.px(2 * style::CARD_R), canvas.px(2 * style::CARD_R));

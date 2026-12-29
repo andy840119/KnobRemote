@@ -168,7 +168,6 @@ static constexpr float DRAG_FLICK = 0.3f;       ///< px/ms: from this speed on, 
 
 inline lv_color_t bg() { return lv_color_hex(0x000000); }
 inline lv_color_t surface() { return lv_color_hex(0x24282D); }
-inline lv_color_t card() { return lv_color_hex(0x14171A); }  ///< a card that can only be read
 inline lv_color_t raised() { return lv_color_hex(0x3A4047); }
 inline lv_color_t text() { return lv_color_hex(0xFFFFFF); }
 inline lv_color_t muted() { return lv_color_hex(0xB4BAC2); }
@@ -197,8 +196,7 @@ inline lv_color_t warm_cool(float level) {
 /// The shades of one hue. Parts only get the hue.
 struct Palette {
   lv_color_t active, inactive, track;
-  lv_color_t level;  ///< the filled part of a slider in a panel
-  lv_color_t card;   ///< the background of a card that can only be read
+  lv_color_t level;  ///< with white text on it: the filled part of a slider in a panel, a card that can only be read
 
   explicit Palette(int hue = HUE_NONE) {
     if (hue < 0) {
@@ -206,7 +204,6 @@ struct Palette {
       this->inactive = style::surface();
       this->track = style::raised();
       this->level = lv_color_hex(0x5A626C);
-      this->card = style::card();
       return;
     }
     // Finding the colours takes long, and a picture needs the same few again and again
@@ -249,7 +246,6 @@ struct Palette {
   void find_(int hue) {
     this->inactive = hsl(hue, 0.55f, 0.15f);
     this->track = hsl(hue, 0.45f, 0.27f);
-    this->card = hsl(hue, 0.60f, 0.09f);
     // Lighter until the contrast with black is at least 7:1, so that blue and purple can be read
     for (float l = 0.55f; l < 1.0f; l += 0.005f) {
       this->active = hsl(hue, 0.95f, l);

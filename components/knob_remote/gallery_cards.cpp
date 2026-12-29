@@ -73,12 +73,13 @@ void GalleryCards::show(Kind kind, const Values &values) {
   this->current_ = std::min(this->current_, this->count_() - 1);
   lv_obj_t *parent = this->layer_;
   if (kind != Kind::HOME) {
-    this->card_ = std::make_unique<ContainerCard>(this->canvas_, parent);
+    this->card_ = std::make_unique<ContainerCard>(
+        this->canvas_, parent, kind == Kind::WEATHER ? knob_ui::style::bg() : Palette(values.hue).level);
     parent = this->card_->content();
   }
   if (kind == Kind::NUMBER || kind == Kind::TEXT) {
     MiddleReading reading(this->canvas_, parent, MiddleReading::Kind::CARD);  // it has no animations, LVGL keeps the rest
-    MiddleReading::Value value{.title = values.text, .icon = this->canvas_.glyph(values.icon), .hue = values.hue};
+    MiddleReading::Value value{.title = values.text, .icon = this->canvas_.glyph(values.icon)};
     if (kind == Kind::NUMBER) {
       value.value = std::to_string(values.level);
       value.unit = "%";
@@ -108,10 +109,10 @@ CarouselSlide::Card GalleryCards::slide_card_(int index) {
   const Day &day = DAYS[index];
   auto build = [this, &day](lv_obj_t *card) {
     MiddleReading(this->canvas_, card, MiddleReading::Kind::DAY)
-        .set({.title = day.name, .icon = day.icon, .hue = day.hue, .value = day.degrees, .unit = "°",
+        .set({.title = day.name, .icon = day.icon, .value = day.degrees, .unit = "°",
               .text = std::string(day.weather) + "    " + day.rest});
   };
-  return {build, Palette(day.hue).card};
+  return {build, Palette(day.hue).level};
 }
 
 void GalleryCards::show_current_(int direction) {

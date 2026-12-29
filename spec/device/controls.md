@@ -78,6 +78,8 @@ flowchart TD
 
 全螢幕 UI 的中間是黑色，不隨數值改變。只有 Select 的選項和開啟的 Switch 有底色。Color 在中間另外放一個圓形色塊。
 
+唯讀元件是一張蓋在 panel 上的圓形卡片，整片是該 control 的顏色，圖示和文字都是白色，和後面變暗的 panel 清楚分開。沒有設定顏色時用灰色。
+
 數值見 [constants/](../../design/device/constants/README.md#顏色)。
 
 直接轉旋鈕操作 Switch 時，沒有「放開」可以判斷，所以轉動就立即套用，停止旋轉 2 秒後關閉。
