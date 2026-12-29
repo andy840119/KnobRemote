@@ -16,6 +16,9 @@
 <td align="center" width="186"><img src="lights-one-by-one.svg" width="160" alt="燈環，逐顆"><br>燈環，逐顆</td>
 <td align="center" width="186"><img src="battery.svg" width="160" alt="電池"><br>電池</td>
 </tr>
+<tr>
+<td align="center" width="186"><img src="sd-card.svg" width="160" alt="SD 卡"><br>SD 卡</td>
+</tr>
 </table>
 
 | 測試 | 內容 |
@@ -25,6 +28,7 @@
 | 震動、喇叭 | 中間顯示正在做的動作 |
 | 麥克風 | 左右各一條音量，都從下往上增加。中間是比較大聲的那個，單位是 dB |
 | 燈環 | 每個圓點是一顆燈，位置和實際的燈相同。逐顆時，中間是第幾顆 |
+| SD 卡 | 中間顯示測試中、讀寫正常，或哪一步失敗 |
 | 電池 | 外圈是估計電量，中間是電壓。插 USB 時沒有電量，下面顯示「USB 供電」 |
 
 ## 螢幕

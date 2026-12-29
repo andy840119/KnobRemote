@@ -12,6 +12,7 @@ import json
 import math
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,8 @@ from aioesphomeapi import APIClient
 DISPLAY = ":97"
 WEB = "http://localhost:8097"
 ENV = {**os.environ, "DISPLAY": DISPLAY, "KNOB_REMOTE_PORT": "8097"}
+SD_CARD = tempfile.mkdtemp(prefix="knobremote-sd-")  # the folder that is the SD card of the simulator
+ENV["KNOB_REMOTE_SD"] = SD_CARD
 LIGHT, FAN, SCRIPT = "light.bedroom", "switch.fan", "script.movie_mode"
 
 
@@ -458,7 +461,7 @@ async def run(program, shots):
     await web("/api/test", b"start")
     first = await state()
     check("a test starts", [event[2:4] for event in first["events"]], [["reset", ""]])
-    tabs = ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery"]
+    tabs = ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery", "sd_card"]
     check("it starts with the knob, and has every test", (first["tab"], first["tabs"]), ("knob", tabs))
 
     # ---- Knob, touch and vibration
@@ -551,6 +554,19 @@ async def run(program, shots):
     await web("/api/test", b"show battery")
     check("the battery", (await state())["battery"], {"state": "battery", "mv": 3870, "percent": 60})
     await shot("test-battery")
+    await web("/api/test", b"sd_card")
+    await web("/api/test", b"show sd_card")
+    check("the SD card is only tested in its own test", (await state())["sd_card"], {"state": "idle"})
+    await shot("test-sd-card")
+    await web("/api/test", b"sd_card")
+    check("the SD card works", (await state())["sd_card"], {"state": "passed", "mb": 32000})
+    check("its other files stay, and the test file goes", os.listdir(SD_CARD), ["photo.jpg"])
+    await shot("test-sd-card-passed")
+    os.rename(SD_CARD, SD_CARD + "-away")
+    await web("/api/test", b"sd_card")
+    check("a card that takes no file", (await state())["sd_card"], {"state": "failed", "error": "write", "mb": 32000})
+    os.rename(SD_CARD + "-away", SD_CARD)
+    await shot("test-sd-card-failed")
     await web("/api/test", b"show lights")
     await web("/api/test", b"show nothing")
     check("an unknown test changes nothing", (await state())["tab"], "lights")
@@ -860,6 +876,7 @@ async def main(run, after_restart):
         device = start(program, folder)
         try:
             await wait_until_ready()
+            Path(SD_CARD, "photo.jpg").touch()
             failures = await run(program, shots)
             # ---- The settings are still there after a restart
             device.terminate()
@@ -871,6 +888,7 @@ async def main(run, after_restart):
         finally:
             device.kill()
             screen.terminate()
+            shutil.rmtree(SD_CARD, ignore_errors=True)
             if shots:
                 (shots / "log.txt").write_text(Path(f"{folder}/log.txt").read_text())
     print(f"{len(failures)} failed" if failures else "All passed")

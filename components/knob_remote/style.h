@@ -15,26 +15,11 @@ static constexpr int BAR_W = 36;         ///< of the bars that move over the scr
 
 static constexpr uint32_t ROTATE_CLOSE_MS = 2000;  ///< a full-screen UI that the knob opened closes this long after it
 
-// Texts. Traditional Chinese only for now. Every character has to be in the text fonts.
-static constexpr const char *TEXT_ON = "開啟";
-static constexpr const char *TEXT_OFF = "關閉";
+// The tests are in Traditional Chinese only, the other texts are in texts.h.
+// Every character has to be in the text fonts.
 static constexpr const char *TEXT_OK = "OK";
-static constexpr const char *TEXT_BACK = "返回";
-static constexpr const char *TEXT_TURN_TO_RUN = "轉動旋鈕觸發";
-static constexpr const char *TEXT_OFFLINE = "已斷線";
-static constexpr const char *TEXT_EMPTY = "尚未設定";
-static constexpr const char *TEXT_ADD_PAGE = "請到後台新增頁面";
-static constexpr const char *TEXT_CONNECTING = "連線中";
-static constexpr const char *TEXT_WAIT_FOR_HA = "等待 HA 連線";
-static constexpr const char *TEXT_BRIGHTNESS = "螢幕亮度";
-static constexpr const char *TEXT_COUNTDOWN = "倒數計時";
-static constexpr const char *TEXT_COUNTDOWN_RUNNING = "倒數中";
-static constexpr const char *TEXT_COUNTDOWN_PAUSED = "已暫停";
-static constexpr const char *TEXT_TIME_IS_UP = "時間到";
 static constexpr const char *TEXT_UNKNOWN = "—";
-
-// Tests
-static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環", "電池"};  // as Tab
+static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環", "電池", "SD 卡"};  // as Tab
 static constexpr const char *TEXT_LEFT = "左";
 static constexpr const char *TEXT_RIGHT = "右";
 static constexpr const char *TEXT_ON_PAGE = "在網頁上操作";
@@ -54,6 +39,10 @@ static constexpr const char *TEXT_PLAY_FAILED = "播放失敗";
 static constexpr const char *TEXT_MIC_STARTING = "啟動中";
 static constexpr const char *TEXT_MIC_FAILED = "沒有訊號";
 static constexpr const char *TEXT_BATTERY[] = {"量測中", "", "USB 供電", "讀數異常"};  // as Battery::State
+static constexpr const char *TEXT_SD_TESTING = "測試中";
+static constexpr const char *TEXT_SD_PASSED = "讀寫正常";
+static constexpr const char *TEXT_SD_ERRORS[] = {"",         "找不到卡", "卡片錯誤", "格式不支援",
+                                                 "寫入失敗", "讀取失敗", "內容不同", "刪除失敗"};  // as SdError
 static constexpr const char *TEXT_ABOUT = "約";
 static constexpr const char *TEXT_LIGHTS[] = {"關閉", "紅色", "綠色", "藍色", "白色", ""};  // as Lights::Mode
 

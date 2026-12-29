@@ -4,15 +4,16 @@
 | --- | --- |
 | `simulator.yaml` | Runs KnobRemote as a program on Linux or macOS |
 | `test_simulator.py` | Operates the simulator from the outside and checks it. Plays the part of Home Assistant |
+| `test_controls.py` | The same for every type of control |
+| `test_settings.py` | The same for the info card, the System page and the theme |
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
 | `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
-| `test_controls.py` | The same for every type of control |
-| `test_settings.py` | The same for the info card, the System page and the theme |
 | `test_states.cpp` | Checks how the states, lists and dates of Home Assistant are read |
 | `test_texts.py` | Checks that the fonts have every character of the texts |
 | `test_battery.cpp` | Checks what a supply voltage means |
+| `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 | `build_glyphs.py` | Creates `knobs/common/glyphs-*.yaml`, the characters and icons in the fonts |
 
@@ -39,6 +40,7 @@ allow the device to perform actions in its options, as for the real device.
 | --- | --- |
 | `KNOB_REMOTE_PORT` | Port of the web page |
 | `KNOB_REMOTE_CONFIG` | File that keeps the settings |
+| `KNOB_REMOTE_SD` | Folder that is used as the SD card. Without it, there is no card |
 
 `components/knob_remote/web/index.html` can also be opened directly in a browser. It then works without a
 device and does not save anything.

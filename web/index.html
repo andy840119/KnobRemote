@@ -87,6 +87,11 @@
           <div class="actions"><button id="battery-reset">重新量</button></div>
           <p class="muted small">電量是用電壓估算的，亮度或音量高時會偏低。這塊板子讀不到是否正在充電。</p>
         </div>
+        <div data-tab="sd_card" hidden>
+          <p class="muted small">在卡上寫入一個 4 KB 的檔案，讀回來比對，再把它刪除。不會格式化，也不會動到其他檔案。卡要是 FAT32 格式。</p>
+          <div class="actions"><button id="sd-card-start">測試讀寫</button></div>
+          <p id="sd-card-message" class="small" role="status"></p>
+        </div>
         <div id="log-area">
           <h3>紀錄</h3>
           <p class="muted small">最前面是和上一筆相隔的時間。<span id="log-note">訊號是旋鈕接點的原始變化，會彈跳是正常的。</span></p>

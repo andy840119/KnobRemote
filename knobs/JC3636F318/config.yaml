@@ -191,6 +191,10 @@ knob_remote:                      # This component
   battery: ${enable_battery}
   battery_voltage: battery_voltage
   time_id: local_clock
+  sd_card:                        # The chip has fixed pins for SD cards, and these are them
+    clk_pin: GPIO24
+    cmd_pin: GPIO25
+    data_pins: [GPIO20, GPIO21, GPIO22, GPIO23]
   complete_pictures:
     te_pin: GPIO19                # From the JC3636F118, not confirmed on this board. The log tells if it works
     from_bottom: true             # Because of mirror_y
