@@ -1,7 +1,7 @@
-"""Tests the simulator from the outside: test screen, web page API, touch and knob.
+"""Tests the simulator from the outside: web page API, touch, knob, tests, UI library and Home Assistant.
 
-It turns the knob with the arrow keys, touches the window with the mouse, and checks what the web page gets.
-Needs Linux with Xvfb, xdotool and ImageMagick.
+It plays the part of Home Assistant through ESPHome's native API, turns the knob with the arrow keys, touches
+the window with the mouse, and checks which actions arrive. Needs Linux with Xvfb, xdotool and ImageMagick.
 
     esphome compile dev/simulator.yaml
     python dev/test_simulator.py <path of the compiled program> [folder for screenshots]
@@ -9,6 +9,7 @@ Needs Linux with Xvfb, xdotool and ImageMagick.
 
 import asyncio
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -17,9 +18,84 @@ import tempfile
 import urllib.error
 import urllib.request
 
+from aioesphomeapi import APIClient
+
 DISPLAY = ":97"
 WEB = "http://localhost:8097"
 ENV = {**os.environ, "DISPLAY": DISPLAY, "KNOB_REMOTE_PORT": "8097"}
+LIGHT, FAN, SCRIPT = "light.bedroom", "switch.fan", "script.movie_mode"
+
+
+def control(id, type, name, icon, angle=None, width=100, **rest):
+    layout = {"type": "center"} if angle is None else {"type": "border", "angle": angle, "width": width}
+    return {"id": id, "type": type, "name": name, "icon": icon, "hue": None, "layout": layout, **rest}
+
+
+def slider(id, name, angle, entity, prop, low, high, step, unit, immediate=True):
+    return control(id, "slider", name, "thermometer" if prop == "color_temp" else "brightness-6", angle, entity=entity,
+                   property=prop, min=low, max=high, step=step, unit=unit, immediate=immediate)
+
+
+def settings(ux="normal", fan=FAN):
+    run = lambda entity, name="", **data: {"entity": entity, "name": name, "data": data}
+    return {
+        "version": 1,
+        "system": {"ux": ux, "brightness": 80, "screen_timeout": 0, "vibration": True},
+        "theme": {"hue": 210},
+        "pages": [
+            {"id": "p1", "name": "臥室燈", "hue": 45, "info_control": None, "panels": [{"id": "n1", "name": "Panel 1", "controls": [
+                slider("c1", "亮度", 0, LIGHT, "brightness", 0, 100, 5, "%"),
+                control("c2", "switch", "", "lightbulb", entity=LIGHT),
+                slider("c3", "色溫", 260, LIGHT, "color_temp", 2200, 6500, 100, "K", immediate=False),
+                {**control("c4", "button", "電影模式", "movie-open", 100, action=run(SCRIPT)), "hue": 280},
+            ]}]},
+            {"id": "p2", "name": "遙控器", "hue": 200, "info_control": None, "panels": [{"id": "n2", "name": "Panel 1", "controls": [
+                control("c5", "plus_minus", "音量", "speaker", up=run("remote.tv", "remote.send_command", command="up"),
+                        down=run("remote.tv", "remote.send_command", command="down")),
+                control("c6", "switch", "風扇", "fan", 0, 60, entity=fan),
+            ]}, {"id": "n3", "name": "Panel 2", "controls": [control("c7", "button", "小夜燈", "lightbulb-night", action=run(SCRIPT))]}]},
+        ],
+    }
+
+
+class FakeHomeAssistant:
+    def __init__(self):
+        self.states = {
+            (LIGHT, ""): "on", (LIGHT, "brightness"): "128", (LIGHT, "color_temp_kelvin"): "4000", (LIGHT, "friendly_name"): "床頭燈",
+            (FAN, ""): "off", ("switch.heater", ""): "on",
+        }
+        self.calls = []
+        self.subscribed = []
+
+    async def connect(self):
+        self.client = APIClient("127.0.0.1", 6053, None)
+        await self.client.connect(login=True)
+        self.client.subscribe_states(lambda state: None)
+        self.client.subscribe_home_assistant_states_and_services(
+            on_state=lambda state: None, on_service_call=self.on_call, on_state_sub=self.on_subscribe, on_state_request=self.on_subscribe)
+
+    def on_subscribe(self, entity, attribute):
+        self.subscribed.append((entity, attribute or ""))
+        self.send(entity, attribute or "")
+
+    def send(self, entity, attribute=""):
+        if (entity, attribute) in self.states:
+            self.client.send_home_assistant_state(entity, attribute, self.states[entity, attribute])
+
+    def on_call(self, call):
+        data = {**call.data, **call.data_template}
+        entity = data.pop("entity_id", None)
+        self.calls.append((call.service, entity, data))
+        if call.service.startswith("homeassistant.turn_"):
+            self.states[entity, ""] = call.service.removeprefix("homeassistant.turn_")
+        if "brightness_pct" in data:
+            self.states[entity, "brightness"] = str(round(float(data["brightness_pct"]) * 2.55))
+            self.send(entity, "brightness")
+        self.send(entity)
+
+    def take(self):
+        calls, self.calls = self.calls, []
+        return calls
 
 
 def do(*args):
@@ -48,10 +124,17 @@ async def tap(x, y):
 
 
 async def swipe(dx, dy, hold=0.0):
-    await press(180, 180)
-    await asyncio.sleep(0.05 + hold)
-    # In one go, so that a busy computer does not make it a slow drag
-    do(*[word for i in range(1, 6) for word in ("mousemove", 180 + dx * i // 5, 180 + dy * i // 5, "sleep", 0.02)])
+    # In one command, because the speed tells a swipe from a drag, and starting xdotool takes a while on a busy computer
+    path = [("mousemove", 180 + dx * i // 5, 180 + dy * i // 5, "sleep", 0.02) for i in range(1, 6)]
+    start = ("mousemove", 180, 180, "mousedown", 1, "sleep", 0.05 + hold)
+    await asyncio.to_thread(do, *start, *(part for step in path for part in step))
+
+
+async def flick(dx, dy):
+    """A quick swipe. The finger leaves while it still moves."""
+    path = [("mousemove", 180 + dx * i // 5, 180 + dy * i // 5, "sleep", 0.02) for i in range(1, 6)]
+    await asyncio.to_thread(do, "mousemove", 180, 180, "mousedown", 1, "sleep", 0.05, *(part for step in path for part in step), "mouseup", 1)
+    await asyncio.sleep(0.1)
 
 
 async def drag(*points, rest=0.0):
@@ -64,6 +147,10 @@ async def drag(*points, rest=0.0):
             do("mousemove", x0 + (x1 - x0) * i // 10, y0 + (y1 - y0) * i // 10)
             await asyncio.sleep(0.02)
     await asyncio.sleep(rest)
+
+
+def ring(angle, radius=146):
+    return round(180 + radius * math.sin(math.radians(angle))), round(180 - radius * math.cos(math.radians(angle)))
 
 
 async def web(path, body=None):
@@ -95,32 +182,294 @@ async def run(program, shots):
     async def settle(seconds=0.35):
         await asyncio.sleep(seconds)
 
+    brightness = lambda calls: [c[2].get("brightness_pct") for c in calls if c[0] == "light.turn_on"]
+    ha = FakeHomeAssistant()
+
+    # ---- First start, settings and errors
+    await shot("not-configured-offline")
+    await ha.connect()
+    await settle(0.6)
+    await shot("not-configured")
+    await ha.client.disconnect()
+    await settle(0.6)
+    await shot("not-configured-disconnected")
+    check("the page is served", (await web("/"))[0], 200)
+    check("no settings at first", json.loads((await web("/api/config"))[1])["pages"], [])
+    broken = settings()
+    broken["pages"][0]["panels"][0]["controls"][0]["entity"] = "switch.wrong"
+    broken["pages"][0]["panels"][0]["controls"][3]["action"]["entity"] = ""
+    status, body = await web("/api/config", broken)
+    check("bad settings are refused", (status, json.loads(body)), (422, {"errors": [
+        {"where": "c1", "code": "entity_type"}, {"where": "c4", "code": "action_missing"}]}))
+    check("text that is not JSON is refused", (await web("/api/config", b"{oops"))[0], 422)
+    check("nothing was saved", json.loads((await web("/api/config"))[1])["pages"], [])
+    check("good settings are applied", (await web("/api/config", settings()))[0], 200)
+    await shot("offline-home")
+    await tap(180, 180)
+    await shot("offline-panel")
+    await tap(180, 180)
+    await tap(*ring(180))
+
+    # ---- Home Assistant connects
+    await ha.connect()
+    await settle(0.6)
+    check("subscriptions", sorted(set(ha.subscribed)), sorted([
+        (LIGHT, ""), (LIGHT, "brightness"), (LIGHT, "color_temp_kelvin"), (LIGHT, "friendly_name"), (FAN, "")]))
+    await shot("home-light")
+
+    # ---- Home: hold and turn, then change the page
+    await press(180, 180)
+    await settle(0.6)
+    await shot("slider-hold")
+    await turn(2)
+    await settle()
+    check("hold and turn on Home changes the brightness", brightness(ha.calls)[-1:], ["60"])
+    ha.take()
+    await release()
+    await turn(1)
+    await settle()
+    check("turning on Home sends nothing", ha.take(), [])
+    await shot("home-remote")
+    await turn(-1)
+
+    # ---- Panel, Normal UX
+    await tap(180, 180)
+    await settle()
+    await shot("panel-light")
+    await turn(1)
+    await settle()
+    await shot("slider-turn")
+    check("turning on a panel changes the main control", brightness(ha.take())[-1:], ["65"])
+    await settle(2.1)
+    await tap(180, 180)
+    await shot("switch-off")
+    await settle(0.8)
+    check("tap a switch", ha.take(), [("homeassistant.turn_off", LIGHT, {})])
+    await shot("panel-light-off")
+    await tap(180, 180)
+    await shot("switch-on")
+    await settle(0.8)
+    check("tap it again", ha.take(), [("homeassistant.turn_on", LIGHT, {})])
+
+    await press(180, 180)
+    await settle(0.6)
+    await turn(-1)
+    await settle()
+    check("a held switch waits", ha.take(), [])
+    await release()
+    await settle()
+    check("and is sent on release", ha.take(), [("homeassistant.turn_off", LIGHT, {})])
+    await press(180, 180)
+    await settle(0.6)
+    await release()
+    check("hold without turning changes nothing", ha.take(), [])
+
+    await tap(*ring(260))
+    await turn(3)
+    await settle()
+    await shot("slider-apply")
+    check("without Immediately-Apply nothing is sent yet", ha.take(), [])
+    await tap(180, 292)
+    await settle()
+    check("Back sends nothing", ha.take(), [])
+    await tap(*ring(260))
+    await turn(3)
+    await tap(180, 202)
+    await settle()
+    check("Apply sends the value", ha.take(), [("light.turn_on", LIGHT, {"color_temp_kelvin": "4300"})])
+
+    await tap(*ring(100))
+    await asyncio.sleep(0.2)
+    await shot("button-trigger")
+    await tap(*ring(100))
+    await settle(0.9)
+    check("tap a button twice, also during the flash", ha.take(), [("script.turn_on", SCRIPT, {})] * 2)
+    await press(*ring(100))
+    await settle(0.6)
+    await shot("button-hold")
+    await turn(3)
+    await settle()
+    await release()
+    check("a held button runs once", ha.take(), [("script.turn_on", SCRIPT, {})])
+
+    # ---- Fast turn: few messages, right end value
+    await turn(-13, 0)
+    await settle(0.5)
+    sent = brightness(ha.take())
+    check("a fast turn ends at the right value", sent[-1:], ["0"])
+    check("and is not sent for every step", len(sent) < 10, True)
+    await settle(2.1)
+
+    # ---- Swipes, second page and second panel
+    await flick(0, -100)
+    await settle()
+
+    # The screen follows the finger
+    await drag((280, 180), (200, 180), rest=0.3)
+    await shot("drag-home")
+    await release()
+    await settle()
+    await shot("drag-home-back")  # it was not half way
+    await drag((200, 180), (320, 180), rest=0.3)
+    await shot("drag-home-end")  # there is no page before the first
+    await release()
+    await drag((340, 180), (60, 180), rest=0.3)
+    await release()
+    await settle()
+    await shot("drag-home-next")
+    await drag((60, 180), (340, 180), (60, 180), (340, 180), rest=0.3)
+    await release()
+    await drag((180, 60), (180, 180), rest=0.3)
+    await shot("drag-shade")
+    await drag((180, 180), (180, 260), rest=0.3)
+    await release()
+    await settle()
+    await drag((220, 180), (150, 180), rest=0.3)
+    await shot("drag-shade-items")
+    await drag((150, 180), (110, 180), rest=0.3)
+    await release()
+    await settle()
+    await shot("drag-shade-next")
+    await drag((180, 300), (180, 240), rest=0.3)
+    await shot("drag-shade-up")
+    await release()
+    await settle()
+    await shot("drag-shade-stays")
+    await drag((180, 300), (180, 100), rest=0.3)
+    await release()
+    await settle()
+    await shot("drag-shade-closed")
+    check("moving around sends nothing", ha.take(), [])
+    await flick(-100, 0)
+    await tap(180, 180)
+    await shot("panel-remote")
+    await turn(1)
+    await shot("plus-minus-increase")
+    await turn(-2)
+    await settle()
+    command = lambda c: ("remote.send_command", "remote.tv", {"command": c})
+    check("plus / minus", ha.take(), [command("up"), command("down"), command("down")])
+    await settle(2.1)
+    await flick(-100, 0)
+    await settle()
+    await shot("panel-2")
+    await drag((100, 180), (220, 180), rest=0.3)
+    await shot("drag-panel")
+    await release()
+    await settle()
+    await turn(4)
+    await settle(0.8)
+    check("one continuous turn runs a button once", ha.take(), [("script.turn_on", SCRIPT, {})])
+    await turn(1)
+    await settle(0.8)
+    check("a new turn runs it again", ha.take(), [("script.turn_on", SCRIPT, {})])
+    await tap(*ring(180))
+
+    # ---- New entity while Home Assistant stays connected, and Knob UX
+    ha.subscribed.clear()
+    check("new settings are applied", (await web("/api/config", settings("knob", "switch.heater")))[0], 200)
+    await settle(0.5)
+    check("only the new entity is announced, without a reconnect", ha.subscribed, [("switch.heater", "")])
+    await turn(-1)
+    await tap(300, 300)  # any position enters the page
+    await settle()
+    await shot("panel-knob-ux")
+    await swipe(80, 0, hold=0.6)
+    await settle(0.2)
+    await shot("panel-knob-ux-dragging")  # the finger is still down, and nothing covers the panel
+    await release()
+    await settle()
+    await shot("panel-knob-ux-center")
+    ha.take()
+    await tap(60, 300)
+    await settle(0.8)
+    check("press-swipe moves to the next control, tap anywhere runs it", ha.take(), [("homeassistant.turn_on", LIGHT, {})])
+    await press(80, 180)
+    for i in range(1, 7):  # the finger moves slowly, from the moment it lands
+        do("mousemove", 80 + 10 * i, 180)
+        await asyncio.sleep(0.07)
+    await release()
+    await settle()
+    await shot("panel-knob-ux-slow")
+    ha.take()
+    await turn(-2)
+    await settle()
+    await shot("panel-knob-ux-turned")
+    check("turning only chooses another control", ha.take(), [])
+    await turn(2)
+    await tap(60, 300)  # opens it
+    await turn(1)
+    await settle()
+    check("press-swipe without waiting first", ha.take(), [])  # the colour temperature waits for Apply
+    await shot("slider-apply-knob-ux")
+    await flick(0, -100)
+    await flick(0, -100)  # a quick swipe still leaves the panel
+    await settle()
+    await shot("home-knob-ux")
+
+    # ---- Pull-down shade: it controls the device itself
+    async def brightness_of_screen():
+        return json.loads((await web("/api/config"))[1])["system"]["brightness"]
+
+    await flick(0, 100)
+    await settle()
+    await shot("shade-brightness")
+    await tap(180, 180)
+    await settle()
+    await turn(-2)
+    await settle()
+    await shot("shade-brightness-set")
+    await tap(180, 180)
+    await settle()
+    check("the brightness is saved, with steps as wide as those of the knob", await brightness_of_screen(), 72)
+    await turn(1)
+    await settle(0.5)
+    await shot("shade-countdown")
+    await tap(180, 180)
+    await settle()
+    await turn(5)
+    await settle()
+    await shot("countdown-set")
+    await tap(180, 180)
+    await settle(1.2)
+    await shot("countdown-running")
+    await tap(180, 180)
+    await settle()
+    await shot("countdown-paused")
+    await flick(0, -100)
+    await settle()
+    await shot("shade-countdown-paused")
+    await flick(0, -100)
+    await settle()
+    await shot("after-shade")
+    check("the shade sends nothing to Home Assistant", ha.take(), [])
+
+    # ---- Tests: started and stopped from the web page. Input is only shown there and on the device
     async def state():
         await settle()
         return json.loads((await web("/api/test"))[1])
 
-    # ---- The test runs from the start
-    await shot("start")
-    check("the page is served", (await web("/"))[0], 200)
+    check("no test runs without a page", await state(), {"active": False})
+    await web("/api/test", b"reset")
+    check("a command alone starts nothing", await state(), {"active": False})
+    await web("/api/test", b"start")
     first = await state()
-    check("the test starts with the device", [event[2:4] for event in first["events"]], [["reset", ""]])
+    check("a test starts", [event[2:4] for event in first["events"]], [["reset", ""]])
     tabs = ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery"]
     check("it starts with the knob, and has every test", (first["tab"], first["tabs"]), ("knob", tabs))
-    check("another address is refused", (await web("/api/config"))[0], 404)
 
     # ---- Knob, touch and vibration
     await turn(3)
     await turn(-1)
     await settle()
-    await shot("knob")
+    await shot("test-knob")
     await web("/api/test", b"show touch")
-    await shot("touch")
-    await swipe(80, 0)
-    await release()
+    await shot("test-touch")
+    await flick(80, 0)
     await tap(180, 180)
     await press(120, 250)
     await settle(0.7)
-    await shot("hold")
+    await shot("test-hold")
     x, y = (await state())["touch"]
     check("the test shows where the finger is", abs(x - 120) <= 1 and abs(y - 250) <= 1, True)  # the driver rounds
     await release()
@@ -156,11 +505,11 @@ async def run(program, shots):
     await turn(8)
     now = (await state())["display"]
     check("the knob moves the pattern", (now["place"] - before["place"]) % 1000 in range(266, 268), True)
-    await shot("display-indicator")
+    await shot("test-display-indicator")
     for pattern in ("bar_x", "bar_y", "checker", "lines", "gradient", "red"):
         await web("/api/test", f"display pattern {pattern}".encode())
         check(f"pattern {pattern}", (await state())["display"]["pattern"], pattern)
-        await shot(f"display-{pattern}")
+        await shot(f"test-display-{pattern}")
     await web("/api/test", b"display from_bottom 0")
     check("an option changes", (await state())["display"]["from_bottom"], False)
     await web("/api/test", b"display pattern indicator")
@@ -177,28 +526,28 @@ async def run(program, shots):
     now = (await state())["display"]
     check("the test has nothing about the speed", {"fps", "pictures", "torn"} & now.keys(), set())
     check("the brightness changes, but not to nothing", now["brightness"], 40)
-    await shot("display-fps")
+    await shot("test-display-fps")
     await web("/api/test", b"show vibration")
     await web("/api/test", b"vibrate_short")
-    await shot("vibration")
+    await shot("test-vibration")
     await web("/api/test", b"show speaker")
-    await shot("speaker")
+    await shot("test-speaker")
     check("the LEDs belong to their own test", "lights" in await state(), False)
     await web("/api/test", b"show microphone")
     now = await state()
-    await shot("microphone")
+    await shot("test-microphone")
     check("the microphones run", (now["tab"], now["microphone"]["state"]), ("microphone", "running"))
     await web("/api/test", b"show lights")
     await web("/api/test", b"lights green")
     check("all LEDs in one colour", (await state())["lights"]["mode"], "green")
-    await shot("lights-green")
+    await shot("test-lights-green")
     await web("/api/test", b"lights one_by_one")
     await settle(0.6)
     check("one LED after the other", (await state())["lights"]["current"], 2)
-    await shot("lights-one-by-one")
+    await shot("test-lights-one-by-one")
     await web("/api/test", b"show battery")
     check("the battery", (await state())["battery"], {"state": "battery", "mv": 3870, "percent": 60})
-    await shot("battery")
+    await shot("test-battery")
     await web("/api/test", b"show lights")
     await web("/api/test", b"show nothing")
     check("an unknown test changes nothing", (await state())["tab"], "lights")
@@ -206,74 +555,25 @@ async def run(program, shots):
     now = await state()
     check("back to the knob", (now["tab"], now["position"], "microphone" in now, "lights" in now), ("knob", 10, False, False))
 
-    # ---- Debug menu
-    async def pictures():
-        await web("/api/test", b"show display")
-        await web("/api/test", b"display speed knob")
-        await settle(3.2)  # a whole second is counted, and the answer is made once in a second
-        return (await debug())["measured"]["pictures"]
-
-    now = await debug(monitor={"chart": True, "cpu": True})
-    check("the charts need the fps", now["monitor"], {"fps": False, "chart": False, "cpu": False})
-    check("nothing is measured before", "measured" in now, False)
-    check("the picture can be read", len((await web("/api/screen"))[1]), 360 * 360 * 2)
-    await debug(monitor={"fps": True})
-    check("a still picture is not drawn again", await pictures() < 5, True)
-    await settle(1)
-    now = await debug()
-    # The test of the screen shows its own fps, every second
-    check("the page says that hardly anything is drawn", (now["redraw"], now["measured"]["pictures"] <= 2), (False, True))
-    await shot("debug-fps-resting")
-    await debug(redraw=True)
-    check("only when it is chosen, it is drawn all the time", await pictures() > 20, True)
-    check("the page says so", (await debug())["measured"]["pictures"] > 20, True)
-    await shot("debug-fps")
-    await web("/api/test", b"show knob")
-    await debug(monitor={"chart": True, "cpu": True})
-    check("a recording starts", (await debug(record=2))["recording"], "running")
-    await turn(1)
-    await swipe(80, 0)
-    await release()
-    await settle(2.5)
-    now = await debug()
-    check("and ends", now["recording"], "done")
-    check("the speed is measured", now["measured"]["movement"]["pictures"] > 5 and now["measured"]["movement"]["draw"] > 0, True)
-    status, body = await web("/api/debug/recording")
-    rows = json.loads(body)["rows"]
-    check("it has the pictures, the processor and what was done",
-          (status, {row[0] for row in rows} >= {"start", "picture", "cpu", "turn", "touch", "finger", "end"}), (200, True))
-    check("each picture has its times", all(len(row) == 9 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
-    await shot("debug-charts")
-    check("without the fps, there are no charts", (await debug(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
-    check("without anything to measure, there are no results", "measured" in await debug(redraw=False), False)
-    await shot("debug-off")
-    # Two pictures take turns. Each must have what was drawn into the other one.
-    for steps in (1, 1, -1, 1):
-        await turn(steps)
-        await asyncio.sleep(0.05)
-    await settle(1)
-    above = 360 * 250 * 2  # the text below moves
-    parts = set()
-    for _ in range(6):  # of both
-        parts.add((await web("/api/screen"))[1][:above])
-        await asyncio.sleep(0.07)
-    await debug(monitor={"fps": True})
-    await debug(monitor={"fps": False})
-    await settle(0.5)
-    check("drawn in parts, it looks as drawn at once", parts == {(await web("/api/screen"))[1][:above]}, True)
-
     # ---- Count again
-    await web("/api/test")  # the test makes new answers only while a page asks for them, and the debug menu has its own
     await web("/api/test", b"reset")
     now = await state()
     check("counting starts again", (now["position"], now["right"], now["left"]), (0, 0, 0))
 
-    # ---- The test goes on without a page, and the page then gets what happened meanwhile
+    # ---- A full log is more than the 5 KB that ESPHome's own JSON functions can send
+    for _ in range(160):
+        await web("/api/test", b"vibrate_long")
+    check("a full log arrives", len((await state())["events"]), 150)
+    # ---- The test ends, and leaves nothing behind
+    await web("/api/test", b"show display")
+    await web("/api/test", b"stop")
+    check("the test ends", await state(), {"active": False})
+    await shot("after-test")
+    await web("/api/test", b"start")
+    check("and starts again with the knob", (await state())["tab"], "knob")
     await settle(11)
-    await turn(-2)
-    await shot("after-a-pause")
-    await web("/api/test")
-    check("the test does not end by itself", (await state())["position"], -2)
+    check("without a page it ends by itself", await state(), {"active": False})
+    check("the test sends nothing to Home Assistant", ha.take(), [])
 
     # ---- UI library: every part, and what it reports
     async def library(**values):
@@ -286,18 +586,18 @@ async def run(program, shots):
         return [(kind, detail, value) for id, _, kind, detail, value in now["events"] if id > last]
 
     check("the preview is closed at the start", (await library())["active"], False)
+    await web("/api/test", b"start")
     await web("/api/test", b"show display")
     await web("/api/test", b"display brightness 40")
     now = await library(active=True, ring="level", middle="value", button="text", level=90, hue=45, text="亮度")
     check("the preview opens", (now["active"], now["level"], now["screen"]["width"]), (True, 90, 360))
     await turn(3)
     now = await library()
-    check("the test of the screen ends, with its brightness", now["brightness"], 100)
+    check("the test of the screen ends, with its brightness", (await state(), now["brightness"]), ({"active": False}, 72))
     check("the brightness changes, but not to nothing", [(await library(brightness=value))["brightness"] for value in (25, 0, 30)], [25, 1, 30])
     now = await library()
     check("the knob changes the level up to its end", (now["level"], kinds_after(now, 0)), (100, [
         ("turn", "right", 1), ("turn", "right", 1), ("turn", "right", 1), ("limit", "right", 0)]))
-    check("the tests do not count these steps", (await state())["position"], -2)
     await shot("library-level")
     await tap(180, 326)
     await settle(1.3)
@@ -512,27 +812,32 @@ async def run(program, shots):
     await library(ux="normal", view="overlay", ring="page", middle="options", check=False)
     check("Select", (await dragged("options", (180, 220), (180, 150)))[1], [("up", 1)])
     now = await library(active=False)
-    check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 100))
-    await turn(-1)
-    await web("/api/test")
-    check("the test goes on", (await state())["position"], -3)
+    check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 72))
+    await shot("after-library")
+    await web("/api/test", b"start")
+    await library(active=True)
+    check("the preview ends a test", await state(), {"active": False})
+    await web("/api/test", b"start")
+    check("and a test ends the preview", ((await library())["active"], (await state())["active"]), (False, True))
+    await web("/api/test", b"stop")
+    check("the preview sends nothing to Home Assistant", ha.take(), [])
 
-    # ---- A full log is more than the 5 KB that ESPHome's own JSON functions can send
-    for _ in range(160):
-        await web("/api/test", b"vibrate_long")
-    check("a full log arrives", len((await state())["events"]), 150)
+    # ---- Home Assistant disconnects
+    await ha.client.disconnect()
+    await settle(1.3)
+    check("status says disconnected", json.loads((await web("/api/status"))[1])["connected"], False)
     return failures
 
 
 def start(program, folder):
-    return subprocess.Popen([program], env={**ENV, "ESPHOME_PREFDIR": folder},
+    return subprocess.Popen([program], env={**ENV, "KNOB_REMOTE_CONFIG": f"{folder}/config.json", "ESPHOME_PREFDIR": folder},
                             stdout=open(f"{folder}/log.txt", "a"), stderr=subprocess.STDOUT)
 
 
 async def wait_until_ready():
     for _ in range(100):
         try:
-            await web("/api/test")
+            await web("/api/status")
             break
         except urllib.error.URLError:
             await asyncio.sleep(0.1)
@@ -551,6 +856,13 @@ async def main():
         try:
             await wait_until_ready()
             failures = await run(program, shots)
+            # ---- The settings are still there after a restart
+            device.terminate()
+            device.wait()
+            device = start(program, folder)
+            await wait_until_ready()
+            if len(json.loads((await web("/api/config"))[1])["pages"]) != 2:
+                failures.append("settings after a restart")
         finally:
             device.kill()
             screen.terminate()

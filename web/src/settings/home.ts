@@ -1,0 +1,29 @@
+// The list of pages
+import { h } from "../common/dom";
+import { controlError } from "./checks";
+import { confirmDelete, grip, rename, sortable } from "./lists";
+import type { Control, Page, Panel } from "./model";
+import { controlsOf, newId, newPanel } from "./model";
+import { admin, store } from "./store";
+
+export function homeView() {
+  const rows = store.config.pages.map((p) => sortable(
+    h("div.row", {}, h("span.name", {}, p.name),
+      (!p.panels.length || controlsOf(p).some(controlError)) && h("span.bad", { title: "有需要修正的地方" }, "!"),
+      h("button.small", { onclick: () => rename(p, "重新命名 page") }, "重新命名"),
+      h("button.small.danger", { onclick: () => confirmDelete(p.name, () => store.config.pages.splice(store.config.pages.indexOf(p), 1)) }, "刪除"),
+      h("button", { onclick: () => openPage(p) }, "編輯 ›")), store.config.pages, p, grip()));
+  return h("div.narrow", {}, h("h2", {}, "Page"),
+    h("p.muted.small", {}, "一個 page 通常是一個電器。順序就是在裝置上轉旋鈕切換的順序。"),
+    rows, h("button", { disabled: store.config.pages.length >= 20, onclick: addPage }, store.config.pages.length >= 20 ? "最多 20 個 page" : "+ 新增 page"));
+}
+function addPage() {
+  const p: Page = { id: newId("p"), name: `Page ${store.config.pages.length + 1}`, hue: null, info_control: null, panels: [newPanel()] };
+  store.config.pages.push(p);
+  openPage(p);
+  rename(p, "新的 page 叫什麼？");
+}
+export function openPage(p: Page, pan?: Panel, c?: Control) {
+  store.view = { tab: "page", page: p.id, pageTab: "panels", panel: (pan || p.panels[0])?.id, control: (c || pan?.controls[0] || p.panels[0]?.controls[0])?.id };
+  admin.render();
+}

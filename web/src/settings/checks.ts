@@ -1,0 +1,67 @@
+// What stops the settings from being applied, and warnings. The device checks again.
+import type { Action, Control, Page, Panel } from "./model";
+import { BACK, collide, PROPERTIES, RUNNABLE, SWITCH_DOMAINS } from "./model";
+import { store } from "./store";
+
+export const ERRORS: Partial<Record<string, string>> = {
+  entity_missing: "還沒有填 Entity ID",
+  entity_invalid: "Entity ID 的格式不對，例如 light.bedroom",
+  entity_type: "Entity ID 的類型不符合這個元件",
+  action_missing: "還沒有填 HA action",
+  action_invalid: "HA action 的格式不對，例如 light.toggle",
+  range_invalid: "最大值要大於最小值，每格的變化量要大於 0",
+  property_missing: "還沒有選擇要調整的項目",
+  type_unknown: "這個版本不支援這種元件",
+  no_panel: "這個 page 沒有 panel",
+  too_many_pages: "Page 最多 20 個",
+  json_invalid: "設定檔的格式不對",
+  save_failed: "裝置儲存失敗，可能是空間不足",
+  too_big: "設定太大，裝置放不下",
+};
+
+const ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+const domain = (id: string) => id.split(".")[0];
+
+function checkAction(action: Action) {
+  if (action.entity && !ID_PATTERN.test(action.entity)) return "entity_invalid";
+  if (!action.name) return action.entity && RUNNABLE.includes(domain(action.entity)) ? null : "action_missing";
+  return ID_PATTERN.test(action.name) ? null : "action_invalid";
+}
+function checkEntity(id: string, domains: string[]) {
+  if (!id) return "entity_missing";
+  if (!ID_PATTERN.test(id)) return "entity_invalid";
+  return domains.includes(domain(id)) ? null : "entity_type";
+}
+/** The first problem of a control that stops the settings from being applied. The device checks again. */
+export function controlError(c: Control): string | null {
+  const fromDevice = store.deviceErrors.find((e) => e.where === c.id);
+  let code: string | null = null;
+  if (c.type === "button") code = checkAction(c.action);
+  else if (c.type === "plus_minus") code = checkAction(c.up) || checkAction(c.down);
+  else if (c.type === "switch") code = checkEntity(c.entity, SWITCH_DOMAINS);
+  else if (c.type === "slider") {
+    if (!PROPERTIES[c.property]) code = "property_missing";
+    else if (!(c.max > c.min) || !(c.step > 0)) code = "range_invalid";
+    else code = checkEntity(c.entity, PROPERTIES[c.property][1]);
+  } else code = "type_unknown";
+  return code || fromDevice?.code || null;
+}
+/** Controls that overlap another one or the back button. Only a warning. */
+export function overlapping(p: Panel) {
+  const bad = new Set<string>();
+  p.controls.forEach((c, i) => {
+    if (c.layout.type === "border" && collide(c.layout, BACK)) bad.add(c.id);
+    for (const other of p.controls.slice(i + 1)) {
+      if (c.layout.type !== other.layout.type) continue;
+      if (c.layout.type === "center" || collide(c.layout, other.layout)) bad.add(c.id).add(other.id);
+    }
+  });
+  return bad;
+}
+export function firstError(): { page: Page; panel?: Panel; control?: Control } | null {
+  for (const p of store.config.pages) {
+    if (!p.panels.length) return { page: p };
+    for (const pan of p.panels) for (const c of pan.controls) if (controlError(c)) return { page: p, panel: pan, control: c };
+  }
+  return null;
+}

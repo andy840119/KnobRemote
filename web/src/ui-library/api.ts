@@ -51,5 +51,5 @@ export async function readLibrary(): Promise<Library> {
   return (await check(await fetch("api/library"))).json();
 }
 export async function sendLibrary(command: Command) {
-  await check(await fetch("api/library", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(command) }));
+  await check(await fetch("api/library", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(command) }));
 }

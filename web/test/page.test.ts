@@ -1,4 +1,5 @@
-// Opens the built page in a browser, with a device that only exists here, and uses every test.
+// Opens the built page in a browser, with a device that only exists here. Uses the settings, every hardware test, the preview of the UI library and
+// the debug menu.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -7,10 +8,13 @@ import { after, before, beforeEach, test } from "node:test";
 import { type Browser, chromium, type Page } from "playwright";
 import type { Command, Debug, Measured } from "../src/debug/api";
 import type { State, Tab } from "../src/hardware-test/api";
+import type { DeviceError, Status } from "../src/settings/api";
+import type { Config } from "../src/settings/model";
 import type { Command as LibraryCommand, Library } from "../src/ui-library/api";
 
 const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
 const newState = (): State => ({
+  active: true,
   tab: "knob", tabs: ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery"],
   steps_per_turn: 30, position: 3, left: 1, right: 4, lines: [{ pin: 3 }, { pin: 2 }], sound: "idle",
   events: [[1, 1000, "reset", "", 0], [2, 5000, "line", "low", 1], [3, 9000, "step", "", 1], [4, 9500, "swipe", "left", 0]],
@@ -20,6 +24,17 @@ const newState = (): State => ({
   battery: { state: "battery", mv: 3900, percent: 70 },
   lights: { mode: "one_by_one", count: 13, current: 2 },
   motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
+});
+
+const newConfig = (): Config => ({
+  version: 1, system: { ux: "normal", brightness: 80, screen_timeout: 60, vibration: true }, theme: { hue: 210 },
+  pages: [
+    { id: "p1", name: "臥室燈", hue: 45, info_control: null, panels: [{ id: "n1", name: "Panel 1", controls: [
+      { id: "c1", type: "slider", name: "亮度", icon: "brightness-6", hue: null, layout: { type: "border", angle: 0, width: 100 },
+        entity: "light.bedroom", property: "brightness", min: 0, max: 100, step: 5, unit: "%", immediate: true },
+      { id: "c2", type: "switch", name: "電燈", icon: "lightbulb", hue: null, layout: { type: "center", angle: 0, width: 60 }, entity: "light.bedroom" }] }] },
+    { id: "p2", name: "冷氣", hue: 200, info_control: null, panels: [{ id: "n2", name: "Panel 1", controls: [] }] },
+  ],
 });
 
 const newLibrary = (): Library => ({
@@ -32,6 +47,8 @@ const newDebug = (): Debug => ({ screen: { width: 4, height: 2, swapped: true },
 const newMeasured = (): Measured => ({ pictures: 0, refresh: 16600, tearing: { pictures: 200, torn: 1 } });
 
 let state = newState(), library = newLibrary(), measured = newMeasured(), debugReads = 0, debug = newDebug(), commands: string[] = [], screenReads = 0;
+let config = newConfig(), status: Status, refused: DeviceError[] = [];
+let testing = false;  // is a test running on the device?
 const errors: string[] = [];
 let browser: Browser, page: Page;
 const server = createServer((request, answer) => {
@@ -39,7 +56,7 @@ const server = createServer((request, answer) => {
     answer.setHeader("Content-Type", "text/html");
     answer.end(readFileSync(PAGE));
   } else if (request.url === "/api/test" && request.method === "GET") {
-    answer.end(JSON.stringify(state));
+    answer.end(JSON.stringify(testing ? state : { active: false }));
   } else if (request.url === "/api/library" && request.method === "GET") {
     answer.end(JSON.stringify(library));
   } else if (request.url === "/api/library") {
@@ -73,8 +90,21 @@ const server = createServer((request, answer) => {
     let body = "";
     request.on("data", (part) => { body += part; }).on("end", () => {
       commands.push(body);
+      if (body === "start") testing = true;
+      if (body === "stop") testing = false;
       if (body.startsWith("show ")) state.tab = body.slice(5) as Tab;
       answer.end();
+    });
+  } else if (request.url === "/api/status") {
+    answer.end(JSON.stringify(status));
+  } else if (request.url === "/api/config" && request.method === "GET") {
+    answer.end(JSON.stringify(config));
+  } else if (request.url === "/api/config") {
+    let body = "";
+    request.on("data", (part) => { body += part; }).on("end", () => {
+      if (refused.length) answer.statusCode = 422;
+      else config = JSON.parse(body);
+      answer.end(JSON.stringify({ errors: refused }));
     });
   } else {
     answer.statusCode = 404;
@@ -96,6 +126,10 @@ beforeEach(async () => {
   library = newLibrary();
   debug = newDebug();
   measured = newMeasured();
+  testing = false;
+  config = newConfig();
+  status = { connected: true, vibration: true, name: "knob" };
+  refused = [];
   commands = [];
   errors.length = 0;
   page = await browser.newPage();
@@ -109,16 +143,120 @@ async function sent(command: string) {
   assert.ok(commands.includes(command), `${command} was not sent, only ${commands.join(", ")}`);
 }
 async function press(name: string, command: string) {
-  await page.locator("#panel").getByRole("button", { name, exact: true }).click();
+  await page.locator("#test-panel").getByRole("button", { name, exact: true }).click();
   await sent(command);
 }
+async function start() {
+  await page.locator("#tabs").getByRole("button", { name: "測試" }).click();
+  await page.click("#test-start");
+  await page.locator("#test-tabs button").first().waitFor();
+}
 async function show(tab: Tab) {
-  await page.click(`#tabs [data-key=${tab}]`);
-  await page.locator(`#tabs [data-key=${tab}][aria-selected=true]`).waitFor();
+  if (!testing) await start();
+  await page.click(`#test-tabs [data-key=${tab}]`);
+  await page.locator(`#test-tabs [data-key=${tab}][aria-selected=true]`).waitFor();
   assert.deepEqual(await page.locator("[data-tab]:visible").evaluateAll((parts) => parts.map((part) => (part as HTMLElement).dataset.tab)), [tab]);
   assert.deepEqual(errors, []);
 }
+/** Waits until the device has these settings */
+async function saved(isRight: (config: Config) => boolean) {
+  for (let i = 0; i < 100 && !isRight(config); i++) await new Promise((done) => setTimeout(done, 20));
+  assert.ok(isRight(config), JSON.stringify(config));
+}
+const button = (name: string) => page.getByRole("button", { name, exact: true });
+const field = (name: string) => page.locator("#main label.field", { has: page.locator(`span:text-is("${name}")`) }).locator("input, select");
+const edit = (name: string) => page.locator(".row", { hasText: name }).getByRole("button", { name: "編輯" }).click();
 const has = (selector: string, text: string) => page.locator(selector, { hasText: text }).first().waitFor({ timeout: 5000 });
+
+test("settings: change a control and apply", async () => {
+  await has("#link.on", "已連上 Home Assistant");
+  assert.ok(await page.locator("#apply").isDisabled());
+  await edit("臥室燈");
+  await field("名稱").fill("床頭燈");
+  await has("#tree", "床頭燈");
+  await has("#status", "有未套用的修改");
+  await field("最大值").fill("0");
+  await has("#notes", "最大值要大於最小值");
+  await page.click("#apply");
+  await has("#status", "還有需要修正的地方");
+  await field("最大值").fill("90");
+  await page.click("#apply");
+  await has("#status", "已套用");
+  await saved(({ pages }) => { const c = pages[0].panels[0].controls[0]; return c.name === "床頭燈" && c.type === "slider" && c.max === 90; });
+  assert.deepEqual(errors, []);
+});
+
+test("settings: add a page and controls, delete and sort", async () => {
+  await button("+ 新增 page").click();
+  await page.locator("dialog input").fill("風扇");
+  await button("確定").click();
+  for (const name of ["Slider", "Switch", "Button", "Plus / Minus Slider"]) {
+    await button("+ 新增 control").click();
+    await page.locator("dialog .choice", { has: page.locator(`b:text-is("${name}")`) }).click();
+  }
+  assert.equal(await page.locator(".preview [data-id]").count(), 4);
+  await page.locator("#properties").getByRole("button", { name: "刪除" }).click();
+  await page.locator("dialog").getByRole("button", { name: "刪除" }).click();
+  assert.equal(await page.locator(".preview [data-id]").count(), 3);
+  await button("‹ Home").click();
+  await page.locator(".row", { hasText: "風扇" }).locator(".handle").press("ArrowUp");
+  assert.deepEqual(await page.locator(".row .name").allTextContents(), ["臥室燈", "風扇", "冷氣"]);
+  assert.deepEqual(errors, []);
+});
+
+test("settings: move a control in the preview", async () => {
+  await edit("臥室燈");
+  const box = (await page.locator(".preview").boundingBox())!, middle = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await page.mouse.move(middle[0], middle[1] - box.height * 0.39);
+  await page.mouse.down();
+  await page.mouse.move(middle[0] + box.width * 0.39, middle[1], { steps: 5 });
+  await page.mouse.up();
+  assert.equal(await field("角度").inputValue(), "90");
+  assert.deepEqual(errors, []);
+});
+
+test("settings: what the device refuses", async () => {
+  refused = [{ where: "c2", code: "entity_type" }];
+  await edit("臥室燈");
+  await field("名稱").fill("床頭燈");
+  await page.click("#apply");
+  await page.locator("#tree .bad").waitFor();
+  assert.equal(config.pages[0].panels[0].controls[0].name, "亮度");
+  assert.deepEqual(errors, []);
+});
+
+test("settings: info card, system, and the brightness set on the device", async () => {
+  await edit("臥室燈");
+  await button("Info card").click();
+  await field("選擇").selectOption("c2");
+  await has(".preview text", "開啟");
+  await button("‹ Home").click();
+  await button("System").click();
+  status.brightness = 45;
+  await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#main input[type=range]")?.value === "45", null, { timeout: 8000 });
+  await field("操作模式").selectOption("knob");
+  await page.click("#apply");
+  await saved(({ system, pages }) => system.ux === "knob" && system.brightness === 45 && pages[0].info_control === "c2");
+  assert.deepEqual(errors, []);
+});
+
+test("tests: start, stop, leave the tab, and ended by the device", async () => {
+  await button("測試").click();
+  assert.deepEqual(commands, [], "nothing starts before the user wants it");
+  await start();
+  await page.click("#test-stop");
+  await sent("stop");
+  await page.locator("#test-start").waitFor();
+  commands = [];
+  await start();
+  await button("Home").click();
+  await sent("stop");
+  assert.ok(await page.locator("#hardware-test").isHidden());
+  await start();
+  testing = false;
+  await has("#test-end-message", "裝置已經結束測試");
+  assert.deepEqual(errors, []);
+});
 
 test("knob: counts, log and comparison", async () => {
   await show("knob");
@@ -204,7 +342,7 @@ test("log: restart of the device and download", async () => {
 });
 
 async function openLibrary() {
-  await page.click("#parts [data-key=library]");
+  await button("UI library").click();
   await sent('{"active":true}');
   await has("#library-list [aria-pressed=true]", "全螢幕 UI");
 }
@@ -262,7 +400,7 @@ test("UI library: values and operations", async () => {
   await sent('{"brightness":40}');
   await page.getByLabel("外圈").selectOption("spectrum");
   await sent('{"ring":"spectrum"}');
-  await page.getByLabel("色相", { exact: true }).fill("200");
+  await page.locator("#ui-library").getByLabel("色相", { exact: true }).fill("200");
   await sent('{"hue":200}');
   await page.getByLabel("沒有顏色").check();
   await sent('{"hue":-1}');
@@ -301,13 +439,13 @@ test("UI library: shows the picture of the device", async () => {
   });
 });
 
-test("UI library: opens again after loading the page, and the test closes it", async () => {
+test("UI library: opens again after loading the page, and another tab closes it", async () => {
   library.active = true;
   await page.reload();
   await page.locator("#ui-library:visible").waitFor();
-  await page.click("#parts [data-key=test]");
+  await button("Home").click();
   await sent('{"active":false}');
-  await page.locator("#hardware-test:visible").waitFor();
+  await has(".row", "臥室燈");
   assert.equal(await page.locator("#ui-library").isVisible(), false);
 });
 
@@ -325,7 +463,7 @@ test("debug: the device shows its speed", async () => {
   await chart.check();
   await sent('{"monitor":{"chart":true}}');
   await has("#debug-frames-summary", "50 fps，每張平均花 20 ms，最慢 30 ms，共 12 張");
-  await page.click("#tabs [data-key=touch]");
+  await button("System").click();
   assert.equal(await fps.isVisible(), true, "it stays open with the rest of the page");
   await fps.uncheck();
   await page.waitForFunction(() => document.getElementById("debug-open")!.textContent === "Debug");
@@ -363,6 +501,7 @@ test("debug: drawing all the time is a choice of its own", async () => {
 });
 
 test("debug: the picture of the test waits while the device measures", async () => {
+  await show("knob");
   const note = page.locator("#dial-area .paused-note"), picture = () => page.locator("#dial").innerHTML();
   assert.equal(await note.isVisible(), false);
   await page.getByRole("button", { name: "Debug" }).click();

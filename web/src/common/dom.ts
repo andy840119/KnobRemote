@@ -5,6 +5,9 @@ export type Children = Child | Children[];
 type Props = Record<string, unknown>;
 type Attributes = Record<string, string | number | undefined>;
 
+/** Like $(), for an element that is only there sometimes */
+export const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
 export function $<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
   if (!el) throw new Error(`No element with the id ${id}`);
