@@ -4,10 +4,9 @@
 control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
 and is set up from a web page on the device itself.
 
-> **Status: hardware test.** The firmware drives the screen, touch, knob, vibration, sound and LEDs of the first
-> board, and shows a test for each part on the device and on its web page. The web page can also show the first parts of
-> the [UI library](components/knob_ui/README.md) on the device. Pages, controls and the connection to
-> Home Assistant are not included yet, so the pictures and the configuration below show the plan.
+> **Status: prototype.** Four controls work: button, plus / minus slider, slider and switch. The firmware runs on the
+> first board and is being tested there. The web page can also show every part of the [UI library](components/knob_ui/README.md)
+> on the device. The configuration below may still change.
 
 To try it without a knob, see [`dev/`](dev/README.md).
 
@@ -32,11 +31,11 @@ These are design drawings, not photos of a device. The screens are shown in Trad
 
 Every screen is explained in [`design/device/`](design/device/README.md).
 
-Pages, controls and colours are set up in the browser. This is a sketch of the page editor:
+Pages, controls and colours are set up in the browser. This is a sketch of the finished page editor:
 
 <img src="spec/web/images/control-panels.svg" width="700" alt="Page editor: the list of panels and controls, a round preview, and the properties of the selected control">
 
-## Usage (planned)
+## Usage
 
 You load KnobRemote directly from GitHub in your ESPHome configuration. A preset in
 [`knobs/`](knobs/README.md) describes your hardware and loads the components, so you only pass what you want to change.
@@ -80,7 +79,7 @@ See [`knobs/`](knobs/README.md). The first board is the JC3636F318.
 | Folder | Content |
 | --- | --- |
 | [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
-| [`components/`](components/) | The `knob_remote` ESPHome component (hardware drivers and the test), `es8389` for the audio chip, and `esp32s31_adc` for voltages |
+| [`components/`](components/) | The `knob_remote` ESPHome component (screens, web page, Home Assistant connection and hardware test), `es8389` for the audio chip, and `esp32s31_adc` for voltages |
 | [`examples/`](examples/) | Complete device configurations |
 | [`design/device/`](design/device/README.md) | Drawings of every device screen and the shared UI components (SVG, Traditional Chinese) |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |

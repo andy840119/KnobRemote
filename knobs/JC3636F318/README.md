@@ -7,7 +7,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | [`config.yaml`](config.yaml) | The preset (ESPHome package) for this board |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
-**Status:** hardware test, being checked on the board. The web page has a section for each part, and the device shows the same test.
+**Status:** prototype, being tested on the board. The **測試** (test) tab of the web page has a test for each part.
 
 ## Installing over USB
 
@@ -59,8 +59,8 @@ This information comes from a hardware test configuration for this board.
 
 ## Not confirmed yet
 
-The web page shows every change of the two knob lines, the steps made from them, and the touch gestures.
-Open the address at the bottom of the test screen.
+The **測試** tab of the web page shows every change of the two knob lines, the steps made from them, and the touch
+gestures.
 
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
@@ -86,3 +86,11 @@ direction in which the screen reads; one part after the other made lines flicker
 has patterns and options to check this. See [`frame.h`](../../components/knob_remote/frame.h).
 The screen is mirrored vertically, so it should read the picture from the bottom. If tearing gets worse with the
 signal, try `from_bottom: false`.
+
+## Pull-down shade
+
+Swipe down on Home or on a panel. It holds the screen brightness and a countdown.
+
+- **Time:** comes from Home Assistant, so it is empty until the first connection.
+- **Battery:** only shown while the device runs on it. With USB plugged in, its level cannot be read.
+- **Sound:** not in the shade yet.

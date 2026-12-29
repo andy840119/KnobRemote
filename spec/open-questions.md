@@ -20,7 +20,7 @@
 
 - 各裝置還沒確認的硬體項目，例如 [JC3636F318](../knobs/JC3636F318/README.md#not-confirmed-yet)。
 - Button 閃一下的時間，以及怎樣算同一次旋轉，見 [controls.md](device/controls.md#button-的回饋)。
-- 新增 entity 時，不重新啟動、只和 HA 重新連線的做法是否可行。
+- 新增 entity 時，直接在現有連線通知 HA 的做法，在真正的 HA 上是否可行。目前只用模擬的 HA 測過。
 - 滑動和按壓滑動的分界，見 [interaction.md](device/interaction.md#觸控手勢)。
 - 拖動畫面時跟得順不順，見 [animation.md](device/animation.md#跟著手指)。
 - 中文字型的容量和顯示速度。
