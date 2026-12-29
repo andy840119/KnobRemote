@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "moment.h"
+
 // The objects the user edits on the web page. See spec/model/.
 // Plain C++: nothing in this file depends on LVGL or on Home Assistant.
 
@@ -20,7 +22,24 @@ static constexpr int HUE_NONE = -1;     ///< white and grey
 static constexpr float BACK_ANGLE = 180.0f;
 static constexpr float BACK_WIDTH = 60.0f;
 
-enum class ControlType : uint8_t { BUTTON, SWITCH, SLIDER, PLUS_MINUS };
+enum class ControlType : uint8_t {
+  BUTTON,
+  SWITCH,
+  SLIDER,
+  PLUS_MINUS,
+  SELECT,
+  TEXT_SELECT,
+  COLOR,
+  DATE,
+  TIME,
+  DATETIME,
+  // Can only be read
+  SENSOR,
+  BINARY_SENSOR,
+  EVENT,
+  DEVICE_TRACKER,
+  WEATHER,
+};
 enum class LayoutType : uint8_t { BORDER, CENTER };
 
 /// A Home Assistant action, for example light.turn_on
@@ -28,6 +47,7 @@ struct Action {
   std::string name;
   std::string entity;
   std::vector<std::pair<std::string, std::string>> data;
+  bool plain{false};  ///< the data are texts as they are, and not templates
 };
 
 /// How a slider reads and writes one property of an entity
@@ -38,6 +58,25 @@ struct SliderProperty {
   const char *action;     ///< without a dot: prefixed with the entity's domain
   const char *data_key;
   float scale;  ///< from the attribute to the shown value
+};
+
+/// How a Select reads and writes one of a few options
+struct SelectSource {
+  const char *key;        ///< name in the JSON
+  const char *domains;    ///< space separated
+  const char *attribute;  ///< nullptr: the state itself
+  const char *options;    ///< the attribute with all options
+  const char *action;     ///< without a dot: prefixed with the entity's domain
+  const char *data_key;
+  bool translated;  ///< Home Assistant has the same few words for every device
+};
+
+/// One day of the forecast
+struct WeatherDay {
+  int offset;   ///< 0: today
+  int weekday;  ///< 0: Sunday
+  std::string condition;
+  std::string high, low;  ///< empty when they are not known
 };
 
 struct Control {
@@ -51,11 +90,14 @@ struct Control {
   LayoutType layout{LayoutType::BORDER};
   float angle{0};
   float width{60};
-  std::string entity;                       // Switch, Slider
-  const SliderProperty *property{nullptr};  // Slider
-  float min{0}, max{100}, step{5};          // Slider
-  std::string unit;                         // Slider
-  bool immediate{true};                     // Slider
+  std::string entity;                       // all but Button and Plus / Minus Slider
+  const SliderProperty *property{nullptr};  // Slider, Color
+  const SelectSource *source{nullptr};      // Select
+  float min{0}, max{100}, step{5};          // Slider. For Select and Color they are set to what fits.
+  std::string unit;                         // Slider, and what can only be read: empty for the one of Home Assistant
+  std::string attribute;                    // Sensor: shown instead of the state, for example current_temperature
+  int decimals{-1};                         // what can only be read: -1 for all that Home Assistant sends
+  bool immediate{true};                     // Slider, Select, Text-select, Color
   bool whole{false};                        // Slider: shown without decimals, whatever the step is
   Action action;                            // Button
   Action up, down;                          // Plus / Minus Slider
@@ -63,12 +105,42 @@ struct Control {
   // --- Runtime state ---
   std::string ha_name;      // used when name is empty
   bool is_on{false};        // Switch
-  float value{NAN};         // Slider: last value from Home Assistant, or sent to it
-  float draft{NAN};         // Slider: value being edited
-  bool unsent{false};       // Slider: draft still has to be sent
+  std::vector<std::string> options;  // Select: from Home Assistant. Text-select: from the settings
+  // Slider, Color, and Select as the index of the option
+  float value{NAN};         // last value from Home Assistant, or sent to it
+  float draft{NAN};         // value being edited
+  bool unsent{false};       // draft still has to be sent
   uint32_t sent_at{0};      // ms
   uint32_t settle_until{0};  // ms: ignore what Home Assistant reports until then
   bool settling{false};
+  float companion{NAN};     // Color: the saturation. A Slider for the saturation: the hue. They are sent together.
+  Moment moment, moment_draft;  // Date, Time, Datetime
+  bool moment_known{false}, moment_changed{false};
+  int field{Moment::MONTH};  // of the date: the number that the knob changes
+  std::string state;         // what can only be read: as Home Assistant sends it
+  std::string device_class, ha_unit;
+  int64_t happened_at{0};  // Event: seconds since 1970, 0 when it never happened
+  int64_t seconds_ago{0};
+  std::vector<WeatherDay> days;  // Weather
+  size_t day{0};                 // the one on the screen
+
+  bool is_date() const {
+    return this->type == ControlType::DATE || this->type == ControlType::TIME || this->type == ControlType::DATETIME;
+  }
+  bool is_select() const { return this->type == ControlType::SELECT || this->type == ControlType::TEXT_SELECT; }
+  bool is_read_only() const { return this->type >= ControlType::SENSOR; }
+  /// The knob moves a value between min and max
+  bool has_value() const {
+    return this->type == ControlType::SLIDER || this->type == ControlType::COLOR || this->is_select();
+  }
+  /// Nothing is sent until the user applies it
+  bool needs_apply() const { return this->is_date() || (this->has_value() && !this->immediate); }
+  /// There is something to apply
+  bool is_changed() const { return this->is_date() ? this->moment_changed : !std::isnan(this->draft); }
+  /// Fields of the date that this control has: from the first to before the last
+  int first_field() const { return this->type == ControlType::TIME ? Moment::HOUR : Moment::YEAR; }
+  int last_field() const { return this->type == ControlType::DATE ? Moment::DAY : Moment::MINUTE; }
+  const Moment &shown_moment() const { return this->moment_changed ? this->moment_draft : this->moment; }
 
   const std::string &title() const { return this->name.empty() ? this->ha_name : this->name; }
   float shown() const { return std::isnan(this->draft) ? this->value : this->draft; }
@@ -77,6 +149,8 @@ struct Control {
 struct Panel {
   std::string name;
   std::vector<std::unique_ptr<Control>> controls;
+  /// The one that the knob adjusts: the first that can be operated, or nullptr
+  Control *main_control() const;
 };
 
 struct Page {

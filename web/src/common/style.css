@@ -36,7 +36,7 @@ h3:first-child { margin-top: 0; }
 label.field { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 :is(.test, #ui-library, #debug) .actions:not(.end) { flex-wrap: wrap; justify-content: flex-start; margin-top: 0; }
-input[type=text], input[type=number], select { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+input[type=text], input[type=number], textarea, select { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 input[type=range] { width: 100%; accent-color: var(--accent); }
 .screen text { font-weight: 600; font-family: Barlow, system-ui, "Noto Sans TC", sans-serif; text-anchor: middle; dominant-baseline: central; }
 .narrow { max-width: 720px; margin: auto; }

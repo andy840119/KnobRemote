@@ -37,12 +37,20 @@ def chinese(font_path):
     chars = "".join(sorted(wanted & available))
     lines = [
         "# Common Chinese characters: level 1 of Big5 (traditional) and of GB 2312 (simplified).",
-        f"# {len(chars)} characters, {len(wanted - available)} left out because Noto Sans TC does not have them.",
+        f"# {len(chars)} characters, {len(wanted - available)} others are in glyphs-simplified.yaml.",
         "# Made by dev/build_glyphs.py",
         *(f'- "{chars[i : i + 50]}"' for i in range(0, len(chars), 50)),
     ]
     (OUT / "glyphs-chinese.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(lines[1])
+    # Characters that only simplified Chinese has come from its own font
+    rest = "".join(sorted(wanted - available))
+    lines = [
+        f"# {len(rest)} common simplified characters that Noto Sans TC does not have. They come from Noto Sans SC.",
+        "# Made by dev/build_glyphs.py",
+        *(f'- "{rest[i : i + 50]}"' for i in range(0, len(rest), 50)),
+    ]
+    (OUT / "glyphs-simplified.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def icons():

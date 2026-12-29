@@ -18,6 +18,10 @@ nav button[aria-current=true] { color: var(--text); border-color: var(--accent);
 .handle { cursor: grab; color: var(--muted); user-select: none; }
 .number { color: var(--muted); width: 1.4em; text-align: right; font-variant-numeric: tabular-nums; }
 .warned { color: var(--warn); font-weight: 700; }
+.group { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px 4px 8px; margin: 4px 0; }
+.group.over { box-shadow: 0 -2px 0 var(--accent); }
+.group-name { font-weight: 600; margin-left: 8px; }
+.actions-left { display: flex; flex-wrap: wrap; }
 .panel-items { margin: 0 0 12px 8px; }
 
 label.check { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
@@ -42,4 +46,6 @@ footer span { flex: 1; }
 #theme { position: fixed; right: 20px; bottom: 136px; width: min(320px, calc(100vw - 40px)); box-shadow: 0 6px 24px #0004; z-index: 2; }
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); width: min(420px, 92vw); padding: 20px; }
 dialog::backdrop { background: #0006; }
+dialog .choices { max-height: min(60vh, 560px); overflow: auto; }
 dialog .choice { display: block; width: 100%; text-align: left; border: 1px solid var(--line); padding: 10px 14px; margin-bottom: 8px; }
+textarea { box-sizing: border-box; font: inherit; resize: vertical; }

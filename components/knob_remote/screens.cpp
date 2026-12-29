@@ -4,8 +4,11 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 
+#include "states.h"
 #include "style.h"
+#include "texts.h"
 
 namespace esphome::knob_remote {
 
@@ -51,23 +54,102 @@ static bool is_property(const Control &control, const char *key) {
   return control.property != nullptr && std::strcmp(control.property->key, key) == 0;
 }
 
+// ---------------- Select, Color and dates ----------------
+
+/// The colours of the options go by order, because Home Assistant only has names
+static constexpr int OPTION_HUES[] = {200, 165, 95, 15, 280, 45, 330, 240};
+
+static std::string option_text(const Control &control, size_t index) {
+  const std::string &option = control.options[index];
+  if (control.source != nullptr && control.source->translated)
+    return translate_option(option);
+  return is_off_option(option) ? tr(texts::OFF) : option;
+}
+
+static std::vector<MiddleOptions::Option> options_of(const Control &control) {
+  std::vector<MiddleOptions::Option> options;
+  size_t colored = 0;
+  for (size_t i = 0; i < control.options.size(); i++) {
+    const bool off = is_off_option(control.options[i]);
+    options.push_back({.text = option_text(control, i),
+                       .hue = off ? HUE_NONE : OPTION_HUES[colored++ % std::size(OPTION_HUES)]});
+  }
+  return options;
+}
+
+/// Something is chosen, and not "off". A Select without "off" is never on.
+static bool is_option_on(const Control &control) {
+  const bool has_off = std::any_of(control.options.begin(), control.options.end(), is_off_option);
+  return has_off && !std::isnan(control.shown()) && !is_off_option(control.options[std::lround(control.shown())]);
+}
+
+static std::string short_date(const Moment &moment) {
+  char text[24];
+  snprintf(text, sizeof(text), "%02d/%02d", moment.fields[Moment::MONTH], moment.fields[Moment::DAY]);
+  return text;
+}
+
+static std::string state_text(const Control &control) {
+  switch (control.type) {
+    case ControlType::SWITCH:
+      return tr(control.is_on ? texts::ON : texts::OFF);
+    case ControlType::SLIDER:
+      return format_short(control);
+    case ControlType::SELECT:
+    case ControlType::TEXT_SELECT:
+      return std::isnan(control.shown()) ? style::TEXT_UNKNOWN : option_text(control, std::lround(control.shown()));
+    case ControlType::DATE:
+    case ControlType::DATETIME:
+      return control.moment_known ? short_date(control.shown_moment()) : style::TEXT_UNKNOWN;
+    case ControlType::TIME:
+      return control.moment_known ? control.shown_moment().time().substr(0, 5) : style::TEXT_UNKNOWN;
+    default:
+      return control.is_read_only() ? read(control).short_text : control.title();
+  }
+}
+
 /// The one line that a control shows on a panel: its name or its state
 static std::string panel_text(const Control &control) {
-  if (!control.show_state)
-    return control.title();
-  if (control.type == ControlType::SWITCH)
-    return control.is_on ? style::TEXT_ON : style::TEXT_OFF;
-  return control.type == ControlType::SLIDER ? format_short(control) : control.title();
+  return control.show_state ? state_text(control) : control.title();
+}
+
+static const char *default_icon(const Control &control) {
+  switch (control.type) {
+    case ControlType::BUTTON:
+      return "gesture-tap-button";
+    case ControlType::SWITCH:
+      return "power";
+    case ControlType::SLIDER:
+      return "brightness-6";
+    case ControlType::PLUS_MINUS:
+      return "plus";
+    case ControlType::SELECT:
+      return "format-list-bulleted";
+    case ControlType::TEXT_SELECT:
+      return "text-box-outline";
+    case ControlType::COLOR:
+      return "palette";
+    case ControlType::DATE:
+      return "calendar";
+    case ControlType::TIME:
+      return "clock-outline";
+    case ControlType::DATETIME:
+      return "calendar-clock";
+    case ControlType::EVENT:
+      return "gesture-tap-button";
+    case ControlType::BINARY_SENSOR:
+      return "check-circle";
+    default:
+      return "gauge";
+  }
 }
 
 const char *Screens::control_glyph_(const Control &control) const {
   std::string name = control.icon;
-  if (name.empty()) {
-    name = control.type == ControlType::BUTTON   ? "gesture-tap-button"
-           : control.type == ControlType::SWITCH ? "power"
-           : control.type == ControlType::SLIDER ? "brightness-6"
-                                                 : "plus";
-  }
+  if (name.empty() && control.is_read_only())
+    name = read(control).icon;
+  if (name.empty())
+    name = default_icon(control);
   if (control.type == ControlType::SWITCH) {
     // Some icons have a version for on and for off
     const char *state = this->canvas_.glyph(name + (control.is_on ? "-on" : "-off"));
@@ -84,6 +166,7 @@ void Screens::setup(lv_obj_t *screen) {
   this->below_ = this->canvas_.layer(this->root_);
   this->base_ = this->canvas_.layer(this->below_);
   this->shade_.setup(this->below_);
+  this->reading_.setup(this->root_);
   this->overlay_.setup(this->root_);
   this->overlay_.set_on_cover([this](bool covered) { lv_obj_set_hidden(this->below_, covered); });
 }
@@ -107,9 +190,9 @@ void Screens::show_empty(const std::string &url, bool connected) {
   canvas.circle(this->base_, C, C, C, Palette(style::HUE_SYSTEM).inactive);
   MiddleStatus(canvas, this->base_)  // it has no animations, so LVGL keeps the rest
       .set({.icon = canvas.glyph(connected ? "monitor-dashboard" : "wifi-sync"),
-            .text = connected ? style::TEXT_EMPTY : style::TEXT_CONNECTING});
+            .text = connected ? tr(texts::EMPTY) : tr(texts::CONNECTING)});
   // The web page also works without Home Assistant, so its address is always there
-  canvas.label(this->base_, canvas.text_s, connected ? style::TEXT_ADD_PAGE : style::TEXT_WAIT_FOR_HA, style::text(), C,
+  canvas.label(this->base_, canvas.text_s, connected ? tr(texts::ADD_PAGE) : tr(texts::WAIT_FOR_HA), style::text(), C,
                42, 228);
   canvas.label(this->base_, canvas.text_s, url.c_str(), style::text(), C, 318, 228);
 }
@@ -160,7 +243,9 @@ std::vector<ContainerInfoCard::Item> Screens::info_items_(const Page &page, int 
   const Control &control = *page.info_control;
   const bool slider = control.type == ControlType::SLIDER, is_switch = control.type == ControlType::SWITCH;
   // Which control the knob changes when the screen is held
-  const bool has_name = (slider || is_switch) && control.title() != page.name;
+  const bool has_state = control.type != ControlType::BUTTON && control.type != ControlType::PLUS_MINUS &&
+                         control.type != ControlType::COLOR;
+  const bool has_name = has_state && control.title() != page.name;
 
   // Visible height of each line, and the space above it
   const float value_height = (slider ? 96 : 40) * 0.72f, value_gap = slider ? 20 : 18;
@@ -179,7 +264,10 @@ std::vector<ContainerInfoCard::Item> Screens::info_items_(const Page &page, int 
                      .text = format_number(control), .unit = unit_of(control)});
   } else {
     items.push_back({.y = y + value_height / 2, .size = 40, .width = 290,
-                     .text = is_switch ? (control.is_on ? style::TEXT_ON : style::TEXT_OFF) : control.title()});
+                     .text = !has_state ? control.title()
+                             : control.type == ControlType::DATETIME && control.moment_known
+                                 ? state_text(control) + " " + control.shown_moment().time().substr(0, 5)
+                                 : state_text(control)});
   }
   y += value_height + 24;
   if (has_name)
@@ -195,7 +283,7 @@ void Screens::home_card_(lv_obj_t *card, const Config &config, size_t page_index
   if (offline) {
     canvas.label(card, canvas.text_s, page.name.c_str(), style::muted(), C, 44, 190);
     MiddleStatus(canvas, card)
-        .set({.hue = style::HUE_DANGER, .icon = canvas.glyph("wifi-off"), .text = style::TEXT_OFFLINE});
+        .set({.hue = style::HUE_DANGER, .icon = canvas.glyph("wifi-off"), .text = tr(texts::OFFLINE)});
   } else if (page.info_control == nullptr) {
     canvas.label(card, canvas.text_m, page.name.c_str(), style::text(), C, C, 290);
   } else {
@@ -246,15 +334,28 @@ PanelItem Screens::panel_item_(const Control &control, int hue) const {
                  .angle = control.angle,
                  .width = control.width,
                  .hue = hue,
+                 .read_only = control.is_read_only(),
                  .icon = this->control_glyph_(control),
                  .text = panel_text(control),
-                 .on = control.type == ControlType::SWITCH && control.is_on,
+                 .on = (control.type == ControlType::SWITCH && control.is_on) || (control.is_select() && is_option_on(control)),
                  .plus_minus = control.type == ControlType::PLUS_MINUS};
   if (slider && !std::isnan(control.shown()))
     item.level = level_of(control, control.shown());
   if (slider && center && control.show_state) {
     item.number = format_number(control);
     item.unit = unit_of(control);
+  }
+  if (!control.show_state)
+    return item;
+  if (control.type == ControlType::COLOR && !std::isnan(control.shown()))
+    item.color = color_of_hue(control.shown());
+  if (control.type == ControlType::DATETIME && control.moment_known)
+    item.second = control.shown_moment().time().substr(0, 5);
+  if (control.is_read_only() && center) {
+    const Reading reading = read(control);
+    item.number = reading.number;
+    item.unit = reading.unit;
+    item.text = reading.text;
   }
   return item;
 }
@@ -275,7 +376,7 @@ void Screens::panel_card_(lv_obj_t *card, const Config &config, const Page &page
   auto layout = std::make_unique<PanelLayout>(this->canvas_, card, items);
   if (offline) {
     MiddleStatus(this->canvas_, card)
-        .set({.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("wifi-off"), .text = style::TEXT_OFFLINE});
+        .set({.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("wifi-off"), .text = tr(texts::OFFLINE)});
   }
   if (!current)
     return;  // LVGL keeps the objects
@@ -352,12 +453,50 @@ void Screens::open_overlay_(bool to_edge) {
 }
 
 void Screens::show_overlay(const Control &control, int hue, bool held) {
-  this->open_overlay_(control.type == ControlType::SWITCH || control.type == ControlType::BUTTON);
+  if (control.is_read_only()) {
+    this->hide_overlay();
+    this->view_.control = &control;
+    this->reading_.open(control, hue, this->control_glyph_(control));
+    return;
+  }
+  this->reading_.close();
+  this->open_overlay_(control.type == ControlType::SWITCH || control.type == ControlType::BUTTON || control.is_select());
   View &view = this->view_;
   view.control = &control;
   view.hue = hue;
   view.held = held;
+  const char *button = control.needs_apply() ? tr(texts::BACK) : style::TEXT_OK;
   switch (control.type) {
+    case ControlType::SELECT:
+    case ControlType::TEXT_SELECT: {
+      const std::vector<MiddleOptions::Option> options = options_of(control);
+      std::vector<int> hues;
+      for (const auto &option : options)
+        hues.push_back(option.hue);
+      view.option = std::isnan(control.shown()) ? 0 : std::lround(control.shown());
+      if (options.empty()) {
+        view.value = this->overlay_.add<MiddleValue>();
+      } else {
+        view.options = this->overlay_.add<MiddleOptions>(options);
+        view.options->set(view.option);
+        view.pages = this->overlay_.add<RingPage>(RingPage::Size::LARGE, RingPage::Side::RIGHT);
+        view.pages->set(options.size(), view.option, hues);
+      }
+      this->overlay_.add<RingBottomButton>()->set({.text = button});
+      break;
+    }
+    case ControlType::COLOR:
+      view.spectrum = this->overlay_.add<RingSpectrum>(RingSpectrum::Colors::HUES);
+      view.color = this->overlay_.add<MiddleColor>();
+      this->overlay_.add<RingBottomButton>()->set({.text = button});
+      break;
+    case ControlType::DATE:
+    case ControlType::TIME:
+    case ControlType::DATETIME:
+      view.ticks = this->overlay_.add<RingTicks>(hue);
+      view.fields = this->overlay_.add<MiddleFields>(hue);
+      this->overlay_.add<RingBottomButton>()->set({.text = button});
+      break;
     case ControlType::SLIDER:
       if (is_property(control, "color_temp")) {
         view.spectrum = this->overlay_.add<RingSpectrum>();
@@ -365,9 +504,7 @@ void Screens::show_overlay(const Control &control, int hue, bool held) {
         view.level = this->overlay_.add<RingLevel>(hue);
       }
       view.value = this->overlay_.add<MiddleValue>();
-      this->overlay_.add<RingBottomButton>()->set({.text = control.immediate ? style::TEXT_OK : style::TEXT_BACK});
-      if (!control.immediate)
-        view.check = this->overlay_.add<MiddleCheck>();
+      this->overlay_.add<RingBottomButton>()->set({.text = button});
       break;
     case ControlType::PLUS_MINUS:
       view.spin = this->overlay_.add<RingSpinDirection>(hue);
@@ -382,50 +519,139 @@ void Screens::show_overlay(const Control &control, int hue, bool held) {
       view.trigger = this->overlay_.add<RingTrigger>(hue);
       view.icon = this->overlay_.add<MiddleIcon>(hue, MiddleIcon::Kind::BUTTON);
       break;
+    default:
+      break;
   }
+  if (control.needs_apply())
+    view.check = this->overlay_.add<MiddleCheck>(control.type == ControlType::COLOR);
   this->refresh_overlay();
   this->overlay_.enter();
 }
 
 void Screens::refresh_overlay() {
-  const View &view = this->view_;
+  View &view = this->view_;
   if (view.control == nullptr)
     return;
   const Control &control = *view.control;
+  if (control.is_read_only()) {
+    this->reading_.refresh(this->control_glyph_(control));
+    return;
+  }
   const bool is_switch = control.type == ControlType::SWITCH, on = is_switch && control.is_on;
   ContainerOverlay::Tone tone{.hue = view.hue, .filled = on};
+  const bool changed = control.is_date() ? control.moment_changed
+                                         : !std::isnan(control.draft) && control.draft != control.value;
+  if (view.check != nullptr)
+    view.check->set(changed);
 
-  if (control.type == ControlType::SLIDER) {
+  if (view.level != nullptr || view.spectrum != nullptr) {
     const float level = level_of(control, control.shown());
-    const bool waiting = !control.immediate && !std::isnan(control.draft) && control.draft != control.value;
-    const float before = waiting && !std::isnan(control.value) ? level_of(control, control.value) : NAN;
+    const float before =
+        view.check != nullptr && changed && !std::isnan(control.value) ? level_of(control, control.value) : NAN;
     if (view.level != nullptr)
       view.level->set(level, before);
     if (view.spectrum != nullptr)
       view.spectrum->set(level, before);
-    if (view.check != nullptr)
-      view.check->set(waiting);
-    view.value->set({.title = control.title(), .value = format_number(control), .unit = unit_of(control)});
-    if (view.spectrum != nullptr) {
+    if (is_property(control, "color_temp"))
       tone.temperature = level;
-    } else if (is_property(control, "brightness")) {
+    if (is_property(control, "brightness"))
       tone.brightness = level;
-    }
+  }
+  if (view.value != nullptr && control.type == ControlType::SLIDER)
+    view.value->set({.title = control.title(), .value = format_number(control), .unit = unit_of(control)});
+  if (view.value != nullptr && control.is_select())
+    view.value->set({.title = control.title(), .value = style::TEXT_UNKNOWN});
+  if (view.color != nullptr)
+    view.color->set(control.title(), std::isnan(control.shown()) ? style::surface() : color_of_hue(control.shown()));
+  if (view.fields != nullptr)
+    this->refresh_date_(control);
+  if (view.options != nullptr && !std::isnan(control.shown()) && std::lround(control.shown()) != view.option) {
+    view.option = std::lround(control.shown());
+    view.options->move_to(view.option);
+    view.pages->move_to(view.option);
   }
   if (view.trigger != nullptr)
     view.trigger->set_waiting(!on);
   if (view.icon != nullptr) {
     view.icon->set({.icon = this->control_glyph_(control),
-                    .text = is_switch ? (on ? style::TEXT_ON : style::TEXT_OFF) : control.title(),
+                    .text = is_switch ? tr(on ? texts::ON : texts::OFF) : control.title().c_str(),
                     .title = control.title(),
-                    .hint = view.held && view.trigger != nullptr ? style::TEXT_TURN_TO_RUN : "",
+                    .hint = view.held && view.trigger != nullptr ? tr(texts::TURN_TO_RUN) : "",
                     .off = is_switch && !on,
                     .filled = on});
   }
   this->overlay_.set_tone(tone);
 }
 
+// ---- Dates
+
+/// Where a number is among the parts of all rows. Between two numbers of a row there is a sign.
+static int part_of_field(const Control &control, int field) {
+  const bool after_date = control.type == ControlType::DATETIME && field >= Moment::HOUR;
+  return (field - control.first_field()) * 2 - after_date;
+}
+
+void Screens::refresh_date_(const Control &control) {
+  const Moment &moment = control.shown_moment();
+  std::string text[Moment::FIELDS];
+  for (int i = 0; i < Moment::FIELDS; i++) {
+    char number[16];
+    snprintf(number, sizeof(number), i == Moment::YEAR ? "%04d" : "%02d", moment.fields[i]);
+    text[i] = control.moment_known ? number : "--";
+  }
+  const std::vector<std::string> date{text[0], "/", text[1], "/", text[2]}, time{text[3], ":", text[4]};
+  std::vector<MiddleFields::Row> rows;
+  if (control.type == ControlType::DATE) {
+    rows = {{172, 44, date}};
+  } else if (control.type == ControlType::TIME) {
+    rows = {{172, 68, time}};
+  } else {
+    rows = {{128, 32, date}, {196, 48, time}};
+  }
+  this->view_.fields->set(control.title(), rows, part_of_field(control, control.field));
+  const Moment::Range range = moment.range(control.field);
+  this->view_.ticks->set(range.last - range.first + 1, moment.fields[control.field] - range.first, range.major);
+}
+
+int Screens::field_at(int x, int y) const {
+  if (this->view_.fields == nullptr)
+    return -1;
+  const Control &control = *this->view_.control;
+  const int part = this->view_.fields->field_at(x, y);
+  for (int field = control.first_field(); field <= control.last_field(); field++) {
+    if (part_of_field(control, field) == part)
+      return field;
+  }
+  return -1;
+}
+
+void Screens::turned_field(bool up) {
+  if (this->view_.fields != nullptr)
+    this->view_.fields->turned(up);
+}
+
+// ---- The finger
+
+void Screens::grab_overlay() {
+  if (this->view_.options != nullptr)
+    this->view_.options->grab();
+  this->reading_.grab();
+}
+
+void Screens::drag_overlay(float moved) {
+  if (this->view_.options != nullptr)
+    this->view_.options->drag(moved);
+  this->reading_.drag(moved);
+}
+
+void Screens::release_overlay() {
+  if (this->view_.options != nullptr)
+    this->view_.options->release();
+  this->reading_.release();
+}
+
 void Screens::hide_overlay() {
+  this->reading_.close();
   this->view_ = {};
   this->overlay_.close();
 }
@@ -450,6 +676,12 @@ void Screens::flash_limit() {
     this->view_.level->flash_limit();
   } else if (this->view_.spectrum != nullptr) {
     this->view_.spectrum->flash_limit();
+  } else if (this->view_.pages != nullptr) {
+    this->view_.pages->flash_limit();
+  } else if (this->view_.ticks != nullptr) {
+    this->view_.ticks->flash_limit();
+  } else if (this->reading_.is_open()) {
+    this->reading_.flash_limit();
   } else if (this->overlay_.is_open()) {
     return;
   } else if (this->shade_.is_open()) {
@@ -473,7 +705,7 @@ void Screens::show_countdown(const Countdown &countdown, uint32_t now, bool ente
     this->view_.progress = this->overlay_.add<RingProgress>(hue);
   }
   this->view_.value = this->overlay_.add<MiddleValue>();
-  this->view_.title = set ? style::TEXT_COUNTDOWN : running ? style::TEXT_COUNTDOWN_RUNNING : style::TEXT_COUNTDOWN_PAUSED;
+  this->view_.title = set ? tr(texts::COUNTDOWN) : running ? tr(texts::COUNTDOWN_RUNNING) : tr(texts::COUNTDOWN_PAUSED);
   this->overlay_.add<RingBottomButton>()->set({.icon = this->canvas_.glyph(running ? "pause" : "play"),
                                                .filled_hue = running ? RingBottomButton::NOT_FILLED : hue});
   this->refresh_countdown(countdown, now);
@@ -498,7 +730,7 @@ void Screens::show_time_is_up() {
   this->overlay_.set_tone({.hue = style::HUE_DANGER});
   this->overlay_.add<RingAlert>(style::HUE_DANGER);
   this->overlay_.add<MiddleStatus>()->set(
-      {.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("bell-ring"), .text = style::TEXT_TIME_IS_UP});
+      {.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("bell-ring"), .text = tr(texts::TIME_IS_UP)});
   this->overlay_.enter();
 }
 

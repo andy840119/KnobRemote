@@ -164,9 +164,11 @@ async function saved(isRight: (config: Config) => boolean) {
   assert.ok(isRight(config), JSON.stringify(config));
 }
 const button = (name: string) => page.getByRole("button", { name, exact: true });
-const field = (name: string) => page.locator("#main label.field", { has: page.locator(`span:text-is("${name}")`) }).locator("input, select");
+const field = (name: string) => page.locator("#main label.field", { has: page.locator(`span:text-is("${name}")`) }).locator("input, select, textarea");
 const edit = (name: string) => page.locator(".row", { hasText: name }).getByRole("button", { name: "編輯" }).click();
 const has = (selector: string, text: string) => page.locator(selector, { hasText: text }).first().waitFor({ timeout: 5000 });
+
+const choose = (name: string) => page.locator("dialog .choice", { has: page.locator(`b:text-is("${name}")`) }).click();
 
 test("settings: change a control and apply", async () => {
   await has("#link.on", "已連上 Home Assistant");
@@ -188,6 +190,7 @@ test("settings: change a control and apply", async () => {
 
 test("settings: add a page and controls, delete and sort", async () => {
   await button("+ 新增 page").click();
+  await choose("空白");
   await page.locator("dialog input").fill("風扇");
   await button("確定").click();
   for (const name of ["Slider", "Switch", "Button", "Plus / Minus Slider"]) {
@@ -201,6 +204,75 @@ test("settings: add a page and controls, delete and sort", async () => {
   await button("‹ Home").click();
   await page.locator(".row", { hasText: "風扇" }).locator(".handle").press("ArrowUp");
   assert.deepEqual(await page.locator(".row .name").allTextContents(), ["臥室燈", "風扇", "冷氣"]);
+  assert.deepEqual(errors, []);
+});
+
+test("settings: every type of control", async () => {
+  await edit("冷氣");
+  const add = async (name: string, values: Record<string, string>) => {
+    await button("+ 新增 control").click();
+    await page.locator("dialog .choice", { has: page.locator(`b:text-is("${name}")`) }).click();
+    for (const [label, value] of Object.entries(values)) await field(label).fill(value);
+  };
+  await add("Sensor", { "Entity ID": "sensor.humidity", 單位: "%" });
+  await field("小數位數").selectOption("1");
+  assert.match((await page.locator("#notes").textContent())!, /只有唯讀/);
+  await add("Select", { "Entity ID": "climate.living" });
+  assert.match((await page.locator("#notes").textContent())!, /類型不符合/);
+  await field("調整項目").selectOption("hvac_mode");
+  await add("Text-select", { "Entity ID": "text.sign", "可以選的文字，一行一個": "營業中\n\n 休息中 " });
+  await add("Color", { "Entity ID": "light.bedroom" });
+  for (const [name, entity] of [["Date", "date.day"], ["Time", "time.alarm"], ["Datetime", "datetime.day"], ["Binary Sensor", "binary_sensor.window"],
+    ["Event", "event.button"], ["Device tracker", "person.me"], ["Weather", "weather.home"]]) await add(name, { "Entity ID": entity });
+  assert.equal(await page.locator(".preview [data-id]").count(), 11);
+  await page.click("#apply");
+  await has("#status", "已套用");
+  await saved(({ pages }) => pages[1].panels[0].controls.length === 11);
+  const controls = config.pages[1].panels[0].controls;
+  assert.deepEqual(controls.map((c) => c.type), ["sensor", "select", "text_select", "color", "date", "time", "datetime", "binary_sensor", "event", "device_tracker", "weather"]);
+  const [sensor, select, text] = controls;
+  assert.deepEqual([sensor.type === "sensor" && [sensor.unit, sensor.decimals], select.type === "select" && select.source, text.type === "text_select" && text.options],
+    [["%", 1], "hvac_mode", ["營業中", "休息中"]]);
+  await button("Info card").click();
+  assert.equal(await page.locator("#main select option").count(), 7);  // without the five that can only be read
+  assert.deepEqual(errors, []);
+});
+
+test("settings: control groups, templates, copy and paste", async () => {
+  await edit("冷氣");
+  await button("+ 新增 control").click();
+  await choose("Climate 空調");
+  await button("+ 新增 control").click();
+  await choose("Button");
+  await field("Entity ID").fill("script.night");
+  await page.locator("#tree .group .name").first().click();
+  await field("Climate 空調 的 Entity ID").fill("climate.living");
+  assert.equal(await field("最小值").count(), 0);  // fixed
+  // Within the group, and the group as a whole
+  await page.locator(".group .handle").nth(1).press("ArrowDown");
+  await page.locator(".group > .handle").press("ArrowDown");
+  await page.locator("#tree .group .name").first().click();
+  await button("複製").last().click();
+  await button("貼上「目前溫度」").click();
+  await field("Entity ID").fill("climate.living");
+  await page.locator("#tree").getByRole("button", { name: "複製" }).click();
+  await button("+ 新增 panel").click();
+  await choose("燈光");
+  await field("Lights 燈光 的 Entity ID").fill("light.bedroom");
+  await page.click("#apply");
+  await has("#status", "已套用");
+  await saved(({ pages }) => pages[1].panels.length === 3);
+  const [first, copy, lights] = config.pages[1].panels;
+  assert.deepEqual(first.controls.map((c) => c.type), ["button", "sensor", "slider", "select", "select", "sensor"]);
+  assert.deepEqual(first.controls.map((c) => Boolean(c.group)), [false, true, true, true, true, false]);
+  assert.ok(first.controls.slice(1).every((c) => "entity" in c && c.entity === "climate.living"));
+  assert.deepEqual(copy.controls.map((c) => c.type), first.controls.map((c) => c.type));
+  assert.equal(new Set([...first.controls, ...copy.controls].map((c) => c.id)).size, 12);
+  assert.notEqual(copy.groups![0].id, first.groups![0].id);
+  assert.deepEqual(lights.controls.map((c) => c.type), ["slider", "switch", "slider", "color"]);
+  await button("刪除整組").click();
+  await page.locator("dialog").getByRole("button", { name: "刪除" }).click();
+  assert.equal(await page.locator(".preview [data-id]").count(), 0);
   assert.deepEqual(errors, []);
 });
 

@@ -72,8 +72,8 @@ TurnAction = knob_remote_ns.class_("TurnAction", automation.Action, cg.Parented.
 
 HERE = Path(__file__).parent
 TEXT_FONTS = (CONF_TEXT_S, CONF_TEXT_M, CONF_NUMBER_L, CONF_NUMBER_XL)
-# One font, or a second one for the characters that the first does not have
-FONT_OR_FONTS = cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1, max=2))
+# One font, or up to two others for the characters that the ones before do not have
+FONT_OR_FONTS = cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1, max=3))
 
 
 def _gpio_number(value):
@@ -229,6 +229,10 @@ async def to_code(config):
     # The entities come from the web page, so nothing in the YAML turns these parts of the API on
     cg.add_define("USE_API_HOMEASSISTANT_SERVICES")
     cg.add_define("USE_API_HOMEASSISTANT_STATES")
+    # The forecast of the weather is the answer to an action
+    cg.add_define("USE_API_HOMEASSISTANT_ACTION_RESPONSES")
+    cg.add_define("USE_API_HOMEASSISTANT_ACTION_RESPONSES_ERRORS")
+    cg.add_define("USE_API_HOMEASSISTANT_ACTION_RESPONSES_JSON")
 
 
 @automation.register_action(

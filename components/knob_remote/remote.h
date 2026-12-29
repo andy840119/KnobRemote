@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -66,6 +67,7 @@ class Remote final : public GestureListener {
   void on_swipe(Direction direction) override;
   void on_press_swipe(Direction direction) override;
   bool can_press_swipe() override;
+  bool moves_in_hold() override;
   bool on_drag_start(Direction direction) override;
   void on_drag(int moved) override;
   void on_drag_end(float speed) override;
@@ -82,13 +84,18 @@ class Remote final : public GestureListener {
   };
 
   /// What follows the finger
-  enum class Drag : uint8_t { NONE, PAGES, PANELS, SHADE, SHADE_ITEMS };
+  enum class Drag : uint8_t { NONE, PAGES, PANELS, SHADE, SHADE_ITEMS, OPTIONS, DAYS };
 
   // Settings
   void use_config_(std::unique_ptr<Config> config);
   void subscribe_all_();
   void on_state_(const std::string &entity, const std::string &attribute);
   void read_state_(Control &control);
+  void read_value_(Control &control, const std::string *state);
+  void read_moment_(Control &control, const std::string *state);
+  void read_only_(Control &control, const std::string *state);
+  /// Asks for the forecasts that are old, and counts the time since an event
+  void loop_read_only_(uint32_t now);
   template<typename F> void each_control_(F &&f);
 
   // Screens
@@ -97,6 +104,8 @@ class Remote final : public GestureListener {
   Page *page_() const;
   Panel *panel_() const;
   Control *control_at_(int x, int y) const;
+  /// Seconds since 1970, or 0 when it is not known
+  int64_t now_() const;
   bool on_home_() const { return this->panel_index_ < 0; }
   void open_overlay_(Control *control, Overlay mode);
   void close_overlay_();
@@ -104,12 +113,20 @@ class Remote final : public GestureListener {
 
   // Actions
   void adjust_(Control *control, int steps);
+  void adjust_value_(Control *control, int steps);
+  void adjust_moment_(Control *control, int steps);
+  bool change_day_(Control *control, int steps);
+  void change_field_(Control *control, int steps);
+  /// The number of a date at this px. Returns false when there is none.
+  bool select_field_(int x, int y);
   void activate_(Control *control);
   void run_button_(Control *control);
   void run_step_(Control *control, bool up);
   void switch_(Control *control, bool on);
-  void send_slider_(Control *control);
-  void flush_sliders_();
+  void send_(Control *control);
+  void send_value_(Control *control);
+  void send_moment_(Control *control);
+  void flush_values_();
   void discard_draft_(Control *control);
   bool change_page_(int steps);
   bool change_panel_(int steps);
@@ -148,6 +165,12 @@ class Remote final : public GestureListener {
   int steps_per_turn_{30};
 
   std::unique_ptr<Config> config_;
+  struct Forecast {
+    std::vector<WeatherDay> days;
+    uint32_t asked_at{0};
+  };
+  std::map<std::string, Forecast> forecasts_;  ///< by entity
+  uint32_t read_only_at_{0};
   std::string json_;  ///< the same, as it is saved
   size_t page_index_{0};
   int panel_index_{-1};      ///< -1: Home

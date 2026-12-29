@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
 
 #include "esphome/components/json/json_util.h"
 
@@ -12,12 +13,47 @@ static constexpr size_t MAX_PAGES = 20;
 static const SliderProperty SLIDER_PROPERTIES[] = {
     {"value", "number input_number", nullptr, "set_value", "value", 1.0f},
     {"brightness", "light", "brightness", "light.turn_on", "brightness_pct", 100.0f / 255.0f},
+    {"saturation", "light", "hs_color", "light.turn_on", "hs_color", 1.0f},
     {"color_temp", "light", "color_temp_kelvin", "light.turn_on", "color_temp_kelvin", 1.0f},
     {"temperature", "climate", "temperature", "climate.set_temperature", "temperature", 1.0f},
     {"percentage", "fan", "percentage", "fan.set_percentage", "percentage", 1.0f},
     {"position", "cover", "current_position", "cover.set_cover_position", "position", 1.0f},
 };
-static const char *const SWITCH_DOMAINS = "switch light fan input_boolean humidifier";
+static const SliderProperty HUE{"hue", "light", "hs_color", "light.turn_on", "hs_color", 1.0f};
+static const SelectSource SELECT_SOURCES[] = {
+    {"option", "select input_select", nullptr, "options", "select_option", "option", false},
+    {"hvac_mode", "climate", nullptr, "hvac_modes", "set_hvac_mode", "hvac_mode", true},
+    {"fan_mode", "climate", "fan_mode", "fan_modes", "set_fan_mode", "fan_mode", true},
+    {"swing_mode", "climate", "swing_mode", "swing_modes", "set_swing_mode", "swing_mode", true},
+    {"preset_mode", "climate fan", "preset_mode", "preset_modes", "set_preset_mode", "preset_mode", true},
+    {"mode", "humidifier", "mode", "available_modes", "set_mode", "mode", true},
+    {"effect", "light", "effect", "effect_list", "turn_on", "effect", false},
+    {"source", "media_player", "source", "source_list", "select_source", "source", false},
+};
+struct TypeInfo {
+  const char *key;
+  ControlType type;
+  const char *domains;  ///< nullptr: something else tells them
+};
+static const TypeInfo TYPES[] = {
+    {"button", ControlType::BUTTON, nullptr},
+    {"switch", ControlType::SWITCH, "switch light fan input_boolean humidifier"},
+    {"slider", ControlType::SLIDER, nullptr},
+    {"plus_minus", ControlType::PLUS_MINUS, nullptr},
+    {"select", ControlType::SELECT, nullptr},
+    {"text_select", ControlType::TEXT_SELECT, "text input_text"},
+    {"color", ControlType::COLOR, "light"},
+    {"date", ControlType::DATE, "date input_datetime"},
+    {"time", ControlType::TIME, "time input_datetime"},
+    {"datetime", ControlType::DATETIME, "datetime input_datetime"},
+    {"sensor", ControlType::SENSOR, "sensor number input_number input_text text counter"},
+    {"binary_sensor", ControlType::BINARY_SENSOR, "binary_sensor"},
+    {"event", ControlType::EVENT, "event"},
+    {"device_tracker", ControlType::DEVICE_TRACKER, "device_tracker person"},
+    {"weather", ControlType::WEATHER, "weather"},
+};
+static constexpr size_t MAX_OPTIONS = 50;
+static constexpr float HUE_STEP = 10;
 
 std::string entity_domain(const std::string &entity_id) { return entity_id.substr(0, entity_id.find('.')); }
 
@@ -118,46 +154,85 @@ static void read_control(JsonVariantConst src, Control &c, std::vector<ConfigErr
   c.width = std::clamp(layout["width"] | 60.0f, 10.0f, 300.0f);
 
   const std::string type = read_string(src["type"]);
-  if (type == "button") {
-    c.type = ControlType::BUTTON;
-    read_action(src["action"], c.action, c.id, errors);
-  } else if (type == "plus_minus") {
-    c.type = ControlType::PLUS_MINUS;
-    read_action(src["up"], c.up, c.id, errors);
-    read_action(src["down"], c.down, c.id, errors);
-  } else if (type == "switch") {
-    c.type = ControlType::SWITCH;
-    if (read_entity(src, c, errors) && !domain_in(entity_domain(c.entity), SWITCH_DOMAINS))
-      errors.push_back({c.id, "entity_type"});
-  } else if (type == "slider") {
-    c.type = ControlType::SLIDER;
-    c.show_state = true;
-    c.min = src["min"] | 0.0f;
-    c.max = src["max"] | 100.0f;
-    c.step = src["step"] | 1.0f;
-    c.unit = read_string(src["unit"]);
-    c.immediate = src["immediate"] | true;
-    if (!(c.max > c.min) || !(c.step > 0))
-      errors.push_back({c.id, "range_invalid"});
-    const std::string key = read_string(src["property"]);
-    for (const auto &property : SLIDER_PROPERTIES) {
-      if (key == property.key)
-        c.property = &property;
-    }
-    if (c.property == nullptr) {
-      errors.push_back({c.id, "property_missing"});
-    } else if (read_entity(src, c, errors) && !domain_in(entity_domain(c.entity), c.property->domains)) {
-      errors.push_back({c.id, "entity_type"});
-    }
-  } else {
+  const TypeInfo *info = std::find_if(std::begin(TYPES), std::end(TYPES), [&](const TypeInfo &i) { return type == i.key; });
+  if (info == std::end(TYPES)) {
     errors.push_back({c.id, "type_unknown"});
+    return;
   }
-  // Button and Plus / Minus Slider have no state to show
-  if (c.type == ControlType::SWITCH || c.type == ControlType::SLIDER) {
-    const std::string show = read_string(src["show"]);
-    if (!show.empty())
-      c.show_state = show == "state";
+  c.type = info->type;
+  c.immediate = src["immediate"] | true;
+  c.unit = read_string(src["unit"]);
+  c.decimals = std::clamp(src["decimals"] | -1, -1, 3);
+  const char *domains = info->domains;
+  switch (c.type) {
+    case ControlType::BUTTON:
+      read_action(src["action"], c.action, c.id, errors);
+      return;
+    case ControlType::PLUS_MINUS:
+      read_action(src["up"], c.up, c.id, errors);
+      read_action(src["down"], c.down, c.id, errors);
+      return;
+    case ControlType::SLIDER: {
+      c.min = src["min"] | 0.0f;
+      c.max = src["max"] | 100.0f;
+      c.step = src["step"] | 1.0f;
+      if (!(c.max > c.min) || !(c.step > 0))
+        errors.push_back({c.id, "range_invalid"});
+      const std::string key = read_string(src["property"]);
+      for (const auto &property : SLIDER_PROPERTIES) {
+        if (key == property.key)
+          c.property = &property;
+      }
+      if (c.property == nullptr) {
+        errors.push_back({c.id, "property_missing"});
+        return;
+      }
+      domains = c.property->domains;
+      break;
+    }
+    case ControlType::SELECT: {
+      const std::string key = src["source"].is<const char *>() ? read_string(src["source"]) : SELECT_SOURCES[0].key;
+      for (const auto &source : SELECT_SOURCES) {
+        if (key == source.key)
+          c.source = &source;
+      }
+      if (c.source == nullptr) {
+        errors.push_back({c.id, "property_missing"});
+        return;
+      }
+      domains = c.source->domains;
+      break;
+    }
+    case ControlType::TEXT_SELECT:
+      for (JsonVariantConst option : src["options"].as<JsonArrayConst>()) {
+        const std::string text = read_string(option);
+        if (!text.empty() && c.options.size() < MAX_OPTIONS)
+          c.options.push_back(text);
+      }
+      if (c.options.empty())
+        errors.push_back({c.id, "options_missing"});
+      break;
+    case ControlType::SENSOR:
+      c.attribute = read_string(src["attribute"]);
+      break;
+    case ControlType::COLOR:
+      c.property = &HUE;
+      c.max = 360;
+      c.step = HUE_STEP;
+      break;
+    default:
+      break;
   }
+  if (read_entity(src, c, errors) && c.attribute.empty() && !domain_in(entity_domain(c.entity), domains))
+    errors.push_back({c.id, "entity_type"});
+  // A Switch already shows its state with its colour
+  const std::string show = read_string(src["show"]);
+  c.show_state = show.empty() ? c.type != ControlType::SWITCH : show == "state";
+  if (c.is_select()) {
+    c.step = 1;
+    c.max = static_cast<float>(c.options.size()) - 1;
+  }
+  c.field = c.first_field() == Moment::HOUR ? Moment::HOUR : Moment::MONTH;
 }
 
 static bool read_config(JsonObject root, Config &config, std::vector<ConfigError> &errors) {
@@ -185,15 +260,15 @@ static bool read_config(JsonObject root, Config &config, std::vector<ConfigError
       for (JsonVariantConst control_src : panel_src["controls"].as<JsonArrayConst>()) {
         auto control = std::make_unique<Control>();
         read_control(control_src, *control, errors);
-        if (!info_id.empty() && control->id == info_id)
+        if (!info_id.empty() && control->id == info_id && !control->is_read_only())
           page.info_control = control.get();
         panel.controls.push_back(std::move(control));
       }
     }
     if (page.panels.empty()) {
       errors.push_back({page.id, "no_panel"});
-    } else if (page.info_control == nullptr && !page.panels.front().controls.empty()) {
-      page.info_control = page.panels.front().controls.front().get();  // the main control
+    } else if (page.info_control == nullptr) {
+      page.info_control = page.panels.front().main_control();
     }
   }
   return true;
@@ -206,6 +281,14 @@ std::unique_ptr<Config> parse_config(const std::string &json, std::vector<Config
   if (!errors.empty())
     return nullptr;
   return config;
+}
+
+Control *Panel::main_control() const {
+  for (const auto &control : this->controls) {
+    if (!control->is_read_only())
+      return control.get();
+  }
+  return nullptr;
 }
 
 std::string with_brightness(const std::string &json, int brightness) {

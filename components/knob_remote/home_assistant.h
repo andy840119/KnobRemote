@@ -27,12 +27,17 @@ class HomeAssistant {
   /// Runs an action. Returns false when it could not be sent.
   bool call(const Action &action);
 
+  /// Asks for the daily forecast of a weather entity. The callback gets the days, or none when there is no forecast.
+  void request_forecast(const std::string &entity, std::function<void(std::vector<WeatherDay>)> callback);
+
   bool is_connected() const;
   void loop();
 
  protected:
   using Key = std::pair<std::string, std::string>;
 
+  void request_forecast_(const std::string &entity, const char *type,
+                         std::function<void(std::vector<WeatherDay>)> callback);
   bool announce_(const Key &key);
 
   std::set<Key> subscribed_;

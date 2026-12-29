@@ -3,8 +3,10 @@ import { h } from "../common/dom";
 import { controlError } from "./checks";
 import { confirmDelete, grip, rename, sortable } from "./lists";
 import type { Control, Page, Panel } from "./model";
-import { controlsOf, newId, newPanel } from "./model";
+import { controlsOf, newId } from "./model";
+import { chooseTemplate } from "./page";
 import { admin, store } from "./store";
+import { panelFromTemplate } from "./templates";
 
 export function homeView() {
   const rows = store.config.pages.map((p) => sortable(
@@ -18,10 +20,12 @@ export function homeView() {
     rows, h("button", { disabled: store.config.pages.length >= 20, onclick: addPage }, store.config.pages.length >= 20 ? "最多 20 個 page" : "+ 新增 page"));
 }
 function addPage() {
-  const p: Page = { id: newId("p"), name: `Page ${store.config.pages.length + 1}`, hue: null, info_control: null, panels: [newPanel()] };
-  store.config.pages.push(p);
-  openPage(p);
-  rename(p, "新的 page 叫什麼？");
+  chooseTemplate("新增 page", (index) => {
+    const p: Page = { id: newId("p"), name: `Page ${store.config.pages.length + 1}`, hue: null, info_control: null, panels: [panelFromTemplate(index, "Panel 1")] };
+    store.config.pages.push(p);
+    openPage(p);
+    rename(p, "新的 page 叫什麼？");
+  });
 }
 export function openPage(p: Page, pan?: Panel, c?: Control) {
   store.view = { tab: "page", page: p.id, pageTab: "panels", panel: (pan || p.panels[0])?.id, control: (c || pan?.controls[0] || p.panels[0]?.controls[0])?.id };

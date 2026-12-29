@@ -7,10 +7,13 @@
 
 #include "config.h"
 #include "countdown.h"
+#include "reading.h"
 
 #include "esphome/components/knob_ui/card.h"
 #include "esphome/components/knob_ui/container.h"
 #include "esphome/components/knob_ui/middle.h"
+#include "esphome/components/knob_ui/middle_fields.h"
+#include "esphome/components/knob_ui/middle_options.h"
 #include "esphome/components/knob_ui/panel.h"
 #include "esphome/components/knob_ui/ring.h"
 #include "esphome/components/knob_ui/ring_bottom.h"
@@ -33,7 +36,7 @@ std::string format_time(uint32_t ms);
 /// decides what to show.
 class Screens {
  public:
-  explicit Screens(knob_ui::Canvas &canvas) : canvas_(canvas), shade_(canvas), overlay_(canvas) {}
+  explicit Screens(knob_ui::Canvas &canvas) : canvas_(canvas), shade_(canvas), reading_(canvas), overlay_(canvas) {}
 
   void setup(lv_obj_t *screen);
   /// Something else is on top of all of this, so it needs no drawing
@@ -80,6 +83,18 @@ class Screens {
   void flash_side(bool plus);
   knob_ui::OverlayPart overlay_part_at(int x, int y) const { return this->overlay_.part_at(x, y); }
 
+  /// The number of the date that is at this px, as Moment::Field, or -1
+  int field_at(int x, int y) const;
+  /// The knob has changed the number: its arrow lights up
+  void turned_field(bool up);
+  /// The weather slides to the current day. 1: it is the next one, -1: the previous one
+  void change_day(int direction) { this->reading_.change_day(direction); }
+  bool is_on_card(int x, int y) const { return this->reading_.is_inside(x, y); }
+  // The options of a Select and the days of the weather follow a finger, see knob_ui/drag.h
+  void grab_overlay();
+  void drag_overlay(float moved);
+  void release_overlay();
+
   /// Turned past the end: the pointer or the tick of the current page turns red for a moment
   void flash_limit();
 
@@ -102,6 +117,7 @@ class Screens {
   knob_ui::PanelItem panel_item_(const Control &control, int hue) const;
   const char *control_glyph_(const Control &control) const;
   void open_overlay_(bool to_edge);
+  void refresh_date_(const Control &control);
 
   knob_ui::Canvas &canvas_;
   lv_obj_t *root_{nullptr};
@@ -124,6 +140,8 @@ class Screens {
   knob_ui::ContainerShade shade_;
   int shade_current_{0};
 
+  ReadingCard reading_;
+
   // The parts of the full-screen UI. They belong to it; the ones that it does not have are nullptr.
   knob_ui::ContainerOverlay overlay_;
   struct View {
@@ -135,6 +153,12 @@ class Screens {
     knob_ui::RingProgress *progress{nullptr};
     knob_ui::RingSpinDirection *spin{nullptr};
     knob_ui::RingTrigger *trigger{nullptr};
+    knob_ui::RingTicks *ticks{nullptr};
+    knob_ui::RingPage *pages{nullptr};
+    knob_ui::MiddleOptions *options{nullptr};
+    int option{0};  ///< the one in the middle
+    knob_ui::MiddleFields *fields{nullptr};
+    knob_ui::MiddleColor *color{nullptr};
     knob_ui::MiddleValue *value{nullptr};
     knob_ui::MiddleIcon *icon{nullptr};
     knob_ui::MiddleCheck *check{nullptr};

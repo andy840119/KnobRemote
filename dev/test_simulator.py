@@ -66,6 +66,7 @@ class FakeHomeAssistant:
         }
         self.calls = []
         self.subscribed = []
+        self.forecast = ""
 
     async def connect(self):
         self.client = APIClient("127.0.0.1", 6053, None)
@@ -86,6 +87,8 @@ class FakeHomeAssistant:
         data = {**call.data, **call.data_template}
         entity = data.pop("entity_id", None)
         self.calls.append((call.service, entity, data))
+        if call.wants_response:
+            self.client.send_homeassistant_action_response(call.call_id, True, response_data=json.dumps({"response": self.forecast}).encode())
         if call.service.startswith("homeassistant.turn_"):
             self.states[entity, ""] = call.service.removeprefix("homeassistant.turn_")
         if "brightness_pct" in data:
@@ -844,7 +847,9 @@ async def wait_until_ready():
     await asyncio.sleep(0.5)  # for the first screen
 
 
-async def main():
+async def main(run, after_restart):
+    """Runs the simulator with nothing saved, and then `run`. `after_restart` gets the settings that are left, and tells
+    whether they are right."""
     program = str(Path(sys.argv[1]).resolve())
     shots = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
     if shots:
@@ -861,7 +866,7 @@ async def main():
             device.wait()
             device = start(program, folder)
             await wait_until_ready()
-            if len(json.loads((await web("/api/config"))[1])["pages"]) != 2:
+            if not after_restart(json.loads((await web("/api/config"))[1])):
                 failures.append("settings after a restart")
         finally:
             device.kill()
@@ -873,4 +878,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    sys.exit(asyncio.run(main(run, lambda config: len(config["pages"]) == 2)))

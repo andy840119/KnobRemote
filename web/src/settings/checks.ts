@@ -1,6 +1,6 @@
 // What stops the settings from being applied, and warnings. The device checks again.
 import type { Action, Control, Page, Panel } from "./model";
-import { BACK, collide, PROPERTIES, RUNNABLE, SWITCH_DOMAINS } from "./model";
+import { BACK, collide, domainsOf, PROPERTIES, RUNNABLE, SOURCES, TYPES } from "./model";
 import { store } from "./store";
 
 export const ERRORS: Partial<Record<string, string>> = {
@@ -11,6 +11,7 @@ export const ERRORS: Partial<Record<string, string>> = {
   action_invalid: "HA action 的格式不對，例如 light.toggle",
   range_invalid: "最大值要大於最小值，每格的變化量要大於 0",
   property_missing: "還沒有選擇要調整的項目",
+  options_missing: "還沒有輸入可以選的文字",
   type_unknown: "這個版本不支援這種元件",
   no_panel: "這個 page 沒有 panel",
   too_many_pages: "Page 最多 20 個",
@@ -38,12 +39,17 @@ export function controlError(c: Control): string | null {
   let code: string | null = null;
   if (c.type === "button") code = checkAction(c.action);
   else if (c.type === "plus_minus") code = checkAction(c.up) || checkAction(c.down);
-  else if (c.type === "switch") code = checkEntity(c.entity, SWITCH_DOMAINS);
-  else if (c.type === "slider") {
-    if (!PROPERTIES[c.property]) code = "property_missing";
-    else if (!(c.max > c.min) || !(c.step > 0)) code = "range_invalid";
-    else code = checkEntity(c.entity, PROPERTIES[c.property][1]);
-  } else code = "type_unknown";
+  else if (!(c.type in TYPES)) code = "type_unknown";
+  else {
+    if (c.type === "slider") {
+      if (!PROPERTIES[c.property]) code = "property_missing";
+      else if (!(c.max > c.min) || !(c.step > 0)) code = "range_invalid";
+    } else if (c.type === "select" && !SOURCES[c.source ?? "option"]) code = "property_missing";
+    else if (c.type === "text_select" && !c.options.length) code = "options_missing";
+    // Any entity has attributes
+    const domains = c.type === "sensor" && c.attribute && ID_PATTERN.test(c.entity) ? [domain(c.entity)] : domainsOf(c);
+    code ||= checkEntity(c.entity, domains);
+  }
   return code || fromDevice?.code || null;
 }
 /** Controls that overlap another one or the back button. Only a warning. */

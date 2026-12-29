@@ -1,8 +1,14 @@
 #include "home_assistant.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
 #include "esphome/components/api/api_connection.h"
 #include "esphome/components/api/api_pb2.h"
 #include "esphome/components/api/api_server.h"
+#include "esphome/components/api/homeassistant_service.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
 namespace esphome::knob_remote {
@@ -70,23 +76,96 @@ bool HomeAssistant::call(const Action &action) {
   }
   api::HomeassistantActionRequest request;
   request.service = to_ref(action.name);
+  // Texts go as they are. The rest goes as templates, so that Home Assistant turns "50" into a number and "[30, 80]"
+  // into a list.
+  const bool plain = action.plain;
+  request.data.init((action.entity.empty() ? 0 : 1) + (plain ? action.data.size() : 0));
   if (!action.entity.empty()) {
-    request.data.init(1);
     auto &item = request.data.emplace_back();
     item.key = ProgmemStringRef(StringRef("entity_id"));
     item.value = to_ref(action.entity);
   }
-  // Sent as templates, so that Home Assistant turns "50" into a number and "[30, 80]" into a list
   if (!action.data.empty()) {
-    request.data_template.init(action.data.size());
+    if (!plain)
+      request.data_template.init(action.data.size());
     for (const auto &entry : action.data) {
-      auto &item = request.data_template.emplace_back();
+      auto &item = plain ? request.data.emplace_back() : request.data_template.emplace_back();
       item.key = to_ref(entry.first);
       item.value = to_ref(entry.second);
     }
   }
   ESP_LOGD(TAG, "%s %s", action.name.c_str(), action.entity.c_str());
   return api::global_api_server->send_homeassistant_action(request);
+}
+
+// ---------------- Forecast ----------------
+
+/// The answer has far more than the screen shows, so Home Assistant makes a short text from it. For each day: how many
+/// days from today, day of the week, weather, highest and lowest temperature.
+static const char *const FORECAST_TEMPLATE =
+    "{% for d in (response.values() | first).forecast if d.get('is_daytime', true) %}"
+    "{% set day = (d.datetime | as_datetime | as_local).date() %}"
+    "{{ (day - now().date()).days }},{{ day.isoweekday() % 7 }},{{ d.get('condition', '') }},"
+    "{{ d.get('temperature', '') }},{{ d.get('templow', '') }};{% endfor %}";
+static constexpr size_t MAX_DAYS = 10;
+
+/// A temperature without decimals, because the number is large on the screen
+static std::string degrees(const std::string &text) {
+  const optional<float> number = parse_number<float>(text);
+  return number.has_value() ? std::to_string(std::lround(*number)) : "";
+}
+
+static std::vector<WeatherDay> parse_forecast(const std::string &text) {
+  std::vector<WeatherDay> days;
+  for (size_t start = 0, end; days.size() < MAX_DAYS && (end = text.find(';', start)) != std::string::npos; start = end + 1) {
+    std::string parts[5];
+    size_t from = start;
+    for (auto &part : parts) {
+      const size_t to = std::min(text.find(',', from), end);
+      part = text.substr(from, to - from);
+      from = std::min(to + 1, end);
+    }
+    const int offset = atoi(parts[0].c_str());
+    if (!parts[0].empty() && offset >= 0)
+      days.push_back({offset, std::clamp(atoi(parts[1].c_str()), 0, 6), parts[2], degrees(parts[3]), degrees(parts[4])});
+  }
+  return days;
+}
+
+void HomeAssistant::request_forecast(const std::string &entity, std::function<void(std::vector<WeatherDay>)> callback) {
+  this->request_forecast_(entity, "daily", std::move(callback));
+}
+
+void HomeAssistant::request_forecast_(const std::string &entity, const char *type,
+                                      std::function<void(std::vector<WeatherDay>)> callback) {
+  api::HomeassistantActionRequest request;
+  request.service = ProgmemStringRef(StringRef("weather.get_forecasts"));
+  request.data.init(2);
+  auto add = [&](const char *key, const char *value) {
+    auto &item = request.data.emplace_back();
+    item.key = ProgmemStringRef(StringRef(key));
+    item.value = ProgmemStringRef(StringRef(value));
+  };
+  add("entity_id", entity.c_str());
+  add("type", type);
+  const uint32_t id = api::global_api_server->next_action_response_call_id();
+  request.call_id = id;
+  request.wants_response = true;
+  request.response_template = StringRef(FORECAST_TEMPLATE);
+  const bool sent = api::global_api_server->send_homeassistant_action(request);
+  const bool daily = strcmp(type, "daily") == 0;
+  api::global_api_server->register_action_response_callback(
+      id, sent, [this, entity, daily, callback](const api::ActionResponse &response) {
+        if (response.is_success()) {
+          const char *text = response.get_json()["response"].as<const char *>();
+          callback(parse_forecast(text == nullptr ? "" : text));
+        } else if (daily && this->is_connected()) {
+          this->request_forecast_(entity, "twice_daily", callback);  // some services only have this one
+        } else {
+          ESP_LOGW(TAG, "No forecast for %s: %s", entity.c_str(), response.get_error_message().c_str());
+          callback({});
+        }
+      });
 }
 
 }  // namespace esphome::knob_remote

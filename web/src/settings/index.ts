@@ -9,7 +9,7 @@ import { startDrag } from "./drag";
 import { example } from "./example";
 import { hueField } from "./fields";
 import { homeView, openPage } from "./home";
-import { EMPTY } from "./model";
+import { EMPTY, mainControl } from "./model";
 import { infoView, panelsView, tree } from "./page";
 import { drawInfoCard, drawPanel, titleOf } from "./preview";
 import "./style.css";
@@ -37,8 +37,9 @@ function drawPreview() {
     $("preview").replaceChildren(picture);
     if (bad.size) notes.push(h("p.message", {}, "位置重疊：" + pan.controls.filter((x) => bad.has(x.id)).map(titleOf).join("、") + "。仍然可以套用。"));
     if (!pan.controls.length) notes.push(h("p.message", {}, "這個 panel 沒有 control，轉旋鈕不會有作用。"));
+    else if (!mainControl(pan)) notes.push(h("p.message", {}, "這個 panel 只有唯讀的 control，直接轉旋鈕不會有作用。"));
     else notes.push(h("p.muted.small", {}, "點選後可以拖曳移動，拖曳兩端改變寬度。" +
-      (store.config.system.ux === "knob" ? "直接轉旋鈕時，依清單的順序切換 control。" : "直接轉旋鈕時，調整清單裡的第 1 個 control。")));
+      (store.config.system.ux === "knob" ? "直接轉旋鈕時，依清單的順序切換 control。" : "直接轉旋鈕時，調整清單裡第 1 個可以操作的 control。")));
   }
   $("notes").replaceChildren(...notes);
 }

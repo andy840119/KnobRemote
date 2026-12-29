@@ -5,8 +5,8 @@ import { admin } from "./store";
 interface Item { id: string }
 let moving: { list: Item[]; item: Item } | null = null;
 
-/** Lets the user move the row, and `item` in `list` with it */
-export function sortable<T extends Item>(row: HTMLElement, list: T[], item: T, handle: HTMLElement) {
+/** Lets the user move the row, and `item` in `list` with it. `sorted` is called after that. */
+export function sortable<T extends Item>(row: HTMLElement, list: T[], item: T, handle: HTMLElement, sorted: (list: T[]) => void = () => {}) {
   handle.draggable = true;
   handle.addEventListener("dragstart", (e) => {
     moving = { list, item };
@@ -22,6 +22,7 @@ export function sortable<T extends Item>(row: HTMLElement, list: T[], item: T, h
     const target = list.indexOf(item);
     list.splice(target, 0, ...list.splice(list.indexOf(moving.item as T), 1));
     moving = null;
+    sorted(list);
     admin.render();
   });
   // Drag does not exist on a keyboard, and hardly on a phone
@@ -33,6 +34,7 @@ export function sortable<T extends Item>(row: HTMLElement, list: T[], item: T, h
     if (!step || !list[from + step]) return;
     e.preventDefault();
     list.splice(from + step, 0, ...list.splice(from, 1));
+    sorted(list);
     admin.render();
     document.querySelector<HTMLElement>(`[data-handle="${item.id}"]`)?.focus();
   });

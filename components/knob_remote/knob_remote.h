@@ -77,17 +77,21 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_backlight(light::LightState *light) { this->backlight_.set_light(light); }
   void set_light_ring(light::LightState *light, size_t top) { this->tests_.set_light_ring(light, top); }
 #endif
-  void set_text_s_font(font::Font *font, int size, font::Font *second = nullptr) {
-    this->canvas_.text_s.set(font, size, second);
+  void set_text_s_font(font::Font *font, int size, font::Font *second = nullptr,
+                        font::Font *third = nullptr) {
+    this->canvas_.text_s.set(font, size, second, third);
   }
-  void set_text_m_font(font::Font *font, int size, font::Font *second = nullptr) {
-    this->canvas_.text_m.set(font, size, second);
+  void set_text_m_font(font::Font *font, int size, font::Font *second = nullptr,
+                        font::Font *third = nullptr) {
+    this->canvas_.text_m.set(font, size, second, third);
   }
-  void set_number_l_font(font::Font *font, int size, font::Font *second = nullptr) {
-    this->canvas_.number_l.set(font, size, second);
+  void set_number_l_font(font::Font *font, int size, font::Font *second = nullptr,
+                        font::Font *third = nullptr) {
+    this->canvas_.number_l.set(font, size, second, third);
   }
-  void set_number_xl_font(font::Font *font, int size, font::Font *second = nullptr) {
-    this->canvas_.number_xl.set(font, size, second);
+  void set_number_xl_font(font::Font *font, int size, font::Font *second = nullptr,
+                        font::Font *third = nullptr) {
+    this->canvas_.number_xl.set(font, size, second, third);
   }
   void add_number_font(font::Font *font, int size) { this->canvas_.numbers.emplace_back().set(font, size); }
   void add_icon_font(font::Font *font, int size) {

@@ -8,6 +8,9 @@
 | `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
+| `test_controls.py` | The same for every type of control |
+| `test_states.cpp` | Checks how the states, lists and dates of Home Assistant are read |
+| `test_texts.py` | Checks that the fonts have every character of the texts |
 | `test_battery.cpp` | Checks what a supply voltage means |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 | `build_glyphs.py` | Creates `knobs/common/glyphs-*.yaml`, the characters and icons in the fonts |

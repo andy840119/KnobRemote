@@ -4,7 +4,8 @@
 control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
 and is set up from a web page on the device itself.
 
-> **Status: prototype.** Four controls work: button, plus / minus slider, slider and switch. The firmware runs on the
+> **Status: prototype.** Every control works: buttons, switches, sliders, selects, colours, dates and what can only be read, such as
+> sensors and the weather. The firmware runs on the
 > first board and is being tested there. The web page can also show every part of the [UI library](components/knob_ui/README.md)
 > on the device. The configuration below may still change.
 

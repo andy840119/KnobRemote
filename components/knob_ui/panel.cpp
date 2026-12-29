@@ -6,6 +6,8 @@ namespace esphome::knob_ui {
 
 using style::C;
 
+static constexpr int DOT_R = 9;  ///< of a colour on the ring
+
 // ---------------- Segment ----------------
 
 PanelSegment::PanelSegment(Canvas &canvas, lv_obj_t *parent, const PanelItem &item, lv_color_t background,
@@ -33,9 +35,12 @@ PanelSegment::PanelSegment(Canvas &canvas, lv_obj_t *parent, const PanelItem &it
   this->level_ = part();
   this->icon_ = canvas.icon(parent, 36, "", style::text(), this->x_, this->y_);
   this->text_ = canvas.label(parent, canvas.text_s, "", style::text(), this->x_, this->y_);
+  this->second_ = canvas.label(parent, canvas.text_s, "", style::text(), this->x_, this->y_);
+  this->dot_edge_ = canvas.circle(parent, this->x_, this->y_, DOT_R + 2, style::text());
+  this->dot_ = canvas.circle(parent, this->x_, this->y_, DOT_R, style::text());
   this->sign_ = canvas.icon(parent, 22, canvas.glyph("plus-minus-variant"), style::muted(), this->x_, this->y_ + 19);
   if (item.disabled) {
-    for (lv_obj_t *obj : {this->fill_, this->level_, this->icon_, this->text_, this->sign_})
+    for (lv_obj_t *obj : {this->fill_, this->level_, this->icon_, this->text_, this->second_, this->dot_edge_, this->dot_, this->sign_})
       lv_obj_set_style_opa(obj, 89, 0);  // 35 %
   }
   this->set(item);
@@ -57,6 +62,29 @@ void PanelSegment::set(const PanelItem &item) {
   const float half = std::fmin(this->width_ / 2, 90.0f);
   const float room = beside ? 2 * (thick.ring_r - thick.ring_w) * std::sin(half * DEG) - 38 : thick.ring_w + 2;
   const bool fits = !item.text.empty() && !item.plus_minus && width <= room;
+
+  // A colour takes the place of the text
+  lv_obj_set_hidden(this->dot_, !item.color.has_value());
+  lv_obj_set_hidden(this->dot_edge_, !item.color.has_value());
+  lv_label_set_text(this->second_, item.second.c_str());
+  if (item.color.has_value() || !item.second.empty()) {
+    const Font &icon_font = this->canvas_.icon_font(32), &text_font = this->canvas_.text_s;
+    lv_label_set_text(this->icon_, item.color.has_value() ? item.icon.c_str() : "");
+    lv_label_set_text(this->text_, item.color.has_value() ? "" : item.text.c_str());
+    lv_obj_set_style_text_color(this->icon_, this->palette_.active, 0);
+    if (item.color.has_value()) {
+      const float dx = beside ? 17 : 0, dy = beside ? 0 : 17;
+      this->canvas_.set_font(this->icon_, icon_font);
+      this->canvas_.move_label(this->icon_, icon_font, this->x_ - dx, this->y_ - dy);
+      for (lv_obj_t *obj : {this->dot_, this->dot_edge_})
+        lv_obj_align(obj, LV_ALIGN_CENTER, this->canvas_.px(this->x_ + dx - C), this->canvas_.px(this->y_ + dy - C));
+      lv_obj_set_style_bg_color(this->dot_, *item.color, 0);
+    } else {
+      this->canvas_.move_label(this->text_, text_font, this->x_, this->y_ - 14);
+      this->canvas_.move_label(this->second_, text_font, this->x_, this->y_ + 14);
+    }
+    return;
+  }
 
   const Font &icon_font = this->canvas_.icon_font(fits ? 32 : 36);
   this->canvas_.set_font(this->icon_, icon_font);
@@ -83,6 +111,8 @@ void PanelSegment::set(const PanelItem &item) {
 
 PanelCenter::PanelCenter(Canvas &canvas, lv_obj_t *parent, const PanelItem &item)
     : canvas_(canvas), palette_(item.hue), radius_(canvas.panel_look().center_r) {
+  if (item.read_only)
+    this->palette_.inactive = Palette().inactive;
   this->fill_ = canvas.circle(parent, C, C, this->radius_, this->palette_.inactive);
   // Filled from the bottom up: a window that moves over a full circle
   this->level_ = canvas.layer(parent);
@@ -90,7 +120,14 @@ PanelCenter::PanelCenter(Canvas &canvas, lv_obj_t *parent, const PanelItem &item
   canvas.circle(this->level_, C, C, this->radius_, this->palette_.level);
   if (item.focused)
     canvas.circle_line(parent, this->radius_, style::FOCUS_W, style::text());
-  if (item.number.empty()) {
+  this->second_ = canvas.label(parent, canvas.text_m, "", style::text(), C, 232);
+  if (!item.second.empty()) {
+    this->icon_ = canvas.icon(parent, 56, "", style::text(), C, 118);
+    this->text_ = canvas.label(parent, canvas.text_m, "", style::text(), C, 184);
+  } else if (item.color.has_value()) {
+    this->icon_ = canvas.icon(parent, 80, "", style::text(), C, C);
+    this->text_ = canvas.label(parent, canvas.text_m, "", style::text(), C, 222);
+  } else if (item.number.empty()) {
     this->icon_ = canvas.icon(parent, 80, "", style::text(), C, 150);
     this->text_ = canvas.label(parent, canvas.text_m, "", style::text(), C, 222, 180);
   } else {
@@ -119,6 +156,12 @@ void PanelCenter::set(const PanelItem &item) {
                               : leveled ? style::text()
                                         : this->palette_.active,
                               0);
+  lv_label_set_text(this->second_, item.second.c_str());
+  if (item.color.has_value()) {
+    lv_obj_set_style_bg_color(this->fill_, *item.color, 0);
+    lv_obj_set_style_text_color(this->icon_, Palette::luminance(*item.color) > 0.18f ? style::on_active() : style::text(), 0);
+    return;
+  }
   if (this->unit_ != nullptr) {
     this->canvas_.set_number(this->text_, this->unit_, item.number, item.unit, C, 206, false, 170);
   } else {
@@ -148,6 +191,8 @@ static bool goes_below(const std::vector<PanelItem> &items, size_t index, float 
   return false;
 }
 
+static int background_hue(const PanelItem &item) { return item.read_only ? HUE_NONE : item.hue; }
+
 PanelLayout::PanelLayout(Canvas &canvas, lv_obj_t *parent, const std::vector<PanelItem> &items) {
   const Look &look = canvas.panel_look();
   for (size_t i = 0; i < items.size(); i++) {
@@ -156,11 +201,11 @@ PanelLayout::PanelLayout(Canvas &canvas, lv_obj_t *parent, const std::vector<Pan
       this->parts_.push_back(std::make_unique<PanelCenter>(canvas, parent, item));
     } else if (look.lines == Lines::NONE) {
       this->parts_.push_back(std::make_unique<PanelSegment>(
-          canvas, parent, item, Palette::shade(item.hue, has_light_shade(items, item)),
+          canvas, parent, item, Palette::shade(background_hue(item), has_light_shade(items, item)),
           goes_below(items, i, item.angle - item.width / 2), goes_below(items, i, item.angle + item.width / 2)));
     } else {
       this->parts_.push_back(
-          std::make_unique<PanelSegment>(canvas, parent, item, Palette(item.hue).inactive, 0, 0));
+          std::make_unique<PanelSegment>(canvas, parent, item, Palette(background_hue(item)).inactive, 0, 0));
     }
   }
   if (look.lines != Lines::THIN)

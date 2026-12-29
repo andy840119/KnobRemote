@@ -1,5 +1,5 @@
 # Common Chinese characters: level 1 of Big5 (traditional) and of GB 2312 (simplified).
-# 5770 characters, 964 left out because Noto Sans TC does not have them.
+# 5770 characters, 964 others are in glyphs-simplified.yaml.
 # Made by dev/build_glyphs.py
 - "、。「」一丁七万丈三上下不与丐丑且丕世丘丙业东丞丟丢两並个丫中丰串丸丹主丽乃久么义之乍乎乏乒乓乖乘乙"
 - "九乞也乩乳乾亂了予争事二于云互五井亙亚些亞亟亡亢交亥亦亨享京亭亮亳人亿什仁仃仄仆仇今介仍从仔仕他仗付"

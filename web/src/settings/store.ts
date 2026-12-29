@@ -1,6 +1,6 @@
 // What the parts of the settings page share: the settings, what is open, and drawing again
 import type { DeviceError, Status } from "./api";
-import { type Config, EMPTY } from "./model";
+import { type Config, type Control, EMPTY } from "./model";
 
 interface View {
   tab: "home" | "system" | "test" | "library" | "page";
@@ -18,6 +18,8 @@ export const store = {
   device: { connected: false, vibration: true, name: "" } as Status,
   deviceErrors: [] as DeviceError[],
   view: { tab: "home" } as View,
+  /** Copied or cut */
+  clipboard: null as Control | null,
 };
 
 export const page = () => store.config.pages.find((p) => p.id === store.view.page);
