@@ -198,9 +198,14 @@ void Monitor::loop(uint32_t now) {
 #if configGENERATE_RUN_TIME_STATS
   this->cores_ = std::min<int>(portNUM_PROCESSORS, CORES);
   for (int core = 0; core < this->cores_; core++) {
-    // The time of a task is only counted when another one takes over, so interrupt the other core
-    if (core != xPortGetCoreID())
+    // The time of a task is only counted when another one takes over, so interrupt the other core. That has the priority
+    // of this task, which would wait until a picture is sent, see Frame.
+    if (core != xPortGetCoreID()) {
+      const UBaseType_t priority = uxTaskPriorityGet(nullptr);
+      vTaskPrioritySet(nullptr, configMAX_PRIORITIES - 2);
       esp_ipc_call_blocking(core, [](void *) {}, nullptr);
+      vTaskPrioritySet(nullptr, priority);
+    }
     idle[core] = ulTaskGetIdleRunTimeCounterForCore(core);
   }
 #endif
