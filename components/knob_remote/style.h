@@ -14,7 +14,7 @@ using namespace knob_ui::style;
 static constexpr int BAR_W = 36;         ///< of the bars that move over the screen
 
 // Traditional Chinese only for now. Every character has to be in the text font.
-static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環", "電池"};  // as Tab
+static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環", "電池", "SD 卡"};  // as Tab
 static constexpr const char *TEXT_LEFT = "左";
 static constexpr const char *TEXT_RIGHT = "右";
 static constexpr const char *TEXT_ON_PAGE = "在網頁上操作";
@@ -34,6 +34,10 @@ static constexpr const char *TEXT_PLAY_FAILED = "播放失敗";
 static constexpr const char *TEXT_MIC_STARTING = "啟動中";
 static constexpr const char *TEXT_MIC_FAILED = "沒有訊號";
 static constexpr const char *TEXT_BATTERY[] = {"量測中", "", "USB 供電", "讀數異常"};  // as Battery::State
+static constexpr const char *TEXT_SD_TESTING = "測試中";
+static constexpr const char *TEXT_SD_PASSED = "讀寫正常";
+static constexpr const char *TEXT_SD_ERRORS[] = {"",         "找不到卡", "卡片錯誤", "格式不支援",
+                                                 "寫入失敗", "讀取失敗", "內容不同", "刪除失敗"};  // as SdError
 static constexpr const char *TEXT_ABOUT = "約";
 static constexpr const char *TEXT_LIGHTS[] = {"關閉", "紅色", "綠色", "藍色", "白色", ""};  // as Lights::Mode
 

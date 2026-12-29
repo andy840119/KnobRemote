@@ -61,6 +61,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
 #ifdef USE_MICROPHONE
   void set_microphone(microphone::Microphone *microphone) { this->tests_.set_microphone(microphone); }
 #endif
+  void set_sd_card(const SdCard::Pins &pins) { this->tests_.set_sd_card(pins); }
 #ifdef USE_LIGHT
   void set_backlight(light::LightState *light) { this->backlight_.set_light(light); }
   void set_light_ring(light::LightState *light, size_t top) { this->tests_.set_light_ring(light, top); }

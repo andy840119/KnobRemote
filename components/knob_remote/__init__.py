@@ -10,7 +10,7 @@ from esphome.components import esp32, i2c, light, microphone, sensor, speaker, t
 from esphome.components.lvgl import defines as lvgl_defines, lv_validation
 from esphome.components.lvgl.lvcode import LvglComponent
 import esphome.config_validation as cv
-from esphome.const import CONF_ID, CONF_MICROPHONE, CONF_SIZE
+from esphome.const import CONF_CLK_PIN, CONF_DATA_PINS, CONF_ID, CONF_MICROPHONE, CONF_SIZE
 from esphome.core import CORE, HexInt
 
 CODEOWNERS = ["@andy840119"]
@@ -26,6 +26,7 @@ CONF_AMPLIFIER_PIN = "amplifier_pin"
 CONF_BACKLIGHT = "backlight"
 CONF_BATTERY = "battery"
 CONF_BATTERY_VOLTAGE = "battery_voltage"
+CONF_CMD_PIN = "cmd_pin"
 CONF_COMPLETE_PICTURES = "complete_pictures"
 CONF_FONTS = "fonts"
 CONF_FROM_BOTTOM = "from_bottom"
@@ -42,6 +43,7 @@ CONF_NUMBER_XL = "number_xl"
 CONF_ON_VIBRATE = "on_vibrate"
 CONF_PAGE_DATA_ID = "page_data_id"
 CONF_PULSES_PER_STEP = "pulses_per_step"
+CONF_SD_CARD = "sd_card"
 CONF_SOUND = "sound"
 CONF_SPEAKER = "speaker"
 CONF_STEPS = "steps"
@@ -56,6 +58,7 @@ CONF_VIBRATION = "vibration"
 knob_remote_ns = cg.esphome_ns.namespace("knob_remote")
 Icon = cg.esphome_ns.namespace("knob_ui").struct("Icon")
 KnobRemote = knob_remote_ns.class_("KnobRemote", cg.Component)
+SdPins = knob_remote_ns.class_("SdCard").struct("Pins")
 MotorI2C = knob_remote_ns.class_("MotorI2C", i2c.I2CDevice)
 TurnAction = knob_remote_ns.class_("TurnAction", automation.Action, cg.Parented.template(KnobRemote))
 
@@ -63,6 +66,15 @@ HERE = Path(__file__).parent
 TEXT_FONTS = (CONF_TEXT_S, CONF_TEXT_M, CONF_NUMBER_L, CONF_NUMBER_XL)
 # One font, or a second one for the characters that the first does not have
 FONT_OR_FONTS = cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1, max=2))
+
+
+# The chips with an SDMMC interface
+SDMMC_VARIANTS = [
+    esp32.VARIANT_ESP32,
+    esp32.VARIANT_ESP32P4,
+    esp32.VARIANT_ESP32S3,
+    esp32.VARIANT_ESP32S31,
+]
 
 
 def _gpio_number(value):
@@ -134,6 +146,20 @@ CONFIG_SCHEMA = cv.All(
             # The supply voltage of the device in V. `battery: false` leaves it alone.
             cv.Optional(CONF_BATTERY, default=False): cv.boolean,
             cv.Optional(CONF_BATTERY_VOLTAGE): cv.All(cv.only_on_esp32, cv.use_id(sensor.Sensor)),
+            # The slot for an SD card, on the SDMMC interface. It is only used when its test runs.
+            cv.Optional(CONF_SD_CARD): cv.All(
+                cv.only_on_esp32,
+                esp32.only_on_variant(supported=SDMMC_VARIANTS, msg_prefix="sd_card"),
+                cv.Schema(
+                    {
+                        cv.Required(CONF_CLK_PIN): pins.internal_gpio_output_pin_number,
+                        cv.Required(CONF_CMD_PIN): pins.internal_gpio_pin_number,
+                        cv.Required(CONF_DATA_PINS): cv.All(
+                            [pins.internal_gpio_pin_number], cv.Length(min=4, max=4)
+                        ),
+                    }
+                ),
+            ),
         }
     ).extend(cv.COMPONENT_SCHEMA),
     _use_lvgl_widgets,
@@ -189,6 +215,23 @@ async def to_code(config):
         if CONF_TE_PIN in pictures:
             te_pin = await cg.gpio_pin_expression(pictures[CONF_TE_PIN])
         cg.add(var.set_complete_pictures(te_pin, pictures[CONF_FROM_BOTTOM]))
+    if sd_config := config.get(CONF_SD_CARD):
+        # ESPHome leaves these out of the firmware unless a component asks for them
+        esp32.require_fatfs()
+        esp32.require_vfs_dir()  # also for deleting a file
+        for name in ("esp_driver_sdmmc", "sdmmc"):
+            esp32.include_builtin_idf_component(name)
+        cg.add_define("USE_KNOB_REMOTE_SD_CARD")
+        cg.add(
+            var.set_sd_card(
+                cg.StructInitializer(
+                    SdPins,
+                    ("clk", sd_config[CONF_CLK_PIN]),
+                    ("cmd", sd_config[CONF_CMD_PIN]),
+                    ("data", cg.ArrayInitializer(*sd_config[CONF_DATA_PINS])),
+                )
+            )
+        )
     for i, pin in enumerate(config.get(CONF_TEST_PINS, [])):
         cg.add(var.set_test_pin(i, pin))
 

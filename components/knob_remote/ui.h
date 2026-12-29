@@ -9,6 +9,7 @@
 #include "display_test.h"
 #include "lights.h"
 #include "microphones.h"
+#include "sd_card.h"
 #include "style.h"
 #include "tab.h"
 
@@ -41,6 +42,7 @@ class Ui {
   void refresh_microphones(const Microphones &microphones);
   void refresh_lights(const Lights &lights);
   void refresh_battery(const Battery &battery);
+  void refresh_sd_card(const SdCard &sd_card);
   /// The text in the middle, for touch, vibration and speaker
   void set_message(Tab tab, const char *text);
 

@@ -15,6 +15,7 @@
 #include "lights.h"
 #include "microphones.h"
 #include "motor.h"
+#include "sd_card.h"
 #include "sound.h"
 #include "tab.h"
 #include "ui.h"
@@ -77,6 +78,10 @@ class Tests final : public GestureListener {
     this->has_microphone_ = true;
   }
 #endif
+  void set_sd_card(const SdCard::Pins &pins) {
+    this->sd_card_.set_pins(pins);
+    this->has_sd_card_ = true;
+  }
 #ifdef USE_LIGHT
   void set_light_ring(light::LightState *light, size_t top) {
     this->lights_.set_light(light);
@@ -151,9 +156,10 @@ class Tests final : public GestureListener {
   // Others
 #ifdef USE_HOST
   // The simulator shows every screen
-  bool has_sound_{true}, has_microphone_{true}, has_lights_{true}, has_battery_{true};
+  bool has_sound_{true}, has_microphone_{true}, has_lights_{true}, has_battery_{true}, has_sd_card_{true};
 #else
-  bool has_sound_{false}, has_microphone_{false}, has_lights_{false}, has_battery_{false};
+  bool has_sound_{false}, has_microphone_{false}, has_lights_{false}, has_battery_{false},
+      has_sd_card_{false};
 #endif
 #ifdef USE_SPEAKER
   std::unique_ptr<Sound> sound_;
@@ -161,6 +167,7 @@ class Tests final : public GestureListener {
   Microphones microphones_;
   Lights lights_;
   Battery battery_;
+  SdCard sd_card_;
 #ifdef USE_SENSOR
   sensor::Sensor *battery_voltage_{nullptr};
 #endif

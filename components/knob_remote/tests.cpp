@@ -47,6 +47,10 @@ bool Tests::loop(uint32_t now) {
     this->ui_.refresh_microphones(this->microphones_);
     this->changed_ = true;
   }
+  if (this->sd_card_.loop()) {
+    this->ui_.refresh_sd_card(this->sd_card_);
+    this->changed_ = true;
+  }
   if (this->tab_ == Tab::SCREEN)
     this->loop_display_(now);
   if (this->tab_ == Tab::BATTERY && this->measure_battery_ && now - this->battery_measured_at_ >= 1000) {
@@ -87,6 +91,8 @@ bool Tests::has_tab_(Tab tab) const {
       return this->has_lights_;
     case Tab::BATTERY:
       return this->has_battery_;
+    case Tab::SD_CARD:
+      return this->has_sd_card_;
     default:
       return true;
   }
@@ -123,6 +129,8 @@ void Tests::show_tab_(Tab tab) {
 #endif
     this->ui_.refresh_battery(this->battery_);
   }
+  if (tab == Tab::SD_CARD)
+    this->ui_.refresh_sd_card(this->sd_card_);
   if (tab == Tab::MICROPHONE) {
     this->microphones_.start(millis());
     this->ui_.refresh_microphones(this->microphones_);
@@ -245,6 +253,9 @@ void Tests::on_command(const std::string &command) {
     this->device_.event("sound");
     this->ui_.set_message(Tab::SPEAKER, style::TEXT_PLAYING);
 #endif
+  } else if (command == "sd_card" && this->tab_ == Tab::SD_CARD) {
+    this->sd_card_.start();
+    this->ui_.refresh_sd_card(this->sd_card_);
   } else if (!this->on_show_command_(command) && !this->on_display_command_(command) &&
              !this->on_lights_command_(command) && !this->on_motor_command_(command)) {
     return;
@@ -337,6 +348,15 @@ std::string Tests::to_json() const {
         item["mv"] = std::lround(this->battery_.voltage() * 1000);
       if (state == Battery::State::BATTERY)
         item["percent"] = this->battery_.percent();
+    }
+    if (this->tab_ == Tab::SD_CARD) {
+      const SdCard::State state = this->sd_card_.state();
+      JsonObject item = root["sd_card"].to<JsonObject>();
+      item["state"] = SdCard::STATE_KEYS[static_cast<uint8_t>(state)];
+      if (state == SdCard::State::FAILED)
+        item["error"] = SdCard::ERROR_KEYS[static_cast<uint8_t>(this->sd_card_.error())];
+      if (this->sd_card_.megabytes() > 0)
+        item["mb"] = this->sd_card_.megabytes();
     }
     if (this->tab_ == Tab::LIGHTS) {
       JsonObject item = root["lights"].to<JsonObject>();

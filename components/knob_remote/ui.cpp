@@ -242,6 +242,15 @@ void Ui::refresh_battery(const Battery &battery) {
   this->view_.progress->set(on_battery ? battery.percent() / 100.0f : 0);
 }
 
+/// Only a text. The size of the card is on the web page.
+void Ui::refresh_sd_card(const SdCard &sd_card) {
+  static const char *const TEXTS[] = {style::TEXT_ON_PAGE, style::TEXT_SD_TESTING, style::TEXT_SD_PASSED};  // as State
+  const SdCard::State state = sd_card.state();
+  this->set_message(Tab::SD_CARD, state == SdCard::State::FAILED
+                                      ? style::TEXT_SD_ERRORS[static_cast<uint8_t>(sd_card.error())]
+                                      : TEXTS[static_cast<uint8_t>(state)]);
+}
+
 /// Shows each LED where it is on the real ring
 void Ui::refresh_lights(const Lights &lights) {
   if (this->tab_ != Tab::LIGHTS)

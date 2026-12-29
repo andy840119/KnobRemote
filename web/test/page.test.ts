@@ -11,13 +11,14 @@ import type { Command as LibraryCommand, Library } from "../src/ui-library/api";
 
 const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
 const newState = (): State => ({
-  tab: "knob", tabs: ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery"],
+  tab: "knob", tabs: ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery", "sd_card"],
   steps_per_turn: 30, position: 3, left: 1, right: 4, lines: [{ pin: 3 }, { pin: 2 }], sound: "idle",
   events: [[1, 1000, "reset", "", 0], [2, 5000, "line", "low", 1], [3, 9000, "step", "", 1], [4, 9500, "swipe", "left", 0]],
   display: { pattern: "indicator", speed: "slow", place: 100, whole: false, limit: 0, brightness: 60, show_fps: false,
     in_step: true, from_bottom: false },
   microphone: { state: "running", left: -40, right: -50 },
   battery: { state: "battery", mv: 3900, percent: 70 },
+  sd_card: { state: "idle" },
   lights: { mode: "one_by_one", count: 13, current: 2 },
   motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
 });
@@ -192,6 +193,20 @@ test("battery: voltage and range", async () => {
   await has("#battery", "約 70%");
   state.battery = { state: "usb", mv: 4600 };
   await has("#battery", "最低3.90 V最高4.60 V");
+});
+
+test("SD card: runs, passes and says what is wrong", async () => {
+  await show("sd_card");
+  await press("測試讀寫", "sd_card");
+  state.sd_card = { state: "testing" };
+  await has("#sd-card-message", "測試中");
+  assert.equal(await page.locator("#sd-card-start").isDisabled(), true);
+  state.sd_card = { state: "passed", mb: 31914 };
+  await has("#sd-card-message", "讀寫正常，測試檔案已經刪除。卡片容量約 31.9 GB。");
+  await has(".screen", "讀寫正常");
+  state.sd_card = { state: "failed", error: "format" };
+  await has("#sd-card-message.bad", "格式化成 FAT32");
+  assert.equal(await page.locator("#sd-card-start").isDisabled(), false);
 });
 
 test("log: restart of the device and download", async () => {
