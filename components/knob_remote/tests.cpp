@@ -29,8 +29,23 @@ void Tests::setup() {
     this->sound_->setup();
 #endif
   this->microphones_.setup();
-  this->device_.start();
-  this->show_tab_(Tab::KNOB);
+}
+
+void Tests::start(uint32_t now) {
+  if (!this->is_active()) {
+    this->tab_ = Tab::KNOB;
+    this->device_.start(now);
+    this->show_tab_(Tab::KNOB);
+  }
+  this->changed_ = true;
+}
+
+void Tests::stop() {
+  if (!this->is_active())
+    return;
+  this->leave_tab_();
+  this->tab_ = Tab::KNOB;
+  this->device_.stop();
 }
 
 bool Tests::loop(uint32_t now) {
@@ -65,6 +80,8 @@ bool Tests::loop(uint32_t now) {
     this->changed_ = true;
   }
 
+  if (!this->is_active())
+    return false;
   this->changed_ |= this->device_.loop(now);
   if (!this->changed_ || this->device_.is_timed_out(now) || now - this->answered_at_ < 200)
     return false;
@@ -93,7 +110,7 @@ bool Tests::has_tab_(Tab tab) const {
 }
 
 /// The microphones and the LEDs only run while their test is shown
-void Tests::show_tab_(Tab tab) {
+void Tests::leave_tab_() {
   if (this->tab_ == Tab::MICROPHONE)
     this->microphones_.stop();
   if (this->tab_ == Tab::LIGHTS)
@@ -103,6 +120,10 @@ void Tests::show_tab_(Tab tab) {
     this->backlight_.set(this->old_brightness_);
     this->display_loop_.stop();
   }
+}
+
+void Tests::show_tab_(Tab tab) {
+  this->leave_tab_();
   this->tab_ = tab;
   this->ui_.show_tab(tab, App.get_name() + ".local");
   if (tab == Tab::KNOB)
@@ -230,6 +251,8 @@ bool Tests::on_display_command_(const std::string &command) {
 // ---------------- Commands of the web page ----------------
 
 void Tests::on_command(const std::string &command) {
+  if (!this->is_active())
+    return;
   if (command == "reset") {
     this->device_.reset();
     this->ui_.refresh_knob(this->device_);
@@ -301,7 +324,10 @@ bool Tests::on_motor_command_(const std::string &command) {
 // ---------------- Answer for the web page ----------------
 
 std::string Tests::to_json() const {
+  if (!this->is_active())
+    return "{\"active\":false}";
   return this->device_.to_json([this](JsonObject root) {
+    root["active"] = true;
     root["tab"] = TAB_KEYS[static_cast<uint8_t>(this->tab_)];
     JsonArray tabs = root["tabs"].to<JsonArray>();
     for (size_t i = 0; i < TABS; i++) {

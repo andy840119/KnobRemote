@@ -24,6 +24,22 @@ class Backlight {
 #endif
     return this->percent_;
   }
+  /// Slowly, and also off with 0. The settings keep this one, so the light does not have to save it.
+  void fade(int percent) {
+    if (percent > 0)
+      this->percent_ = percent;
+#ifdef USE_LIGHT
+    if (this->light_ == nullptr)
+      return;
+    auto call = this->light_->make_call();
+    call.set_state(percent > 0);
+    if (percent > 0)
+      call.set_brightness(percent / 100.0f);
+    call.set_transition_length(200);
+    call.set_save(false);
+    call.perform();
+#endif
+  }
   /// Never off, because the screen could then not be read
   void set(int percent) {
     this->percent_ = std::clamp(percent, 1, 100);

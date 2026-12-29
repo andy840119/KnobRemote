@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "esphome/components/json/json_util.h"
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
 
@@ -9,6 +10,8 @@ namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote";
 static constexpr uint32_t ANIMATION_END_MS = 100;  ///< without a new picture
+/// Without a question of the page. A tab in the background of a browser asks only once a minute.
+static constexpr uint32_t LIBRARY_TIMEOUT_MS = 90000;
 static constexpr uint32_t LIBRARY_ANSWER_MS = 250;  ///< the page asks about as often
 static constexpr uint32_t MEASURING_ANSWER_MS = 2000;  ///< for a movement without an end
 static constexpr uint32_t DEBUG_ANSWER_MS = 1000;  ///< the page asks about as often
@@ -22,9 +25,18 @@ void KnobRemote::setup() {
   lv_obj_t *screen = this->lvgl_->get_screen_active();
   this->canvas_.setup(this->lvgl_->get_width(), this->lvgl_->get_height());
   this->ui_.setup(screen);
+  this->ui_.set_covered(true);
+  this->web_.set_on_apply([this](const std::string &json) { return this->remote_.apply_config(json); });
+  this->remote_.set_on_config([this](const std::string &json) { this->web_.set_answer(Web::CONFIG, json); });
+  if (this->has_vibration_)
+    this->remote_.set_on_vibrate([this](bool strong) { this->run_vibration_(strong); });
+  this->remote_.setup(screen);
   this->gallery_.setup(screen);
-  // Ends a test that is still running, such as the LEDs
-  this->gallery_.set_on_open([this]() { this->tests_.on_command("show knob"); });
+  // Before it changes the brightness, because a test can have another one
+  this->gallery_.set_on_open([this]() {
+    this->stop_test_();
+    this->remote_.pause();
+  });
 #ifdef USE_HOST
   // The window of the simulator is square, the real screen is round
   this->canvas_.circle_line(this->canvas_.layer(screen), knob_ui::style::C * 1.45f, knob_ui::style::C * 0.45f,
@@ -52,9 +64,10 @@ void KnobRemote::setup() {
   this->tests_.setup();
 
   this->web_.set_answer(Web::TEST, this->tests_.to_json());
-  this->web_.set_on_command(Web::TEST, [this](const std::string &command) { this->tests_.on_command(command); });
+  this->web_.set_on_command(Web::TEST, [this](const std::string &command) { this->on_test_command_(command); });
   this->web_.set_on_read(Web::TEST, [this]() { this->tests_.keep_alive(); });
   this->set_library_answer_();
+  this->web_.set_on_read(Web::LIBRARY, [this]() { this->library_asked_ = true; });
   this->web_.set_on_command(Web::LIBRARY, [this](const std::string &command) { this->on_library_command_(command); });
   this->set_debug_answer_();
   this->web_.set_on_command(Web::DEBUG, [this](const std::string &command) {
@@ -67,11 +80,14 @@ void KnobRemote::setup() {
   });
   if (this->frame_.picture() != nullptr)
     this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());
+  this->set_status_();
+  this->set_interval("status", 1000, [this]() { this->set_status_(); });
   this->web_.setup();
 }
 
 void KnobRemote::dump_config() {
   ESP_LOGCONFIG(TAG, "KnobRemote:");
+  this->remote_.dump_config();
   ESP_LOGCONFIG(TAG, "  Knob pulses per step: %d", this->pulses_per_step_);
   if (this->complete_pictures_)
     this->frame_.dump_config();
@@ -80,8 +96,12 @@ void KnobRemote::dump_config() {
 void KnobRemote::loop() {
   this->web_.loop();
   const uint32_t now = millis();  // after the commands, or a time that they set would be later than now
-  this->gestures_.loop(now);
-  if (this->tests_.loop(now))
+  this->remote_.loop(now);
+  if (this->tests_.is_active())
+    this->gestures_.loop(now);
+  if (this->tests_.is_active() && this->tests_.is_timed_out(now))
+    this->stop_test_();
+  if (this->tests_.loop(now))  // also without a test, because a check of the motor goes on
     this->web_.set_answer(Web::TEST, this->tests_.to_json());
   this->answer_library_(now);
   this->answer_debug_(now);
@@ -110,11 +130,56 @@ void KnobRemote::set_fast_loop_(bool fast) {
   }
 }
 
+// ---------------- Status and tests ----------------
+
+void KnobRemote::set_status_() {
+  JsonDocument doc;
+  doc["connected"] = this->remote_.is_connected();
+  doc["vibration"] = this->has_vibration_;
+  doc["brightness"] = this->remote_.config().brightness;
+  doc["name"] = App.get_name().c_str();
+  std::string text;
+  serializeJson(doc, text);
+  this->web_.set_answer(Web::STATUS, text);
+}
+
+/// "start", "stop", or a command for the test that is shown, see Tests::on_command(). While testing, input is only
+/// shown, and nothing is sent to Home Assistant.
+void KnobRemote::on_test_command_(const std::string &command) {
+  if (command == "stop") {
+    this->stop_test_();
+  } else if (command != "start") {
+    this->tests_.on_command(command);
+  } else if (!this->tests_.is_active()) {
+    if (this->gallery_.is_active())
+      this->on_library_command_("{\"active\":false}");
+    this->remote_.pause();
+    this->gestures_.ignore_until_release();
+    this->ui_.set_covered(false);
+    this->tests_.start(millis());
+    this->web_.set_answer(Web::TEST, this->tests_.to_json());
+  }
+}
+
+void KnobRemote::stop_test_() {
+  if (!this->tests_.is_active())
+    return;
+  this->tests_.stop();
+  this->gestures_.ignore_until_release();
+  this->ui_.set_covered(true);
+  this->web_.set_answer(Web::TEST, this->tests_.to_json());
+  this->remote_.resume();
+}
+
 // ---------------- UI library ----------------
 
 /// Not for every picture, because the answer takes time that an animation needs. While the speed is measured, the page
 /// waits for the end of the movement.
 void KnobRemote::answer_library_(uint32_t now) {
+  if (this->library_asked_.exchange(false) || !this->gallery_.is_active())
+    this->library_asked_at_ = now;
+  if (now - this->library_asked_at_ > LIBRARY_TIMEOUT_MS)
+    this->on_library_command_("{\"active\":false}");  // the page is closed
   this->library_changed_ |= this->gallery_.loop(now);
   const uint32_t passed = now - this->library_at_;
   if (this->debug_.is_measuring() && now - this->picture_at_ <= ANIMATION_END_MS && passed < MEASURING_ANSWER_MS)
@@ -128,16 +193,11 @@ void KnobRemote::answer_library_(uint32_t now) {
   this->set_library_answer_();
 }
 
-/// The preview covers the tests, and takes the knob and the touches while it is open
 void KnobRemote::on_library_command_(const std::string &command) {
   const bool was_active = this->gallery_.is_active();
   this->gallery_.on_command(command);
-  if (this->gallery_.is_active() != was_active) {
-    this->gestures_.ignore_until_release();
-    this->ui_.set_covered(!was_active);
-    if (was_active)
-      this->tests_.redraw();
-  }
+  if (was_active && !this->gallery_.is_active())
+    this->remote_.resume();
   this->set_library_answer_();
 }
 
@@ -194,6 +254,10 @@ void KnobRemote::turn(int steps) {
     return;
   }
   this->debug_.event("turn", steps > 0 ? "right" : "left", std::abs(steps));
+  if (!this->tests_.is_active()) {
+    this->remote_.turned(steps);
+    return;
+  }
   this->tests_.turned(steps);
   this->gestures_.knob_turned();
 }
@@ -213,6 +277,10 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
     this->gallery_.touched(point.x, point.y, millis());
     return;
   }
+  if (!this->tests_.is_active()) {
+    this->remote_.touched(point.x, point.y, millis());
+    return;
+  }
   this->tests_.touched(point.x, point.y);
   this->gestures_.touch(point.x, point.y, millis());
 }
@@ -221,9 +289,12 @@ void KnobRemote::release() {
   this->has_finger_ = false;
   this->debug_.event("finger", "up", 0);
   this->debug_.released();
+  // All of them, because another one can have started while the finger was on the screen
+  this->remote_.released(millis());
   this->gallery_.released(millis());
   this->gestures_.release(millis());
-  this->tests_.released();
+  if (this->tests_.is_active())
+    this->tests_.released();
 }
 
 }  // namespace esphome::knob_remote

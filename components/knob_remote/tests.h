@@ -85,10 +85,16 @@ class Tests final : public GestureListener {
   }
 #endif
 
-  /// Shows the first test. Needs a Ui that is set up.
+  /// Connects the parts, without starting a test
   void setup();
-  /// Another style: makes the screen again
-  void redraw() { this->show_tab_(this->tab_); }
+  /// Shows the first test. Until stop(), all input has to come here.
+  void start(uint32_t now);
+  /// Leaves the screen to the caller
+  void stop();
+  bool is_active() const { return this->device_.is_active(); }
+  /// The page no longer asks for news
+  bool is_timed_out(uint32_t now) const { return this->device_.is_timed_out(now); }
+  const Battery &battery() const { return this->battery_; }
   /// Returns true when there is a new answer for the web page, only while a page is open
   bool loop(uint32_t now);
   /// The answer for the web page
@@ -113,6 +119,7 @@ class Tests final : public GestureListener {
  protected:
   bool has_tab_(Tab tab) const;
   void show_tab_(Tab tab);
+  void leave_tab_();
   bool on_show_command_(const std::string &command);
   bool on_display_command_(const std::string &command);
   bool on_lights_command_(const std::string &command);

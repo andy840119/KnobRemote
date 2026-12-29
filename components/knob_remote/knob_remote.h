@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -10,6 +11,7 @@
 #include "gallery.h"
 #include "gesture.h"
 #include "motor.h"
+#include "remote.h"
 #include "tests.h"
 #include "ui.h"
 #include "web.h"
@@ -27,14 +29,20 @@
 
 namespace esphome::knob_remote {
 
-/// Connects the parts of the device. For now it runs the tests (tests.h), which start with the device, and the preview
-/// of the UI library (gallery.h), which the web page opens. Pages and controls are not part of this yet.
+/// Connects the parts of the device: the remote control (remote.h), and instead of it the tests (tests.h) or the preview
+/// of the UI library (gallery.h) while the web page asks for them. One of them has the screen, the knob and the touches.
 class KnobRemote final : public Component, public touchscreen::TouchListener {
  public:
   void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
 #ifdef USE_SENSOR
   void set_knob(sensor::Sensor *knob) { this->knob_ = knob; }
-  template<typename T> void set_battery_voltage(T *sensor) { this->tests_.set_battery_voltage(sensor); }
+  template<typename T> void set_battery_voltage(T *sensor) {
+    this->tests_.set_battery_voltage(sensor);
+    this->remote_.set_battery(&this->tests_.battery());
+  }
+#endif
+#ifdef USE_TIME
+  void set_time(time::RealTimeClock *time) { this->remote_.set_time(time); }
 #endif
   void set_touchscreen(touchscreen::Touchscreen *touchscreen) { touchscreen->register_listener(this); }
   /// Send complete pictures. `te_pin` is the refresh signal of the screen, or nullptr.
@@ -48,11 +56,15 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_steps_per_turn(int steps) {
     this->tests_.set_steps_per_turn(steps);
     this->gallery_.set_steps_per_turn(steps);
+    this->remote_.set_steps_per_turn(steps);
   }
   void set_test_pin(size_t line, int pin) { this->tests_.set_pin(line, pin); }
   /// The vibration chip. Without one, vibrating runs the `on_vibrate` automation.
   void set_motor(MotorBus *bus) { this->motor_ = std::make_unique<Motor>(bus); }
-  void set_has_vibration(bool has_vibration) { this->tests_.set_has_vibration(has_vibration); }
+  void set_has_vibration(bool has_vibration) {
+    this->has_vibration_ = has_vibration;
+    this->tests_.set_has_vibration(has_vibration);
+  }
 #ifdef USE_SPEAKER
   void set_speaker(speaker::Speaker *speaker, GPIOPin *amplifier, bool use) {
     this->tests_.set_speaker(speaker, amplifier, use);
@@ -94,7 +106,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void setup() override;
   void loop() override;
   void dump_config() override;
-  // After LVGL
+  // After LVGL, and after the API server that takes the subscriptions
   float get_setup_priority() const override { return setup_priority::LATE; }
 
   /// Turn the knob from code, for a board without a knob sensor or for testing. Right is positive.
@@ -105,6 +117,9 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void release() override;
 
  protected:
+  void on_test_command_(const std::string &command);
+  void stop_test_();
+  void set_status_();
   void on_library_command_(const std::string &command);
   void answer_library_(uint32_t now);
   void set_library_answer_();
@@ -121,6 +136,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
 #endif
   int pulses_per_step_{1};
   float knob_position_{NAN};
+  bool has_vibration_{false};
   std::unique_ptr<Motor> motor_;
   ESPPreferenceObject motor_preference_;
   esphome::Trigger<bool> vibrate_trigger_;
@@ -132,11 +148,14 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   Debug debug_{this->frame_};
   bool complete_pictures_{false};
   Backlight backlight_;
+  Remote remote_{this->canvas_, this->backlight_};
   Tests tests_{this->ui_, this->frame_, this->backlight_};
   GestureRecognizer gestures_{&this->tests_};
   Gallery gallery_{this->canvas_, this->backlight_, this->debug_};
   uint32_t library_pictures_{0}, library_at_{0};  // of the last answer for the page
   bool library_changed_{false};
+  std::atomic<bool> library_asked_{false};  // by the page, in the task of the web server
+  uint32_t library_asked_at_{0};
   bool has_finger_{false};
   uint32_t pictures_{0}, picture_at_{0};  // the last new picture on the screen
   uint32_t loop_interval_{0};             // of ESPHome, to go back to. 0: it is not changed

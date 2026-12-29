@@ -1,0 +1,145 @@
+#pragma once
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "config.h"
+#include "countdown.h"
+
+#include "esphome/components/knob_ui/card.h"
+#include "esphome/components/knob_ui/container.h"
+#include "esphome/components/knob_ui/middle.h"
+#include "esphome/components/knob_ui/panel.h"
+#include "esphome/components/knob_ui/ring.h"
+#include "esphome/components/knob_ui/ring_bottom.h"
+#include "esphome/components/knob_ui/shade.h"
+
+namespace esphome::knob_remote {
+
+/// What the pull-down shade shows
+struct Shade {
+  std::vector<knob_ui::MiddleOptions::Option> items;  ///< the settings and tools
+  int current{0};
+  std::string time;  ///< empty: not known yet
+  int battery{-1};   ///< %, or -1 while nothing is known about it
+};
+
+/// Minutes and seconds, rounded up: "05:00"
+std::string format_time(uint32_t ms);
+
+/// Shows Home, the panels, the shade and the full-screen UIs with the parts of the UI library, and nothing else. Remote
+/// decides what to show.
+class Screens {
+ public:
+  explicit Screens(knob_ui::Canvas &canvas) : canvas_(canvas), shade_(canvas), overlay_(canvas) {}
+
+  void setup(lv_obj_t *screen);
+  /// Something else is on top of all of this, so it needs no drawing
+  void set_covered(bool covered) { lv_obj_set_hidden(this->root_, covered); }
+
+  // --- The screens below the full-screen UI ---
+  /// Without any page: says what is missing. The URL of the web page is always shown.
+  void show_empty(const std::string &url, bool connected);
+  /// direction: 1 slides to this card as the next one, -1 as the previous one, 0 shows it at once
+  void show_home(const Config &config, size_t page_index, bool offline, int direction);
+  void show_panel(const Config &config, const Page &page, size_t panel_index, const Control *focus, bool offline,
+                  int direction);
+  /// Update the values on the current screen without making it again
+  void refresh();
+
+  // They follow a finger, see knob_ui/drag.h. `moved` is design px since grab().
+  void grab();
+  void drag_home(const Config &config, size_t page_index, bool offline, float moved);
+  void drag_panel(const Config &config, const Page &page, size_t panel_index, bool offline, float moved);
+  void release();
+
+  /// The index of the control on the current panel, or one of the constants in PanelLayout
+  int control_at(int x, int y) const { return knob_ui::PanelLayout::item_at(this->canvas_, this->items_, x, y); }
+
+  // --- Pull-down shade ---
+  void open_shade(const Shade &shade);
+  /// Update the texts, and move to another item
+  void refresh_shade(const Shade &shade);
+  /// For the finger, and for what a tap hits
+  knob_ui::ContainerShade &shade() { return this->shade_; }
+
+  // --- Full-screen UI ---
+  /// held: a finger holds the control, so the knob can run a Button
+  void show_overlay(const Control &control, int hue, bool held);
+  /// enter: the ring comes in from the edge. Without it, the screen only changes its state.
+  void show_countdown(const Countdown &countdown, uint32_t now, bool enter);
+  void refresh_countdown(const Countdown &countdown, uint32_t now);
+  void show_time_is_up();
+  void hide_overlay();
+  void refresh_overlay();
+  /// The ring lights up: the action was sent
+  void play_trigger();
+  /// Light up − or + for a moment
+  void flash_side(bool plus);
+  knob_ui::OverlayPart overlay_part_at(int x, int y) const { return this->overlay_.part_at(x, y); }
+
+  /// Turned past the end: the pointer or the tick of the current page turns red for a moment
+  void flash_limit();
+
+  // --- For Remote ---
+  const char *glyph(const char *name) const { return this->canvas_.glyph(name); }
+  /// From px of the screen to the design canvas
+  float to_design(int px) const {
+    return static_cast<float>(px) * knob_ui::style::CANVAS / this->canvas_.px(knob_ui::style::CANVAS);
+  }
+
+ protected:
+  enum class Base : uint8_t { NONE, EMPTY, HOME, PANEL };
+
+  void clear_base_();
+  void show_card_(Base base, const knob_ui::CarouselSlide::Card &card, int direction);
+  void home_card_(lv_obj_t *card, const Config &config, size_t page_index, bool offline, bool current);
+  std::vector<knob_ui::ContainerInfoCard::Item> info_items_(const Page &page, int hue) const;
+  void panel_card_(lv_obj_t *card, const Config &config, const Page &page, size_t panel_index, const Control *focus,
+                   bool offline, bool current);
+  knob_ui::PanelItem panel_item_(const Control &control, int hue) const;
+  const char *control_glyph_(const Control &control) const;
+  void open_overlay_(bool to_edge);
+
+  knob_ui::Canvas &canvas_;
+  lv_obj_t *root_{nullptr};
+  lv_obj_t *below_{nullptr};  ///< everything that a full-screen UI covers
+  lv_obj_t *base_{nullptr};
+
+  // Home and panels: cards that slide sideways. What is outside of the cards does not slide.
+  Base shown_{Base::NONE};
+  std::unique_ptr<knob_ui::CarouselSlide> slide_;
+  std::unique_ptr<knob_ui::RingBottomButton> button_;
+  std::unique_ptr<knob_ui::RingPage> pages_;
+  // The current card, for new values. Without a connection there are none.
+  const Page *info_page_{nullptr};
+  int info_hue_{0};
+  std::unique_ptr<knob_ui::ContainerInfoCard> info_;
+  std::vector<const Control *> controls_;
+  std::vector<knob_ui::PanelItem> items_;
+  std::unique_ptr<knob_ui::PanelLayout> layout_;
+
+  knob_ui::ContainerShade shade_;
+  int shade_current_{0};
+
+  // The parts of the full-screen UI. They belong to it; the ones that it does not have are nullptr.
+  knob_ui::ContainerOverlay overlay_;
+  struct View {
+    const Control *control{nullptr};
+    int hue{0};
+    bool held{false};
+    knob_ui::RingLevel *level{nullptr};
+    knob_ui::RingSpectrum *spectrum{nullptr};
+    knob_ui::RingProgress *progress{nullptr};
+    knob_ui::RingSpinDirection *spin{nullptr};
+    knob_ui::RingTrigger *trigger{nullptr};
+    knob_ui::MiddleValue *value{nullptr};
+    knob_ui::MiddleIcon *icon{nullptr};
+    knob_ui::MiddleCheck *check{nullptr};
+    std::string title;
+  } view_;
+};
+
+}  // namespace esphome::knob_remote

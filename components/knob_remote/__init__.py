@@ -1,4 +1,4 @@
-"""KnobRemote. For now it drives the hardware of a knob, and shows test screens and the UI library."""
+"""KnobRemote: a remote control for one room, set up from a web page on the device."""
 
 import gzip
 import json
@@ -6,7 +6,17 @@ from pathlib import Path
 
 from esphome import automation, pins
 import esphome.codegen as cg
-from esphome.components import esp32, i2c, light, microphone, sensor, speaker, touchscreen, web_server_base
+from esphome.components import (
+    esp32,
+    i2c,
+    light,
+    microphone,
+    sensor,
+    speaker,
+    time as time_,
+    touchscreen,
+    web_server_base,
+)
 from esphome.components.lvgl import defines as lvgl_defines, lv_validation
 from esphome.components.lvgl.lvcode import LvglComponent
 import esphome.config_validation as cv
@@ -14,7 +24,7 @@ from esphome.const import CONF_ID, CONF_MICROPHONE, CONF_SIZE
 from esphome.core import CORE, HexInt
 
 CODEOWNERS = ["@andy840119"]
-DEPENDENCIES = ["font", "lvgl", "network"]
+DEPENDENCIES = ["api", "font", "lvgl", "network"]
 
 
 def AUTO_LOAD():
@@ -49,6 +59,7 @@ CONF_STEPS_PER_TURN = "steps_per_turn"
 CONF_TEXT_S = "text_s"
 CONF_TEXT_M = "text_m"
 CONF_TE_PIN = "te_pin"
+CONF_TIME_ID = "time_id"
 CONF_TEST_PINS = "test_pins"
 CONF_TOUCHSCREEN_ID = "touchscreen_id"
 CONF_VIBRATION = "vibration"
@@ -119,6 +130,8 @@ CONFIG_SCHEMA = cv.All(
                     cv.Optional(CONF_FROM_BOTTOM, default=False): cv.boolean,
                 }
             ),
+            # The clock in the pull-down shade
+            cv.Optional(CONF_TIME_ID): cv.use_id(time_.RealTimeClock),
             # `sound: false` leaves the speaker alone. The pin switches its amplifier on while a sound plays.
             cv.Optional(CONF_SOUND, default=False): cv.boolean,
             cv.Optional(CONF_SPEAKER): cv.All(cv.only_on_esp32, cv.use_id(speaker.Speaker)),
@@ -131,9 +144,9 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_LIGHT_RING): cv.All(cv.only_on_esp32, cv.use_id(light.AddressableLightState)),
             # The LED at the top of the ring, counted from 0. The others follow clockwise.
             cv.Optional(CONF_LIGHT_RING_TOP, default=0): cv.int_range(min=0),
-            # The supply voltage of the device in V. `battery: false` leaves it alone.
+            # The supply voltage of the device in V. `battery: false` leaves it alone, and the shade does not show it.
             cv.Optional(CONF_BATTERY, default=False): cv.boolean,
-            cv.Optional(CONF_BATTERY_VOLTAGE): cv.All(cv.only_on_esp32, cv.use_id(sensor.Sensor)),
+            cv.Optional(CONF_BATTERY_VOLTAGE): cv.use_id(sensor.Sensor),
         }
     ).extend(cv.COMPONENT_SCHEMA),
     _use_lvgl_widgets,
@@ -163,6 +176,8 @@ async def to_code(config):
     cg.add(var.set_touchscreen(await cg.get_variable(config[CONF_TOUCHSCREEN_ID])))
     if CONF_KNOB in config:
         cg.add(var.set_knob(await cg.get_variable(config[CONF_KNOB])))
+    if CONF_TIME_ID in config:
+        cg.add(var.set_time(await cg.get_variable(config[CONF_TIME_ID])))
     cg.add(var.set_pulses_per_step(config[CONF_PULSES_PER_STEP]))
     cg.add(var.set_steps_per_turn(config[CONF_STEPS_PER_TURN]))
     if motor_config := config.get(CONF_MOTOR):
@@ -210,6 +225,10 @@ async def to_code(config):
 
     if CONF_ON_VIBRATE in config:
         await automation.build_automation(var.get_vibrate_trigger(), [(cg.bool_, "strong")], config[CONF_ON_VIBRATE])
+
+    # The entities come from the web page, so nothing in the YAML turns these parts of the API on
+    cg.add_define("USE_API_HOMEASSISTANT_SERVICES")
+    cg.add_define("USE_API_HOMEASSISTANT_STATES")
 
 
 @automation.register_action(

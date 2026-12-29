@@ -38,13 +38,21 @@ void DeviceTest::watch_(Line &line) {
     ESP_LOGW(TAG, "Cannot watch GPIO%d: %s", line.pin, esp_err_to_name(error));
 }
 
+void DeviceTest::unwatch_(Line &line) { gpio_isr_handler_remove(static_cast<gpio_num_t>(line.pin)); }
+
 #else
 
 void DeviceTest::watch_(Line &line) {}
+void DeviceTest::unwatch_(Line &line) {}
 
 #endif
 
-void DeviceTest::start() {
+void DeviceTest::start(uint32_t now) {
+  this->asked_at_ = now;
+  if (this->active_)
+    return;
+  this->active_ = true;
+  this->edge_tail_ = this->edge_head_;
   this->reset();
   for (size_t i = 0; i < LINES; i++) {
     Line &line = this->lines_[i];
@@ -53,6 +61,19 @@ void DeviceTest::start() {
     if (line.pin >= 0)
       this->watch_(line);
   }
+}
+
+void DeviceTest::stop() {
+  if (!this->active_)
+    return;
+  this->active_ = false;
+  for (Line &line : this->lines_) {
+    if (line.pin >= 0)
+      this->unwatch_(line);
+  }
+  this->touch_ = {};
+  this->events_.clear();
+  this->events_.shrink_to_fit();
 }
 
 void DeviceTest::reset() {

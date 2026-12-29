@@ -1,5 +1,5 @@
-# Runs KnobRemote as a program on Linux or macOS, for trying the test screen and the web page without a knob.
-# It uses the same component and fonts as the real device.
+# Runs KnobRemote as a program on Linux or macOS, for trying the screens and the web page without a knob.
+# It uses the same component, fonts and Home Assistant connection as the real device.
 # How to use it: dev/README.md
 
 esphome:
@@ -9,6 +9,8 @@ host:
 
 logger:
   level: DEBUG
+
+api:
 
 external_components:
   - source:
@@ -49,8 +51,21 @@ binary_sensor:
     on_press:
       - knob_remote.turn: -1
 
+time:
+  - platform: host
+    id: local_clock
+
+sensor:
+  - platform: template
+    id: battery_voltage
+    lambda: return 3.87;
+    update_interval: 1s
+
 knob_remote:
   steps_per_turn: 30
+  time_id: local_clock
+  battery: true
+  battery_voltage: battery_voltage
   vibration: true
   complete_pictures:
     from_bottom: true

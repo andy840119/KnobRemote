@@ -4,7 +4,7 @@
 
 #include "esphome/components/knob_ui/theme.h"
 
-// Sizes, colours and texts of the test screens. What every screen shares is in knob_ui/theme.h.
+// Texts of the screens, and the sizes of the tests. What every screen shares is in knob_ui/theme.h.
 
 namespace esphome::knob_remote::style {
 
@@ -13,7 +13,27 @@ using namespace knob_ui::style;
 // Test screens
 static constexpr int BAR_W = 36;         ///< of the bars that move over the screen
 
-// Traditional Chinese only for now. Every character has to be in the text font.
+static constexpr uint32_t ROTATE_CLOSE_MS = 2000;  ///< a full-screen UI that the knob opened closes this long after it
+
+// Texts. Traditional Chinese only for now. Every character has to be in the text fonts.
+static constexpr const char *TEXT_ON = "開啟";
+static constexpr const char *TEXT_OFF = "關閉";
+static constexpr const char *TEXT_OK = "OK";
+static constexpr const char *TEXT_BACK = "返回";
+static constexpr const char *TEXT_TURN_TO_RUN = "轉動旋鈕觸發";
+static constexpr const char *TEXT_OFFLINE = "已斷線";
+static constexpr const char *TEXT_EMPTY = "尚未設定";
+static constexpr const char *TEXT_ADD_PAGE = "請到後台新增頁面";
+static constexpr const char *TEXT_CONNECTING = "連線中";
+static constexpr const char *TEXT_WAIT_FOR_HA = "等待 HA 連線";
+static constexpr const char *TEXT_BRIGHTNESS = "螢幕亮度";
+static constexpr const char *TEXT_COUNTDOWN = "倒數計時";
+static constexpr const char *TEXT_COUNTDOWN_RUNNING = "倒數中";
+static constexpr const char *TEXT_COUNTDOWN_PAUSED = "已暫停";
+static constexpr const char *TEXT_TIME_IS_UP = "時間到";
+static constexpr const char *TEXT_UNKNOWN = "—";
+
+// Tests
 static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環", "電池"};  // as Tab
 static constexpr const char *TEXT_LEFT = "左";
 static constexpr const char *TEXT_RIGHT = "右";
