@@ -139,7 +139,7 @@ Date、Time 和 Datetime 選到的數字上下各有一個箭頭，表示轉旋�
 
 轉旋鈕或左右滑換到另一個項目時，和切換選項相同，只是改成左右移動，而且底色是 400 ms：
 
-<img src="../../design/device/settings/frames.svg" width="827" alt="切換項目的五個瞬間：0、60、150、300、600 ms">
+<img src="../../design/device/settings/frames.svg" width="827" alt="切換項目的五個瞬間：0、60、150、300、400 ms">
 
 - 換到下一個項目時往左移動，換到上一個時往右移動。斜線和垂直線約差 18°，上端偏右。
 - 上方的底色和刻度直接換成新的項目，時間不動。

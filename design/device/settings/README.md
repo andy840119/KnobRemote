@@ -28,7 +28,7 @@
 
 轉旋鈕或點左右的圖示。
 
-<img src="frames.svg" width="827" alt="切換項目的五個瞬間：0、60、150、300、600 ms">
+<img src="frames.svg" width="827" alt="切換項目的五個瞬間：0、30、60、120、300 ms">
 
 ## 調整亮度
 
