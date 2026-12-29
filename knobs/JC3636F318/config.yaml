@@ -30,6 +30,10 @@ esp32:
   cpu_frequency: 320MHz
   framework:
     type: esp-idf
+    advanced:
+      compiler_optimization: PERF   # Faster drawing, for a larger firmware
+      # The program is copied to the PSRAM, which is much faster than the flash. The processor keeps only 16 KB of it.
+      execute_from_psram: true
 
 psram:
   mode: octal

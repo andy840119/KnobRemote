@@ -132,12 +132,13 @@ void Monitor::Movement::add(const Times &times) {
   this->wait += times.wait;
   this->other += times.other;
   this->idle += times.idle;
+  this->blocked += times.blocked;
 }
 
 void Monitor::add(Times times) {
   if (!this->is_measuring())
     return;
-  this->recorder_.add_picture(times.draw, times.send, times.wait, times.other, times.pixels, times.idle);
+  this->recorder_.add_picture(times.draw, times.send, times.wait, times.other, times.pixels, times.idle, times.blocked);
   this->tearing_.pictures++;
   this->tearing_.torn += times.torn;
   const bool first = times.other + times.idle > REST_US;
@@ -197,9 +198,14 @@ void Monitor::loop(uint32_t now) {
 #if configGENERATE_RUN_TIME_STATS
   this->cores_ = std::min<int>(portNUM_PROCESSORS, CORES);
   for (int core = 0; core < this->cores_; core++) {
-    // The time of a task is only counted when another one takes over, so interrupt the other core
-    if (core != xPortGetCoreID())
+    // The time of a task is only counted when another one takes over, so interrupt the other core. That has the priority
+    // of this task, which would wait until a picture is sent, see Frame.
+    if (core != xPortGetCoreID()) {
+      const UBaseType_t priority = uxTaskPriorityGet(nullptr);
+      vTaskPrioritySet(nullptr, configMAX_PRIORITIES - 2);
       esp_ipc_call_blocking(core, [](void *) {}, nullptr);
+      vTaskPrioritySet(nullptr, priority);
+    }
     idle[core] = ulTaskGetIdleRunTimeCounterForCore(core);
   }
 #endif
@@ -413,8 +419,9 @@ void Monitor::draw_bar_(const Target &target, uint32_t number) const {
     from = to;
   };
   part(bar.times.draw, DRAW);
-  part(bar.times.send, SEND);
-  part(bar.times.wait, WAIT);
+  const uint32_t sending = std::min(bar.times.blocked, bar.times.send);  // the rest was at the same time
+  part(sending, SEND);
+  part(bar.times.blocked - sending, WAIT);
   part(bar.times.other, OTHER);
   if (sum > CHART_US)  // higher than the chart
     target.fill(x, CHART_TOP, end, CHART_TOP + 2, WHITE);

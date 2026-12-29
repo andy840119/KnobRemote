@@ -35,7 +35,7 @@ void Recorder::start(int seconds, uint32_t refresh_us, bool internal_draw_buffer
                ESPHOME_VERSION,
                (unsigned) (arch_get_cpu_freq_hz() / 1000000), COMPILED_FOR, (unsigned) refresh_us,
                internal_draw_buffer ? "internal" : "psram");
-  this->write_("\"columns\":{\"picture\":[\"at_us\",\"draw_us\",\"send_us\",\"wait_us\",\"other_us\",\"pixels\",\"idle_us\"],"
+  this->write_("\"columns\":{\"picture\":[\"at_us\",\"draw_us\",\"send_us\",\"wait_us\",\"other_us\",\"pixels\",\"idle_us\",\"blocked_us\"],"
                "\"cpu\":[\"at_us\",\"core_0\",\"core_1\"],\"touch\":[\"at_us\",\"x\",\"y\"]},\n\"rows\":[\n[\"start\",0,\"\",%d]",
                (int) (this->length_ / 1000000));
   this->start_ = micros();
@@ -56,9 +56,9 @@ bool Recorder::loop() {
 }
 
 void Recorder::add_picture(uint32_t draw, uint32_t send, uint32_t wait, uint32_t other, uint32_t pixels,
-                           uint32_t idle) {
-  this->write_(",\n[\"picture\",%u,%u,%u,%u,%u,%u,%u]", (unsigned) this->passed_(), (unsigned) draw, (unsigned) send,
-               (unsigned) wait, (unsigned) other, (unsigned) pixels, (unsigned) idle);
+                           uint32_t idle, uint32_t blocked) {
+  this->write_(",\n[\"picture\",%u,%u,%u,%u,%u,%u,%u,%u]", (unsigned) this->passed_(), (unsigned) draw, (unsigned) send,
+               (unsigned) wait, (unsigned) other, (unsigned) pixels, (unsigned) idle, (unsigned) blocked);
 }
 
 void Recorder::add_cpu(int core_0, int core_1) {
