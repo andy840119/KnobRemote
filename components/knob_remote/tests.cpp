@@ -113,9 +113,7 @@ void Tests::show_tab_(Tab tab) {
     this->display_.start();
     this->reset_display_options_();
     this->display_loop_.start();
-    this->fps_at_ = millis();
-    this->fps_sent_ = this->frame_.sent();
-    this->fps_ = 0;
+    this->shown_fps_ = -1;
     this->old_brightness_ = this->backlight_.get();
     this->ui_.show_pattern(this->display_);
   }
@@ -159,15 +157,14 @@ void Tests::loop_display_(uint32_t now) {
       this->changed_ = true;
     }
   }
-  const uint32_t passed = now - this->fps_at_;
-  if (passed < 1000)
-    return;
-  const uint32_t sent = this->frame_.sent();
-  this->fps_ = std::lround((sent - this->fps_sent_) * 1000.0f / passed);
-  this->fps_at_ = now;
-  this->fps_sent_ = sent;
-  this->ui_.set_fps(this->show_fps_ && this->complete_pictures_ ? this->fps_ : -1);
-  this->changed_ = true;
+  if (this->frame_.fps() != this->shown_fps_)
+    this->show_fps_now_();
+}
+
+/// The same number that the debug menu gets
+void Tests::show_fps_now_() {
+  this->shown_fps_ = this->frame_.fps();
+  this->ui_.set_fps(this->show_fps_ && this->complete_pictures_ ? this->shown_fps_ : -1);
 }
 
 void Tests::reset_display_options_() {
@@ -175,7 +172,7 @@ void Tests::reset_display_options_() {
   this->show_fps_ = true;
   this->frame_.set_in_step(true);
   this->frame_.set_from_bottom(this->from_bottom_);
-  this->frame_.reset_statistics();
+  this->on_sending_changed_();
 }
 
 /// "display " and a pattern ("pattern lines"), a speed ("speed fast"), the most pictures per second ("limit 30", 0 for
@@ -222,11 +219,11 @@ bool Tests::on_display_command_(const std::string &command) {
       this->draw_whole_ = value == "1";
     if (word == "show_fps") {
       this->show_fps_ = value == "1";
-      this->ui_.set_fps(this->show_fps_ && this->complete_pictures_ ? this->fps_ : -1);
+      this->show_fps_now_();
     }
   }
   if (known)
-    this->frame_.reset_statistics();
+    this->on_sending_changed_();
   return known;
 }
 
@@ -321,20 +318,8 @@ std::string Tests::to_json() const {
       item["brightness"] = this->backlight_.get();
       item["show_fps"] = this->show_fps_;
       if (this->complete_pictures_) {
-        const Frame::Statistics &sent = this->frame_.statistics();
         item["in_step"] = this->frame_.is_in_step();
         item["from_bottom"] = this->frame_.is_from_bottom();
-        item["refresh_us"] = this->frame_.refresh_period();
-        item["fps"] = this->fps_;
-        item["pictures"] = sent.pictures;
-        item["torn"] = sent.torn;
-        item["longest_us"] = sent.longest;
-        const uint32_t count = std::max<uint32_t>(sent.pictures, 1);
-        JsonObject times = item["average_us"].to<JsonObject>();
-        times["draw"] = sent.draw / count;
-        times["send"] = sent.send / count;
-        times["wait"] = sent.wait / count;
-        times["other"] = sent.other / count;
       }
     }
     if (this->tab_ == Tab::MICROPHONE) {

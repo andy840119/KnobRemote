@@ -143,6 +143,12 @@ async def run(program, shots):
     kinds = [(kind, detail) for _, _, kind, detail, _ in (await state())["events"] if kind != "touch"]
     check("press-swipe", kinds[-3:], [("hold", ""), ("hold_release", ""), ("press_swipe", "up")])
 
+    async def debug(**command):
+        if command:
+            await web("/api/debug", command)
+            await settle()
+        return json.loads((await web("/api/debug"))[1])
+
     # ---- The other tests
     await web("/api/test", b"show display")
     await web("/api/test", b"display speed knob")
@@ -160,14 +166,17 @@ async def run(program, shots):
     check("an option changes", (await state())["display"]["from_bottom"], False)
     await web("/api/test", b"display pattern indicator")
     await web("/api/test", b"display speed fast")
-    first_place = (await state())["display"]
-    check("the pattern moves by itself", (await state())["display"]["pictures"] > first_place["pictures"] + 5, True)
+    first_place = (await state())["display"]["place"]
+    check("the pattern moves by itself", (await state())["display"]["place"] != first_place, True)
     await web("/api/test", b"display limit 10")
     await web("/api/test", b"display brightness 40")
     await web("/api/test", b"display brightness 0")
+    await debug(monitor={"fps": True})
     await settle(2.2)
+    check("the pictures per second are limited", (await debug())["measured"]["pictures"] in range(8, 13), True)
+    await debug(monitor={"fps": False})
     now = (await state())["display"]
-    check("the pictures per second are limited", now["fps"] in range(8, 13), True)
+    check("the test has nothing about the speed", {"fps", "pictures", "torn"} & now.keys(), set())
     check("the brightness changes, but not to nothing", now["brightness"], 40)
     await shot("display-fps")
     await web("/api/test", b"show vibration")
@@ -199,34 +208,26 @@ async def run(program, shots):
     check("back to the knob", (now["tab"], now["position"], "microphone" in now, "lights" in now), ("knob", 10, False, False))
 
     # ---- Debug menu
-    async def debug(**command):
-        if command:
-            await web("/api/debug", command)
-            await settle()
-        return json.loads((await web("/api/debug"))[1])
-
     async def pictures():
         await web("/api/test", b"show display")
         await web("/api/test", b"display speed knob")
-        before = (await state())["display"]["pictures"]
-        await settle(1)
-        return (await state())["display"]["pictures"] - before
+        await settle(2.2)
+        return (await debug())["measured"]["pictures"]
 
     now = await debug(monitor={"chart": True, "cpu": True})
     check("the charts need the fps", now["monitor"], {"fps": False, "chart": False, "cpu": False})
-    check("nothing is measured before", "movement" in now, False)
+    check("nothing is measured before", "measured" in now, False)
     check("the picture can be read", len((await web("/api/screen"))[1]), 360 * 360 * 2)
-    check("a still picture is not drawn again", await pictures() < 5, True)
     await debug(monitor={"fps": True})
-    check("also not with the fps", await pictures() < 5, True)
+    check("a still picture is not drawn again", await pictures() < 5, True)
     await settle(1)
     now = await debug()
     # The test of the screen shows its own fps, every second
-    check("the page says that hardly anything is drawn", (now["redraw"], now["pictures"] <= 2), (False, True))
+    check("the page says that hardly anything is drawn", (now["redraw"], now["measured"]["pictures"] <= 2), (False, True))
     await shot("debug-fps-resting")
     await debug(redraw=True)
     check("only when it is chosen, it is drawn all the time", await pictures() > 20, True)
-    check("the page says so", (await debug())["pictures"] > 20, True)
+    check("the page says so", (await debug())["measured"]["pictures"] > 20, True)
     await shot("debug-fps")
     await web("/api/test", b"show knob")
     await debug(monitor={"chart": True, "cpu": True})
@@ -237,7 +238,7 @@ async def run(program, shots):
     await settle(2.5)
     now = await debug()
     check("and ends", now["recording"], "done")
-    check("the speed is measured", now["movement"]["pictures"] > 5 and now["movement"]["draw"] > 0, True)
+    check("the speed is measured", now["measured"]["movement"]["pictures"] > 5 and now["measured"]["movement"]["draw"] > 0, True)
     status, body = await web("/api/debug/recording")
     rows = json.loads(body)["rows"]
     check("it has the pictures, the processor and what was done",
@@ -245,7 +246,7 @@ async def run(program, shots):
     check("each picture has its times", all(len(row) == 9 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
     await shot("debug-charts")
     check("without the fps, there are no charts", (await debug(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
-    await debug(redraw=False)
+    check("without anything to measure, there are no results", "measured" in await debug(redraw=False), False)
     await shot("debug-off")
     # Two pictures take turns. Each must have what was drawn into the other one.
     for steps in (1, 1, -1, 1):
@@ -263,6 +264,7 @@ async def run(program, shots):
     check("drawn in parts, it looks as drawn at once", parts == {(await web("/api/screen"))[1][:above]}, True)
 
     # ---- Count again
+    await web("/api/test")  # the test makes new answers only while a page asks for them, and the debug menu has its own
     await web("/api/test", b"reset")
     now = await state()
     check("counting starts again", (now["position"], now["right"], now["left"]), (0, 0, 0))
@@ -400,12 +402,12 @@ async def run(program, shots):
     await asyncio.sleep(1)
     check("the screen is drawn all the time", (await library())["screen"]["picture"] - before > 20, True)
     await debug(redraw=False)
-    await settle(2.2)
-    check("without it, only the blinking arrows are drawn", 0 < (await debug())["pictures"] <= 4, True)
+    await settle(3.2)
+    check("without it, only the blinking arrows are drawn", 0 < (await debug())["measured"]["pictures"] <= 4, True)
     await shot("library-monitor-blinking")
     await library(view="few")
-    await settle(2.2)
-    check("without it, nothing is drawn while nothing changes", (await debug())["pictures"], 0)
+    await settle(3.2)
+    check("without it, nothing is drawn while nothing changes", (await debug())["measured"]["pictures"], 0)
     await shot("library-monitor-resting")
     await debug(monitor={"fps": False})
     await library(view="overlay")

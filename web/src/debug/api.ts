@@ -1,4 +1,4 @@
-// What the device sends and takes, see Debug in components/knob_remote/debug.h
+// What the device sends and takes, see Debug in components/knob_remote/debug.h. The same for every page.
 
 /** What the device shows about its own speed. The others need `fps`. */
 export interface Monitor { fps: boolean; chart: boolean; cpu: boolean }
@@ -7,19 +7,30 @@ export interface Monitor { fps: boolean; chart: boolean; cpu: boolean }
 export interface Movement { pictures: number; longest: number; busy: number; draw: number; send: number; wait: number; other: number; idle: number }
 export interface Screen { width: number; height: number; swapped: boolean }
 
+/** The results */
+export interface Measured {
+  /** Drawn in the last second */
+  pictures: number;
+  /** µs between two updates of the screen, 0 when the board does not know it */
+  refresh: number;
+  /** Pictures that were changed while the screen was reading them, since the settings changed */
+  tearing: { pictures: number; torn: number };
+  /** After something has moved */
+  movement?: Movement;
+  /** Reports of the touchscreen in a second, for the last finger that moved */
+  touch_rate?: number;
+}
+
+/** The settings, and the results while they are on */
 export interface Debug {
   /** Only when the board collects complete pictures. Without it, nothing here works. */
   screen?: Screen;
   monitor: Monitor;
   /** The whole screen is drawn all the time, to see how fast it can be */
   redraw: boolean;
-  /** Drawn in the last second */
-  pictures: number;
   recording: "none" | "running" | "done" | "failed";
-  /** Only after the device measured, and after something has moved */
-  movement?: Movement;
-  /** Reports of the touchscreen in a second, for the last finger that moved */
-  touch_rate?: number;
+  /** Only while something above is on */
+  measured?: Measured;
 }
 export type Command = { monitor?: Partial<Monitor>; redraw?: boolean; record?: number };
 

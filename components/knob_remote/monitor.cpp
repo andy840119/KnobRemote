@@ -104,8 +104,15 @@ struct Monitor::Target {
 };
 
 void Monitor::set_shown(const Shown &shown) {
+  if (!this->is_measuring())
+    this->forget();
   this->shown_ = shown;
   this->restart_();
+}
+
+void Monitor::forget() {
+  this->current_ = this->movement_ = this->recent_ = {};
+  this->tearing_ = {};
 }
 
 void Monitor::restart_() {
@@ -132,6 +139,8 @@ void Monitor::add(Times times) {
   if (!this->is_measuring())
     return;
   this->recorder_.add_picture(times.draw, times.send, times.wait, times.other, times.pixels, times.idle, times.blocked);
+  this->tearing_.pictures++;
+  this->tearing_.torn += times.torn;
   const bool first = times.other + times.idle > REST_US;
   if (first) {
     times.other = times.idle = 0;

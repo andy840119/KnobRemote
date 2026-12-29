@@ -38,19 +38,12 @@ class Frame {
   void set_in_step(bool in_step) { this->in_step_ = in_step; }
   bool is_in_step() const { return this->in_step_; }
 
-  /// About the pictures that were sent since the last reset, for testing
-  struct Statistics {
-    uint32_t pictures{0};
-    uint32_t torn{0};     ///< the screen was reading the rows while they were sent, so it showed two pictures at once
-    uint32_t longest{0};  ///< µs to send one
-    uint64_t draw{0}, send{0}, wait{0}, other{0};  ///< µs for all, see Monitor::Times
-  };
-  const Statistics &statistics() const { return this->statistics_; }
   /// Gets the times of each picture, and is drawn over it
   void set_monitor(Monitor *monitor) { this->monitor_ = monitor; }
   /// All complete pictures since the start
   uint32_t sent() const { return this->sent_; }
-  void reset_statistics() { this->statistics_ = {}; }
+  /// Pictures in the last second
+  int fps() const { return this->fps_; }
   /// The picture that is on the screen, or nullptr. RGB565, row by row. Another one after each picture.
   const uint8_t *picture() const { return this->pixel_size_ == 2 ? this->shown_ : nullptr; }
   size_t picture_size() const { return this->width_ * this->height_ * this->pixel_size_; }
@@ -65,7 +58,7 @@ class Frame {
 
   void setup(lvgl::LvglComponent *lvgl);
   void dump_config() const;
-  /// Reports once what the refresh signal does
+  /// Counts the pictures, and reports once what the refresh signal does
   void loop(uint32_t now);
 
  protected:
@@ -97,8 +90,9 @@ class Frame {
   bool from_bottom_{false};
   bool in_step_{true};
   bool reported_{false};
-  Statistics statistics_;
   uint32_t sent_{0};
+  int fps_{0};
+  uint32_t fps_at_{0}, fps_sent_{0};
   Monitor *monitor_{nullptr};
   lv_display_t *display_{nullptr};
   std::vector<Monitor::Area> monitor_areas_;
@@ -119,7 +113,6 @@ class Frame {
     bool is_picture;
     std::vector<lv_area_t> areas;
     Monitor::Times times;
-    bool torn;
   } sending_{};
   uint8_t *chunk_{nullptr};
   bool is_sending_{false};
