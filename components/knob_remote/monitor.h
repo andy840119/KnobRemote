@@ -27,13 +27,16 @@ class Monitor {
     uint32_t other;             ///< before drawing: moving the parts, the knob, the web page
     uint32_t idle;              ///< since the picture before, with nothing to draw or too early for the next picture
     uint32_t pixels{0};         ///< that were sent
-    uint32_t busy() const { return this->draw + this->send + this->wait + this->other; }
+    uint32_t blocked{0};        ///< the next picture could not start, because one was still sent
+    /// Until the next picture could start. Without `send` and `wait`, because the other core draws meanwhile.
+    uint32_t busy() const { return this->draw + this->blocked + this->other; }
   };
   /// The pictures of one movement, without the first one, which comes after a rest
   struct Movement {
     uint32_t pictures{0}, longest{0};  ///< longest in µs, without idle
-    uint64_t draw{0}, send{0}, wait{0}, other{0}, idle{0};
-    uint64_t total() const { return this->draw + this->send + this->wait + this->other + this->idle; }
+    uint64_t draw{0}, send{0}, wait{0}, other{0}, idle{0}, blocked{0};
+    uint64_t busy() const { return this->draw + this->blocked + this->other; }
+    uint64_t total() const { return this->busy() + this->idle; }
     void add(const Times &times);
   };
   struct Shown {

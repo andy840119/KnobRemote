@@ -183,7 +183,7 @@ test("debug: the device shows its speed", async () => {
   await page.getByRole("button", { name: "Debug" }).click();
   const fps = page.getByLabel("FPS", { exact: true }), chart = page.getByLabel("每張畫面的時間");
   assert.equal(await chart.isDisabled(), true, "only together with FPS");
-  debug.movement = { pictures: 12, longest: 30000, draw: 15000, send: 5000, wait: 3500, other: 1500, idle: 0 };
+  debug.movement = { pictures: 12, longest: 30000, busy: 20000, draw: 15000, send: 5000, wait: 3500, other: 1500, idle: 0 };
   debug.touch_rate = 60;
   await fps.check();
   await sent('{"monitor":{"fps":true}}');
@@ -191,7 +191,7 @@ test("debug: the device shows its speed", async () => {
   await has("#debug-touch-rate", "每秒回報 60 次");
   await chart.check();
   await sent('{"monitor":{"chart":true}}');
-  await has("#debug-frames-summary", "40 fps，每張平均花 25 ms，最慢 30 ms，共 12 張");
+  await has("#debug-frames-summary", "50 fps，每張平均花 20 ms，最慢 30 ms，共 12 張");
   await page.click("#tabs [data-key=touch]");
   assert.equal(await fps.isVisible(), true, "it stays open with the rest of the page");
   await fps.uncheck();

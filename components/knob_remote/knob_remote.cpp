@@ -67,6 +67,7 @@ void KnobRemote::loop() {
   if (this->frame_.sent() != this->pictures_) {
     this->pictures_ = this->frame_.sent();
     this->picture_at_ = now;
+    this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());
     if (this->debug_.is_shown())  // measures how fast the device is, so there is always a next picture
       lv_obj_invalidate(this->lvgl_->get_screen_active());
   }
