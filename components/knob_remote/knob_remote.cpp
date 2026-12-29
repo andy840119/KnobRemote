@@ -202,7 +202,8 @@ void KnobRemote::update(const touchscreen::TouchPoints_t &points) {
   if (points.empty())
     return;
   const auto &point = points.front();
-  if (point.state == touchscreen::STATE_RELEASING)
+  // Once more the last point, now that the finger has left. Counted as a new one, it would look like a finger that rests.
+  if (point.state & touchscreen::STATE_RELEASING)
     return;
   if (!this->has_finger_)
     this->debug_.event("finger", "down", 1);

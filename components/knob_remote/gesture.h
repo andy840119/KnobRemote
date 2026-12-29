@@ -175,10 +175,15 @@ class GestureRecognizer {
   }
   void remember_(uint32_t now) { this->points_[this->point_count_++ % POINTS] = {this->x_, this->y_, now}; }
   float speed_(uint32_t now) const {
-    // From the oldest point that is not older than SPEED_MS. A finger that rests sends no points, so its speed is 0.
+    // A finger that rests sends no points, so its speed is 0
+    const Point &to = this->points_[(this->point_count_ - 1) % POINTS];
+    if (now - to.at > SPEED_MS)
+      return 0;
+    // From the oldest point of the last SPEED_MS of the way. Not counted from now: a touchscreen can tell late that the
+    // finger left, and with few points only the last one would remain.
     for (unsigned i = this->point_count_ > POINTS ? this->point_count_ - POINTS : 0; i + 1 < this->point_count_; i++) {
-      const Point &from = this->points_[i % POINTS], &to = this->points_[(this->point_count_ - 1) % POINTS];
-      if (now - from.at <= SPEED_MS && to.at != from.at)
+      const Point &from = this->points_[i % POINTS];
+      if (to.at - from.at <= SPEED_MS && to.at != from.at)
         return static_cast<float>(this->along_(to.x, to.y) - this->along_(from.x, from.y)) / (to.at - from.at);
     }
     return 0;

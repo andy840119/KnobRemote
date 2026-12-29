@@ -111,6 +111,7 @@ int main() {
   follow("starts without a jump", {{0, 0}, {20, -20}}, 25, -2, -1.0f);
   follow("follows and goes back", {{0, 0}, {50, 50}, {300, 100}, {350, 60}}, 360, 42, -0.8f);
   follow("rested before it left", {{0, 0}, {50, 50}, {100, 150}}, 600, 132, 0);
+  follow("quick, with few points, noticed late", {{0, 0}, {50, 40}, {100, 100}}, 165, 82, 1.0f);
   follow("quick at the end", {{0, 0}, {300, 40}, {340, 40}, {360, 60}, {380, 90}}, 390, 72, 0.625f);
 
   if (failures == 0)
