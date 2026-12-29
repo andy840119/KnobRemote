@@ -380,7 +380,7 @@ struct PageTicks {
 static constexpr PageTicks PAGE_TICKS[] = {{11, 20, 4, 40, 8, style::ARC_R},
                                            {9, 18, 3, 32, 6, style::ARC_R},
                                            {9, 10, 3, 16, 6, style::ARC_R},
-                                           {10, 12, 3, 16, 6, style::CARD_R - 6}};
+                                           {10, 8, 3, 16, 6, style::CARD_R - 6}};
 
 RingPage::RingPage(Canvas &canvas, lv_obj_t *parent, Size size, Side side)
     : canvas_(canvas), parent_(parent), size_(size), side_(side) {}
