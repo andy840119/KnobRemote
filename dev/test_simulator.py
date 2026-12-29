@@ -160,7 +160,7 @@ async def run(program, shots):
     await web("/api/test", b"display brightness 40")
     await web("/api/test", b"display brightness 0")
     await debug(monitor={"fps": True})
-    await settle(2.2)
+    await settle(3.2)
     check("the pictures per second are limited", (await debug())["measured"]["pictures"] in range(8, 13), True)
     await debug(monitor={"fps": False})
     now = (await state())["display"]
@@ -199,7 +199,7 @@ async def run(program, shots):
     async def pictures():
         await web("/api/test", b"show display")
         await web("/api/test", b"display speed knob")
-        await settle(2.2)
+        await settle(3.2)  # a whole second is counted, and the answer is made once in a second
         return (await debug())["measured"]["pictures"]
 
     now = await debug(monitor={"chart": True, "cpu": True})
