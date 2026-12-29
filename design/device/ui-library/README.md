@@ -2,7 +2,7 @@
 
 裝置畫面共用的 UI 元件。全螢幕 UI、panel、Home 和之後的新畫面都從這裡挑元件組合，所以改一個元件，用到它的畫面都會一起改變。
 
-這是設計。韌體裡已經有一部分，見 [`components/knob_ui/`](../../../components/knob_ui/README.md)，可以在裝置網頁的「UI library」試用。
+這是設計，韌體還沒有照這樣寫。
 
 ## 分類
 
