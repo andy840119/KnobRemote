@@ -6,6 +6,10 @@
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
+#ifdef USE_ESP32
+#include <esp_memory_utils.h>
+#endif
+
 namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote.frame";
@@ -24,6 +28,10 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
   this->height_ = lv_display_get_vertical_resolution(display);
   this->pixel_size_ = lv_color_format_get_size(lv_display_get_color_format(display));
   this->swapped_ = lv_display_get_color_format(display) == LV_COLOR_FORMAT_RGB565_SWAPPED;
+#ifdef USE_ESP32
+  const lv_draw_buf_t *buffer = lv_display_get_buf_active(display);
+  this->draw_buffer_internal_ = buffer != nullptr && esp_ptr_internal(buffer->data);
+#endif
   const size_t row = this->width_ * this->pixel_size_;
   this->picture_ = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_EXTERNAL).allocate(row * this->height_);
   this->chunk_ = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_INTERNAL).allocate(row * CHUNK_ROWS);
@@ -65,6 +73,7 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
 
 void Frame::dump_config() const {
   ESP_LOGCONFIG(TAG, "Complete pictures: %s", YESNO(this->picture_ != nullptr && this->chunk_ != nullptr));
+  ESP_LOGCONFIG(TAG, "  LVGL draws in: %s memory", this->draw_buffer_internal_ ? "internal" : "external");
   LOG_PIN("  Refresh signal pin: ", this->te_pin_);
 }
 

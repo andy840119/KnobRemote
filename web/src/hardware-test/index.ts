@@ -2,6 +2,7 @@
 import { readState, type State, type Tab } from "./api";
 import { $, choices, saveFile, svg } from "../common/dom";
 import { C, GREY, text } from "../common/drawing";
+import { isMeasuring, onMeasuring, pausedNote } from "../debug";
 import { addEvent, logText, remark, trimLog } from "./log";
 import { page, send } from "./page";
 import "./style.css";
@@ -9,8 +10,10 @@ import { TESTS } from "./tests";
 import { contactReport } from "./tests/knob";
 
 const POLL_MS = 250;
+const MEASURING_POLL_MS = 1000;  // disturbs the device less
 const tests = Object.values(TESTS);
 let seen = 0;  // the number of the newest event
+let drawnTab: Tab | undefined;  // on the picture of the device
 
 function receive(state: State) {
   page.state = state;
@@ -39,7 +42,7 @@ async function poll() {
     page.message = "連不上裝置，正在重試";
   }
   draw();
-  setTimeout(poll, POLL_MS);
+  setTimeout(poll, isMeasuring() ? MEASURING_POLL_MS : POLL_MS);
 }
 
 function drawScreen(s: State | null) {
@@ -61,7 +64,8 @@ function drawLog(tab: Tab) {
 function draw() {
   const s = page.state;
   $("test-message").textContent = page.message;
-  $("dial").replaceChildren(drawScreen(s));
+  if (!isMeasuring() || s?.tab !== drawnTab) $("dial").replaceChildren(drawScreen(s));
+  drawnTab = s?.tab;
   if (!s) return;
   const names = Object.fromEntries(s.tabs.map((tab) => [tab, TESTS[tab].name])) as Partial<Record<Tab, string>>;
   choices("tabs", names, s.tab, (tab) => send(`show ${tab}`), "tab");
@@ -78,6 +82,8 @@ function report() {
 
 export function startTests() {
   page.redraw = draw;
+  $("dial-area").append(pausedNote());
+  onMeasuring(draw);
   for (const test of tests) test.setup?.();
   $("download").onclick = () => saveFile("knobremote-test.txt", new Blob([report()], { type: "text/plain" }));
   poll();

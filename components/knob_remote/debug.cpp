@@ -58,7 +58,7 @@ bool Debug::on_command(const std::string &json) {
   if (doc["record"].is<int>()) {
     const int seconds = doc["record"].as<int>();
     if (seconds > 0) {
-      this->monitor_.recorder().start(seconds, this->frame_.refresh_period());
+      this->monitor_.recorder().start(seconds, this->frame_.refresh_period(), this->frame_.is_draw_buffer_internal());
     } else {
       this->monitor_.recorder().stop();
     }

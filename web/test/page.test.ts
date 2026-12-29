@@ -201,6 +201,23 @@ test("debug: the device shows its speed", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("debug: the picture of the test waits while the device measures", async () => {
+  const note = page.locator("#dial-area .paused-note"), picture = () => page.locator("#dial").innerHTML();
+  assert.equal(await note.isVisible(), false);
+  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByLabel("FPS", { exact: true }).check();
+  await has("#dial-area", "預覽已暫停");
+  const before = await picture();
+  state.position += 5;
+  await new Promise((done) => setTimeout(done, 1300));
+  assert.equal(await picture(), before);
+  await page.getByLabel("FPS", { exact: true }).uncheck();
+  await note.waitFor({ state: "hidden" });
+  for (let i = 0; i < 50 && await picture() === before; i++) await new Promise((done) => setTimeout(done, 20));
+  assert.notEqual(await picture(), before, "and goes on");
+  assert.deepEqual(errors, []);
+});
+
 test("debug: records the speed and exports it", async () => {
   await page.getByRole("button", { name: "Debug" }).click();
   assert.equal(await page.locator("#debug-record-save").isVisible(), false);

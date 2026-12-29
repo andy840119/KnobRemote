@@ -46,6 +46,8 @@ class Frame {
   int height() const { return this->height_; }
   bool is_swapped() const { return this->swapped_; }  ///< the high byte of each pixel comes first
 
+  /// Whether LVGL draws in the fast memory. ESPHome takes the slow one when there is no free block of that size.
+  bool is_draw_buffer_internal() const { return this->draw_buffer_internal_; }
   /// µs between two pictures of the screen, or 0 without a refresh signal
   uint32_t refresh_period() const;
 
@@ -90,6 +92,7 @@ class Frame {
   int width_{0}, height_{0};
   size_t pixel_size_{0};
   bool swapped_{false};
+  bool draw_buffer_internal_{true};
   uint8_t *picture_{nullptr};
   uint8_t *chunk_{nullptr};
   std::vector<lv_area_t> areas_;

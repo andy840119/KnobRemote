@@ -17,3 +17,8 @@
 .part-other { background: #d28e05; }
 .cpu-0 { background: #e24d8b; }
 .cpu-1 { background: #9887ef; }
+
+.device-picture { position: relative; max-width: 400px; margin: 0 auto; }
+.paused-note { position: absolute; inset: 0; display: grid; align-content: center; gap: 6px; margin: 0; padding: 0 44px; border-radius: 50%; background: #000c; color: #fff; text-align: center; font-size: 14px; }
+.paused-note[hidden] { display: none; }
+.paused-note strong { font-size: 18px; }

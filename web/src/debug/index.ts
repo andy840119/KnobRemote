@@ -21,6 +21,17 @@ const isOpen = () => !$("debug-menu").hidden;
 
 /** While this is true, other parts of the page do not load the picture of the device, because sending it takes time */
 export const isMeasuring = () => !!debug && (debug.monitor.fps || debug.recording === "running");
+const listeners: (() => void)[] = [];
+let wasMeasuring = false;
+export const onMeasuring = (changed: () => void) => { listeners.push(changed); };
+
+/** Covers a picture of the device while it is not updated. Goes into an element with the class `device-picture`. */
+export function pausedNote() {
+  const note = h("p.paused-note", { role: "status", hidden: !isMeasuring() }, h("strong", {}, "預覽已暫停"),
+    "FPS 計數器或錄製開啟時，這裡不會更新。請看裝置，或在右上角的 Debug 關閉。");
+  onMeasuring(() => { note.hidden = !isMeasuring(); });
+  return note;
+}
 
 async function read() {
   try {
@@ -60,6 +71,10 @@ async function saveRecording() {
 
 function draw() {
   if (!debug) return;
+  if (wasMeasuring !== isMeasuring()) {
+    wasMeasuring = !wasMeasuring;
+    for (const changed of listeners) changed();
+  }
   const { screen, monitor, movement, recording, touch_rate: touchRate } = debug;
   $("debug-open").classList.toggle("active", isMeasuring());
   $("debug-open").textContent = recording === "running" ? "Debug：錄製中" : monitor.fps ? "Debug：顯示 FPS 中" : "Debug";
