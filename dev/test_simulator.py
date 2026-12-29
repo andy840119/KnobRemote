@@ -50,9 +50,8 @@ async def tap(x, y):
 async def swipe(dx, dy, hold=0.0):
     await press(180, 180)
     await asyncio.sleep(0.05 + hold)
-    for i in range(1, 6):
-        do("mousemove", 180 + dx * i // 5, 180 + dy * i // 5)
-        await asyncio.sleep(0.02)
+    # In one go, so that a busy computer does not make it a slow drag
+    do(*[word for i in range(1, 6) for word in ("mousemove", 180 + dx * i // 5, 180 + dy * i // 5, "sleep", 0.02)])
 
 
 async def drag(*points, rest=0.0):
