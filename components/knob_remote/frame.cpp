@@ -39,6 +39,7 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
     ESP_LOGE(TAG, "Not enough memory for a complete picture, so large changes appear in parts");
     return;
   }
+  this->display_ = display;
   this->areas_.reserve(16);
   if (this->monitor_ != nullptr)
     this->monitor_->setup(this->width_);
@@ -66,7 +67,7 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
   lv_display_set_flush_cb(display, [](lv_display_t *disp, const lv_area_t *area, uint8_t *pixels) {
     instance->collect_(*area, pixels);
     if (lv_display_flush_is_last(disp))
-      instance->send_(disp);
+      instance->send_(disp, true);
     lv_display_flush_ready(disp);
   });
 }
@@ -78,6 +79,8 @@ void Frame::dump_config() const {
 }
 
 void Frame::loop(uint32_t now) {
+  if (this->has_monitor_() && this->monitor_->needs_update(now))
+    this->send_(this->display_, false);
   if (this->reported_ || this->te_pin_ == nullptr || now < REPORT_AFTER_MS)
     return;
   this->reported_ = true;
@@ -122,13 +125,15 @@ bool Frame::has_monitor_() const {
 
 /// Goes over the picture once, in the direction in which the screen reads it, and sends all areas in the same rows
 /// together. One area after the other would go back to rows that the screen may be reading by then.
-void Frame::send_(lv_display_t *display) {
-  if (this->areas_.empty())
+void Frame::send_(lv_display_t *display, bool is_picture) {
+  if (is_picture && this->areas_.empty())
     return;
   const uint32_t drawn = micros();
   if (this->has_monitor_()) {
     std::vector<Monitor::Area> &changed = this->monitor_areas_;
     changed.clear();
+    if (is_picture)
+      this->monitor_->begin_picture(millis());
     this->monitor_->draw(reinterpret_cast<uint16_t *>(this->picture_), this->swapped_, changed);
     // LVGL often sends the same place anyway
     const size_t drawn_areas = this->areas_.size();
@@ -140,6 +145,8 @@ void Frame::send_(lv_display_t *display) {
         this->areas_.push_back({area.x1, area.y1, area.x2 - 1, area.y2 - 1});
     }
   }
+  if (this->areas_.empty())
+    return;
   int top = this->height_, bottom = 0;
   for (const lv_area_t &area : this->areas_) {
     top = std::min<int>(top, area.y1);
@@ -180,6 +187,8 @@ void Frame::send_(lv_display_t *display) {
     }
   }
   this->areas_.clear();
+  if (!is_picture)
+    return;
   const uint32_t end = micros();
   // After the last picture, there was nothing to do until something changed and LVGL's time for the next one came
   const uint32_t gap = this->started_ - this->ended_;

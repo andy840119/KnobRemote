@@ -67,7 +67,7 @@ void KnobRemote::loop() {
   if (this->frame_.sent() != this->pictures_) {
     this->pictures_ = this->frame_.sent();
     this->picture_at_ = now;
-    if (this->debug_.is_shown())  // measures how fast the device is, so there is always a next picture
+    if (this->debug_.is_redrawing())  // there is always a next picture
       lv_obj_invalidate(this->lvgl_->get_screen_active());
   }
   this->set_fast_loop_(this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS);

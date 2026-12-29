@@ -10,13 +10,17 @@ export interface Debug {
   /** Only when the board collects complete pictures. Without it, nothing here works. */
   screen?: Screen;
   monitor: Monitor;
+  /** The whole screen is drawn all the time, to see how fast it can be */
+  redraw: boolean;
+  /** Drawn in the last second */
+  pictures: number;
   recording: "none" | "running" | "done" | "failed";
   /** Only after the device measured, and after something has moved */
   movement?: Movement;
   /** Reports of the touchscreen in a second, for the last finger that moved */
   touch_rate?: number;
 }
-export type Command = { monitor?: Partial<Monitor>; record?: number };
+export type Command = { monitor?: Partial<Monitor>; redraw?: boolean; record?: number };
 
 async function check(answer: Response) {
   if (!answer.ok) throw new Error(String(answer.status));

@@ -22,7 +22,7 @@ const newState = (): State => ({
   motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
 });
 
-const newDebug = (): Debug => ({ screen: { width: 4, height: 2, swapped: true }, monitor: { fps: false, chart: false, cpu: false }, recording: "none" });
+const newDebug = (): Debug => ({ screen: { width: 4, height: 2, swapped: true }, monitor: { fps: false, chart: false, cpu: false }, redraw: false, pictures: 0, recording: "none" });
 
 let state = newState(), debug = newDebug(), commands: string[] = [];
 const errors: string[] = [];
@@ -43,8 +43,9 @@ const server = createServer((request, answer) => {
     let body = "";
     request.on("data", (part) => { body += part; }).on("end", () => {
       commands.push(body);
-      const { monitor, record } = JSON.parse(body) as Command, shown = { ...debug.monitor, ...monitor };
+      const { monitor, redraw, record } = JSON.parse(body) as Command, shown = { ...debug.monitor, ...monitor };
       debug.monitor = shown.fps ? shown : { fps: false, chart: false, cpu: false };
+      debug.redraw = redraw ?? debug.redraw;
       if (record !== undefined) debug.recording = record ? "running" : "done";
       answer.end();
     });
@@ -198,6 +199,22 @@ test("debug: the device shows its speed", async () => {
   await page.waitForFunction(() => document.getElementById("debug-open")!.textContent === "Debug");
   await page.keyboard.press("Escape");
   assert.equal(await fps.isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
+test("debug: drawing all the time is a choice of its own", async () => {
+  await page.getByRole("button", { name: "Debug" }).click();
+  const redraw = page.getByLabel("持續重畫整個畫面");
+  await page.getByLabel("FPS", { exact: true }).check();
+  await has("#debug-drawing", "沒有在繪製");
+  assert.equal(await redraw.isChecked(), false);
+  debug.pictures = 44;
+  await redraw.check();
+  await sent('{"redraw":true}');
+  await has("#debug-drawing", "正在繪製，最近 1 秒畫了 44 張");
+  await has("#debug-open", "Debug：持續重畫中");
+  await page.getByLabel("FPS", { exact: true }).uncheck();
+  assert.equal(await redraw.isChecked(), true, "also without the FPS");
   assert.deepEqual(errors, []);
 });
 

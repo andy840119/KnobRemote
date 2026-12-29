@@ -70,7 +70,8 @@ class Frame {
   };
 
   void collect_(const lv_area_t &area, const uint8_t *pixels);
-  void send_(lv_display_t *display);
+  /// `is_picture`: LVGL has drawn something. Otherwise only the monitor is new, which does not count.
+  void send_(lv_display_t *display, bool is_picture);
   bool has_monitor_() const;
   void send_part_(lv_display_t *display, const lv_area_t &part);
   Beam beam_() const;
@@ -84,6 +85,7 @@ class Frame {
   Statistics statistics_;
   uint32_t sent_{0};
   Monitor *monitor_{nullptr};
+  lv_display_t *display_{nullptr};
   std::vector<Monitor::Area> monitor_areas_;
   /// µs: when LVGL began with this picture and the one before, when the last one was sent, and when something changed
   /// since then
