@@ -29,6 +29,7 @@ class Debug {
   void forget() { this->monitor_.forget(); }
   /// Do not disturb the device
   bool is_measuring() const { return this->monitor_.is_measuring(); }
+  bool is_recording() const { return this->recorder().is_running(); }
   const Recorder &recorder() const { return this->monitor_.recorder(); }
 
   /// The device received something. The texts are not escaped.

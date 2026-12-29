@@ -5,9 +5,11 @@
 | `simulator.yaml` | Runs KnobRemote as a program on Linux or macOS |
 | `test_simulator.py` | Operates the simulator from the outside and checks it |
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
+| `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_battery.cpp` | Checks what a supply voltage means |
+| `build_glyphs.py` | Writes the character lists of the device fonts, after a change in `icons.json` |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 
 ## Simulator
@@ -40,6 +42,7 @@ does not need Node. Do not edit it by hand.
 | --- | --- |
 | `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
 | `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
+| `ui-library/` | The preview of the [UI library](../components/knob_ui/README.md) (`/api/library`) |
 | `debug/` | The **Debug** menu, for every part of the page (`/api/debug`): the speed on the screen of the device, a recording of it as JSON, and a copy of the picture |
 
 A new part of the page gets its own folder with its own `api.ts`. `main.ts` only starts the parts.
@@ -57,6 +60,15 @@ To use the data of a real device: `KNOB_REMOTE_URL=http://<address of the device
 
 When `components/knob_remote/web/index.html` has a merge conflict, merge the files in `web/` first, then run
 `npm run build`. GitHub Actions checks that the committed page matches the sources.
+
+## Preview of the UI library
+
+**UI library** on the web page shows the parts of [`components/knob_ui/`](../components/knob_ui/README.md) on the
+device. The knob and the touches work, and nothing is sent to Home Assistant. Use it to look at a part before a screen
+needs it, and to compare styles on the real screen, which looks different from a computer.
+
+To add a UI to the list, add it to `web/src/ui-library/examples.ts`. For a new part, also add it to
+`components/knob_remote/gallery.cpp`, which creates it and gives it its values.
 
 ## Firmware for the board
 

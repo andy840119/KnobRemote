@@ -4,8 +4,10 @@
 #include <memory>
 #include <string>
 
+#include "backlight.h"
 #include "debug.h"
 #include "frame.h"
+#include "gallery.h"
 #include "gesture.h"
 #include "motor.h"
 #include "tests.h"
@@ -25,8 +27,8 @@
 
 namespace esphome::knob_remote {
 
-/// Connects the parts of the device. For now it only runs the tests (tests.h), which start with the device. Pages and
-/// controls are not part of this yet.
+/// Connects the parts of the device. For now it runs the tests (tests.h), which start with the device, and the preview
+/// of the UI library (gallery.h), which the web page opens. Pages and controls are not part of this yet.
 class KnobRemote final : public Component, public touchscreen::TouchListener {
  public:
   void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
@@ -43,7 +45,10 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
     this->tests_.set_complete_pictures(from_bottom);
   }
   void set_pulses_per_step(int pulses) { this->pulses_per_step_ = pulses; }
-  void set_steps_per_turn(int steps) { this->tests_.set_steps_per_turn(steps); }
+  void set_steps_per_turn(int steps) {
+    this->tests_.set_steps_per_turn(steps);
+    this->gallery_.set_steps_per_turn(steps);
+  }
   void set_test_pin(size_t line, int pin) { this->tests_.set_pin(line, pin); }
   /// The vibration chip. Without one, vibrating runs the `on_vibrate` automation.
   void set_motor(MotorBus *bus) { this->motor_ = std::make_unique<Motor>(bus); }
@@ -57,14 +62,30 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_microphone(microphone::Microphone *microphone) { this->tests_.set_microphone(microphone); }
 #endif
 #ifdef USE_LIGHT
-  void set_backlight(light::LightState *light) { this->tests_.set_backlight(light); }
+  void set_backlight(light::LightState *light) { this->backlight_.set_light(light); }
   void set_light_ring(light::LightState *light, size_t top) { this->tests_.set_light_ring(light, top); }
 #endif
   void set_text_s_font(font::Font *font, int size, font::Font *second = nullptr) {
-    this->ui_.text_s.set(font, size, second);
+    this->canvas_.text_s.set(font, size, second);
+  }
+  void set_text_m_font(font::Font *font, int size, font::Font *second = nullptr) {
+    this->canvas_.text_m.set(font, size, second);
+  }
+  void set_number_l_font(font::Font *font, int size, font::Font *second = nullptr) {
+    this->canvas_.number_l.set(font, size, second);
   }
   void set_number_xl_font(font::Font *font, int size, font::Font *second = nullptr) {
-    this->ui_.number_xl.set(font, size, second);
+    this->canvas_.number_xl.set(font, size, second);
+  }
+  void add_number_font(font::Font *font, int size) { this->canvas_.numbers.emplace_back().set(font, size); }
+  void add_icon_font(font::Font *font, int size) {
+    auto &icons = this->canvas_.icon_fonts.emplace_back();
+    icons.set(font, size);
+    icons.icon = true;
+  }
+  void set_icons(const knob_ui::Icon *icons, size_t count) {
+    this->canvas_.icons = icons;
+    this->canvas_.icon_count = count;
   }
   void set_web_page(const uint8_t *data, size_t size) { this->web_.set_page(data, size); }
   /// Called with true for the long vibration
@@ -84,6 +105,9 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void release() override;
 
  protected:
+  void on_library_command_(const std::string &command);
+  void answer_library_(uint32_t now);
+  void set_library_answer_();
   void set_fast_loop_(bool fast);
   void answer_debug_(uint32_t now);
   void set_debug_answer_();
@@ -102,12 +126,17 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   esphome::Trigger<bool> vibrate_trigger_;
 
   Web web_;
-  Ui ui_;
+  knob_ui::Canvas canvas_;
+  Ui ui_{this->canvas_};
   Frame frame_;
   Debug debug_{this->frame_};
   bool complete_pictures_{false};
-  Tests tests_{this->ui_, this->frame_};
+  Backlight backlight_;
+  Tests tests_{this->ui_, this->frame_, this->backlight_};
   GestureRecognizer gestures_{&this->tests_};
+  Gallery gallery_{this->canvas_, this->backlight_, this->debug_};
+  uint32_t library_pictures_{0}, library_at_{0};  // of the last answer for the page
+  bool library_changed_{false};
   bool has_finger_{false};
   uint32_t pictures_{0}, picture_at_{0};  // the last new picture on the screen
   uint32_t loop_interval_{0};             // of ESPHome, to go back to. 0: it is not changed

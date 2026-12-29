@@ -1,0 +1,20 @@
+#ui-library { padding: 20px; max-width: 1240px; margin: auto; display: grid; grid-template-columns: 130px 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+#library-list { display: grid; gap: 4px; padding: 8px; }
+#library-list button { border: 0; padding: 9px 12px; text-align: left; }
+#library-list button[aria-pressed=true] { color: var(--accent); }
+#library-picture { max-width: 360px; margin: 0 auto 12px; }
+#library-canvas { display: block; width: 100%; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #6b737d; }
+#library-log { height: 190px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }
+#library-icons { display: flex; flex-wrap: wrap; gap: 4px; }
+#library-icons button { width: 38px; height: 38px; padding: 6px; }
+#library-icons svg { display: block; width: 100%; fill: currentColor; }
+#library-text { font: inherit; color: inherit; width: 100%; max-width: 400px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+#ui-library .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#ui-library #library-screen-note { margin-top: 14px; }
+@media (max-width: 1000px) {
+  #ui-library { grid-template-columns: 340px minmax(0, 1fr); }
+  #library-list { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; }
+}
+@media (max-width: 760px) {
+  #ui-library { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+}

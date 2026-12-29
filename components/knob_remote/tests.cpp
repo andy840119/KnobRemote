@@ -100,7 +100,7 @@ void Tests::show_tab_(Tab tab) {
     this->lights_.stop();
   if (this->tab_ == Tab::SCREEN) {
     this->reset_display_options_();
-    this->set_brightness_(this->old_brightness_);
+    this->backlight_.set(this->old_brightness_);
     this->display_loop_.stop();
   }
   this->tab_ = tab;
@@ -114,11 +114,7 @@ void Tests::show_tab_(Tab tab) {
     this->reset_display_options_();
     this->display_loop_.start();
     this->shown_fps_ = -1;
-#ifdef USE_LIGHT
-    if (this->backlight_ != nullptr)
-      this->brightness_ = std::lround(this->backlight_->remote_values.get_brightness() * 100);
-#endif
-    this->old_brightness_ = this->brightness_;
+    this->old_brightness_ = this->backlight_.get();
     this->ui_.show_pattern(this->display_);
   }
   if (tab == Tab::BATTERY) {
@@ -151,14 +147,6 @@ bool Tests::on_show_command_(const std::string &command) {
 }
 
 // ---------------- Screen ----------------
-
-void Tests::set_brightness_(int percent) {
-  this->brightness_ = percent;
-#ifdef USE_LIGHT
-  if (this->backlight_ != nullptr)
-    this->backlight_->make_call().set_state(true).set_brightness(percent / 100.0f).set_transition_length(0).perform();
-#endif
-}
 
 void Tests::loop_display_(uint32_t now) {
   if (this->display_.loop(now)) {
@@ -220,7 +208,7 @@ bool Tests::on_display_command_(const std::string &command) {
     if (known && word == "limit")
       this->display_.set_limit(number);
     if (known && word == "brightness")
-      this->set_brightness_(number);
+      this->backlight_.set(number);
   } else if (value == "0" || value == "1") {
     known = word == "show_fps" || word == "in_step" || word == "from_bottom" || word == "whole";
     if (word == "in_step")
@@ -234,7 +222,7 @@ bool Tests::on_display_command_(const std::string &command) {
       this->show_fps_now_();
     }
   }
-  if (known)
+  if (known && word != "brightness" && word != "show_fps")
     this->on_sending_changed_();
   return known;
 }
@@ -327,7 +315,7 @@ std::string Tests::to_json() const {
       item["place"] = std::lround(this->display_.place() * 1000);
       item["whole"] = this->draw_whole_;
       item["limit"] = this->display_.limit();
-      item["brightness"] = this->brightness_;
+      item["brightness"] = this->backlight_.get();
       item["show_fps"] = this->show_fps_;
       if (this->complete_pictures_) {
         item["in_step"] = this->frame_.is_in_step();

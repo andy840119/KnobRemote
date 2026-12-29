@@ -21,6 +21,9 @@ button:disabled { opacity: .45; cursor: default; background: none; }
 .small { font-size: 13px; }
 .bad { color: var(--danger); font-weight: 700; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+#parts { display: flex; }
+#parts button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 11px 12px 8px; }
+#parts button[aria-pressed=true] { background: none; border-color: var(--accent); color: var(--accent); }
 h1 { font-size: 15px; margin: 0; padding: 12px 0; }
 h2 { font-size: 15px; margin: 0 0 8px; }
 h3 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); }

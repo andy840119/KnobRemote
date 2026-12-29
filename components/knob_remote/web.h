@@ -20,6 +20,8 @@ namespace esphome::knob_remote {
 ///   POST /api/test              reset, vibrate_short, vibrate_long, sound, "show " and a test (tab.h),
 ///                               "lights " and a mode (lights.h), or one for the screen or the motor:
 ///                               Tests::on_display_command_() and on_motor_command_()
+///   GET  /api/library           what the preview of the UI library shows: see Gallery::to_json()
+///   POST /api/library           what to change in it, or an operation: see Gallery::on_command()
 ///   GET  /api/debug             the tools of the debug menu: see Debug::to_json()
 ///   POST /api/debug             what to change there: see Debug::on_command()
 ///   GET  /api/debug/recording   the newest recording: see Recorder
@@ -34,7 +36,7 @@ class Web
 {
  public:
   using Callback = std::function<void(const std::string &command)>;
-  enum Api : uint8_t { TEST, DEBUG, APIS };
+  enum Api : uint8_t { TEST, LIBRARY, DEBUG, APIS };
 
   static constexpr size_t MAX_BODY = 1024;
 
@@ -71,7 +73,7 @@ class Web
     std::function<void()> on_read;
     std::string answer;
   };
-  static constexpr const char *PATHS[APIS] = {"/api/test", "/api/debug"};  // as Api
+  static constexpr const char *PATHS[APIS] = {"/api/test", "/api/library", "/api/debug"};  // as Api
   static constexpr const char *SCREEN_PATH = "/api/screen";
   static constexpr const char *RECORDING_PATH = "/api/debug/recording";
 

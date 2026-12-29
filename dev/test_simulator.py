@@ -50,9 +50,20 @@ async def tap(x, y):
 async def swipe(dx, dy, hold=0.0):
     await press(180, 180)
     await asyncio.sleep(0.05 + hold)
-    for i in range(1, 6):
-        do("mousemove", 180 + dx * i // 5, 180 + dy * i // 5)
-        await asyncio.sleep(0.02)
+    # In one go, so that a busy computer does not make it a slow drag
+    do(*[word for i in range(1, 6) for word in ("mousemove", 180 + dx * i // 5, 180 + dy * i // 5, "sleep", 0.02)])
+
+
+async def drag(*points, rest=0.0):
+    """Move the finger from point to point, about as fast as a slow hand. It stays on the screen."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if (x0, y0) == points[0]:
+            await press(x0, y0)
+            await asyncio.sleep(0.05)  # so that the device sees where it landed
+        for i in range(1, 11):
+            do("mousemove", x0 + (x1 - x0) * i // 10, y0 + (y1 - y0) * i // 10)
+            await asyncio.sleep(0.02)
+    await asyncio.sleep(rest)
 
 
 async def web(path, body=None):
@@ -129,7 +140,7 @@ async def run(program, shots):
     await release()
     await web("/api/test", b"oops")
     kinds = [(kind, detail) for _, _, kind, detail, _ in (await state())["events"] if kind != "touch"]
-    check("press-swipe", kinds[-3:], [("hold", ""), ("press_swipe", "up"), ("hold_release", "")])
+    check("press-swipe", kinds[-3:], [("hold", ""), ("hold_release", ""), ("press_swipe", "up")])
 
     async def debug(**command):
         if command:
@@ -263,6 +274,248 @@ async def run(program, shots):
     await shot("after-a-pause")
     await web("/api/test")
     check("the test does not end by itself", (await state())["position"], -2)
+
+    # ---- UI library: every part, and what it reports
+    async def library(**values):
+        if values:
+            await web("/api/library", values)
+        await settle(0.25)
+        return json.loads((await web("/api/library"))[1])
+
+    def kinds_after(now, last):
+        return [(kind, detail, value) for id, _, kind, detail, value in now["events"] if id > last]
+
+    check("the preview is closed at the start", (await library())["active"], False)
+    await web("/api/test", b"show display")
+    await web("/api/test", b"display brightness 40")
+    now = await library(active=True, ring="level", middle="value", button="text", level=90, hue=45, text="亮度")
+    check("the preview opens", (now["active"], now["level"], now["screen"]["width"]), (True, 90, 360))
+    await turn(3)
+    now = await library()
+    check("the test of the screen ends, with its brightness", now["brightness"], 100)
+    check("the brightness changes, but not to nothing", [(await library(brightness=value))["brightness"] for value in (25, 0, 30)], [25, 1, 30])
+    now = await library()
+    check("the knob changes the level up to its end", (now["level"], kinds_after(now, 0)), (100, [
+        ("turn", "right", 1), ("turn", "right", 1), ("turn", "right", 1), ("limit", "right", 0)]))
+    check("the tests do not count these steps", (await state())["position"], -2)
+    await shot("library-level")
+    await tap(180, 326)
+    await settle(1.3)
+    now = await library()
+    check("the button closes it, and it opens again", (now["events"][-1][2:4], now["level"]), (["tap", "button"], 100))
+    last = (await library(check=True, level=50))["events"][-1][0]
+    await turn(-1)
+    await settle()
+    await shot("library-check")
+    await tap(180, 180)
+    check("a tap in the middle applies", kinds_after(await library(), last), [
+        ("turn", "left", 1), ("tap", "middle", 0), ("apply", "", 45)])
+    for name, values in {
+        "temperature": {"ring": "spectrum", "middle": "value", "button": "text", "text": "色溫"},
+        "plus-minus": {"ring": "spin_direction", "middle": "plus_minus", "button": "text", "icon": "brightness-6"},
+        "button": {"ring": "trigger", "middle": "icon", "button": "none", "icon": "movie-open", "hue": 280},
+        "switch": {"ring": "trigger", "middle": "switch", "button": "none", "icon": "lightbulb", "hue": 45},
+        "countdown": {"ring": "progress", "middle": "value", "button": "icon", "level": 100, "on": False, "hue": 200},
+        "alert": {"ring": "alert", "middle": "status", "button": "none", "icon": "bell-ring", "hue": 0},
+        "waiting": {"ring": "waiting", "middle": "status", "button": "none", "icon": "wifi-sync", "hue": 210},
+        "rotation": {"ring": "rotation", "middle": "reading", "button": "none", "text": "旋鈕"},
+        "battery": {"ring": "progress_whole", "middle": "reading", "button": "none", "level": 60},
+        "meters": {"ring": "meters", "middle": "reading", "button": "none", "level": 60},
+        "lights": {"ring": "lights", "middle": "reading", "button": "none"},
+        "page": {"ring": "page", "middle": "none", "button": "text"},
+        "color": {"ring": "hues", "middle": "color", "button": "text", "level": 60, "text": "燈光顏色"},
+        "options": {"ring": "page", "middle": "options", "button": "text"},
+        "options-many": {"ring": "page", "middle": "options_many", "button": "text"},
+        "date": {"ring": "ticks", "middle": "date", "button": "text", "hue": 145, "text": "日期"},
+        "time": {"ring": "ticks", "middle": "time", "button": "text", "text": "時間"},
+        "datetime": {"ring": "ticks", "middle": "datetime", "button": "text", "text": "日期時間"},
+    }.items():
+        now = await library(check=False, view="overlay", **values)
+        check(f"library: {name}", {key: now[key] for key in values}, values)
+        await web("/api/library", {"do": "turn_right"})
+        if name == "countdown":
+            await web("/api/library", {"do": "tap_button"})
+            await settle(2.3)
+            now = await library()
+            check("the time runs", (now["on"], now["level"] < 100), (True, True))
+        if name == "meters":
+            check("the knob changes the meters", (await library())["level"], 65)
+        if name == "switch":
+            check("the knob switches it on", (await library())["on"], True)
+        await shot(f"library-{name}")
+    for style in ("thin", "none", "thick"):
+        theme = {"overlay_lines": style, "panel_lines": style, "middle": {"thin": "fixed", "none": "black", "thick": "by_value"}[style]}
+        for view in ("overlay", "few", "many", "colors", "center"):
+            now = await library(theme=theme, view=view, ring="level", middle="value", button="text")
+            check(f"style {style}, {view}", (now["theme"], now["view"]), (theme, view))
+            await shot(f"library-{style}-{view}")
+    last = now["events"][-1][0]
+    await tap(180, 180)
+    await tap(180, 326)
+    now = await library()
+    check("a panel tells which control was tapped", kinds_after(now, last), [("tap", "item", 0), ("tap", "button", 0)])
+    check("the button of a panel shows the next one", now["view"], "few")
+    last = (await library(ux="knob"))["events"][-1][0]
+    await turn(2)
+    await shot("library-panel-knob-ux")
+    await tap(180, 40)
+    check("in Knob UX, a tap anywhere is for the current control", kinds_after(await library(), last)[-1], ("tap", "item", 2))
+    await library(ux="normal")
+    await turn(-4)
+    await shot("library-panel-normal-ux")
+    await web("/api/library", b"oops")
+    now = await library(ring="nothing", icon="nothing", hue=999, level=-5)
+    check("unknown values change nothing", (now["ring"], now["icon"], now["hue"], now["level"]), ("level", "wifi-sync", 360, 0))
+    await library(theme={"overlay_lines": "thin", "panel_lines": "thin", "middle": "black"})
+
+    # Choices that a tap applies
+    last = (await library(view="overlay", ring="ticks", middle="date", button="text", check=True, hue=145, text="日期"))["events"][-1][0]
+    await tap(262, 172)  # the day
+    await turn(1)
+    await turn(-1)
+    await settle()
+    await shot("library-date-day")
+    await tap(180, 240)
+    check("a tap on a number selects it, one below applies", kinds_after(await library(), last), [
+        ("tap", "field", 2), ("turn", "right", 1), ("limit", "right", 0), ("turn", "left", 1), ("tap", "middle", 0), ("apply", "", -1)])
+    last = (await library(middle="time", check=False))["events"][-1][0]
+    await turn(-12)  # past 0
+    await settle()
+    await shot("library-time-start-again")
+    check("the hours start again", [event for event in kinds_after(await library(), last) if event[0] == "limit"], [])
+    last = (await library(middle="date"))["events"][-1][0]
+    await tap(90, 172)  # the year
+    await turn(20)
+    await settle()
+    await shot("library-date-year")
+    check("the years go on", [event for event in kinds_after(await library(), last) if event[0] in ("tap", "limit")], [("tap", "field", 0)])
+    await debug(monitor={"fps": True, "chart": True, "cpu": True}, record=2, redraw=True)
+    await library(do="enter")
+    await turn(1)
+    await settle(2.2)
+    check("the debug menu records the preview too", (await debug())["recording"], "done")
+    kinds = {row[0] for row in json.loads((await web("/api/debug/recording"))[1])["rows"]}
+    check("with its content and what it received", kinds >= {"view", "ring", "middle", "picture", "turn"}, True)
+    await shot("library-monitor")
+    before = (await library())["screen"]["picture"]
+    await asyncio.sleep(1)
+    check("the screen is drawn all the time", (await library())["screen"]["picture"] - before > 20, True)
+    await debug(redraw=False)
+    await settle(3.2)
+    check("without it, only the blinking arrows are drawn", 0 < (await debug())["measured"]["pictures"] <= 4, True)
+    await shot("library-monitor-blinking")
+    await library(view="few")
+    await settle(3.2)
+    check("without it, nothing is drawn while nothing changes", (await debug())["measured"]["pictures"], 0)
+    await shot("library-monitor-resting")
+    await debug(monitor={"fps": False})
+    await library(view="overlay")
+    await shot("library-monitor-off")
+    before = (await library())["screen"]["picture"]
+    await asyncio.sleep(1)
+    check("then only when something changes", (await library())["screen"]["picture"] - before < 5, True)
+    # Two pictures take turns. Each must have what was drawn into the other one.
+    for view in ("overlay", "many", "weather"):
+        await library(view=view, ring="level", middle="value", level=50)
+        await settle()
+        for steps in (1, 1, -1, 1):
+            await turn(steps)
+            await asyncio.sleep(0.05)
+        await settle(1)
+        parts = (await web("/api/screen"))[1]
+        await debug(monitor={"fps": True})
+        await debug(monitor={"fps": False})
+        await settle(0.5)
+        check(f"drawn in parts, {view} looks as drawn at once", parts == (await web("/api/screen"))[1], True)
+    await library(view="overlay")
+    last = (await library(ring="page", middle="options", check=True))["events"][-1][0]
+    await turn(-1)
+    await turn(-1)
+    await settle()
+    await shot("library-options-first")
+    check("the options have an end", kinds_after(await library(check=False), last)[-1], ("limit", "left", 0))
+
+    # Cards, Home and the shade
+    for view in ("card", "card_text", "weather", "home", "shade"):
+        now = await library(view=view, text="洗衣機", icon="water-percent", hue=200, level=45, on=False)
+        check(f"library: {view}", now["view"], view)
+        await settle(0.4)
+        await shot(f"library-{view}")
+    await library(on=True, level=15)
+    await shot("library-shade-charging")
+    last = now["events"][-1][0]
+    await turn(1)
+    await settle(0.4)
+    await tap(180, 180)
+    await settle()
+    await shot("library-shade-sound")
+    await tap(300, 180)
+    await web("/api/library", {"do": "swipe_up"})
+    now = await library()
+    check("the shade reacts, and closes", (now["view"], kinds_after(now, last)), ("home", [
+        ("turn", "right", 1), ("tap", "item", 1), ("tap", "right", 0), ("swipe", "up", 0)]))
+    last = now["events"][-1][0]
+    await turn(1)
+    await settle(0.05)
+    await shot("library-home-moving")
+    await web("/api/library", {"do": "swipe_left"})
+    await turn(1)
+    await turn(1)
+    await settle(0.4)
+    await shot("library-home-last")
+    await tap(180, 180)
+    now = await library()
+    check("Home goes from card to card up to its end", kinds_after(now, last)[-2:], [("limit", "right", 0), ("tap", "item", 3)])
+    await web("/api/library", {"do": "swipe_down"})
+    now = await library()
+    check("Home opens the shade", now["view"], "shade")
+    await tap(180, 340)
+    check("a tap below closes the shade", (await library())["view"], "home")
+    last = (await library(view="weather"))["events"][-1][0]
+    await turn(1)
+    await settle(0.4)
+    await shot("library-weather-next")
+    await tap(180, 180)
+    await tap(180, 20)
+    check("only a tap outside closes a card", kinds_after(await library(), last)[1:], [("tap", "middle", 0), ("tap", "outside", 0)])
+    await settle(1.2)
+
+    # The screen follows the finger. It goes on when the finger was half way, and otherwise back.
+    async def dragged(name, *points):
+        last = (await library())["events"][-1][0]
+        await drag(*points, rest=0.3)
+        await shot(f"library-drag-{name}")
+        await release()
+        now = await library()
+        await settle(0.3)
+        await shot(f"library-drag-{name}-end")
+        return now["view"], [event[1:] for event in kinds_after(now, last) if event[0] == "drag"], kinds_after(now, last)
+
+    await library(view="home")
+    check("a short way goes back", (await dragged("home-back", (280, 180), (200, 180)))[:2], ("home", [("left", 0)]))
+    check("Home goes on", (await dragged("home", (320, 180), (70, 180)))[:2], ("home", [("left", 1)]))
+    await tap(180, 180)
+    check("it is the second card", (await library())["events"][-1][2:], ["tap", "item", 1])
+    check("the shade needs half of its way", (await dragged("shade-back", (180, 60), (180, 160)))[:2], ("home", [("down", 0)]))
+    check("the shade opens", (await dragged("shade", (180, 60), (180, 260)))[:2], ("shade", [("down", 1)]))
+    check("the items of the shade", (await dragged("shade-items", (100, 180), (210, 180)))[:2], ("shade", [("right", 1)]))
+    check("the shade closes", (await dragged("shade-up", (180, 300), (180, 100)))[:2], ("home", [("up", 1)]))
+    await library(view="weather")
+    check("the weather", (await dragged("weather", (320, 180), (70, 180)))[:2], ("weather", [("left", 1)]))
+    await library(view="few")
+    check("the first panel has none before it", (await dragged("panel-limit", (70, 180), (320, 180))), ("few", [("right", 1)], [
+        ("drag", "right", 1), ("limit", "left", 0)]))
+    check("the next panel", (await dragged("panel", (320, 180), (70, 180)))[:2], ("many", [("left", 1)]))
+    await library(view="few", ux="knob")
+    view, _, events = await dragged("panel-knob-ux", (160, 180), (200, 180))
+    check("in Knob UX, a slow finger moves the frame", (view, events), ("few", [("press_swipe", "right", 0)]))
+    await library(ux="normal", view="overlay", ring="page", middle="options", check=False)
+    check("Select", (await dragged("options", (180, 220), (180, 150)))[1], [("up", 1)])
+    now = await library(active=False)
+    check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 100))
+    await turn(-1)
+    await web("/api/test")
+    check("the test goes on", (await state())["position"], -3)
 
     # ---- A full log is more than the 5 KB that ESPHome's own JSON functions can send
     for _ in range(160):

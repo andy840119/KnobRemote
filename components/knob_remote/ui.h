@@ -3,7 +3,6 @@
 #include <lvgl.h>
 
 #include <string>
-#include <vector>
 
 #include "battery.h"
 #include "device_test.h"
@@ -13,31 +12,20 @@
 #include "style.h"
 #include "tab.h"
 
-#include "esphome/components/font/font.h"
+#include "esphome/components/knob_ui/container.h"
+#include "esphome/components/knob_ui/middle.h"
+#include "esphome/components/knob_ui/ring.h"
 
 namespace esphome::knob_remote {
 
-/// A font with the size it was made for
-struct Font {
-  lv_font_t font{};
-  int size{0};
-
-  /// `second` is used for the characters that `first` does not have
-  void set(const esphome::font::Font *first, int font_size, const esphome::font::Font *second = nullptr) {
-    this->font = *first->get_lv_font();
-    if (second != nullptr)
-      this->font.fallback = second->get_lv_font();
-    this->size = font_size;
-  }
-};
-
-/// Draws the screens and nothing else. KnobRemote decides what to show.
+/// Draws the screens of the tests and nothing else, with the parts of the UI library. Tests decides what to show.
 class Ui {
  public:
-  Font text_s;     // 24, with Chinese
-  Font number_xl;  // 96, digits only
+  explicit Ui(knob_ui::Canvas &canvas) : canvas_(canvas), overlay_(canvas) {}
 
-  void setup(lv_obj_t *screen, int width, int height);
+  void setup(lv_obj_t *screen);
+  /// Something else covers the tests, so they need no drawing
+  void set_covered(bool covered) { lv_obj_set_hidden(this->base_, covered); }
 
   /// Replaces the screen with the one of a test. `url` is the address of the web page.
   void show_tab(Tab tab, const std::string &url);
@@ -57,34 +45,25 @@ class Ui {
   void set_message(Tab tab, const char *text);
 
  protected:
-  // Building blocks
-  int px_(float design) const;  ///< from the design canvas to this screen
-  void to_design_(int x, int y, float &design_x, float &design_y) const;
-  lv_obj_t *layer_(lv_obj_t *parent);
-  /// x and y are the middle of the text. With max_width, longer text scrolls.
-  lv_obj_t *label_(lv_obj_t *parent, const Font &font, const char *text, lv_color_t color, float x, float y,
-                   int max_width = 0);
-  void move_label_(lv_obj_t *label, const Font &font, float x, float y);
-  lv_obj_t *circle_(lv_obj_t *parent, float x, float y, float radius, lv_color_t color);
-  lv_obj_t *circle_line_(lv_obj_t *parent, float radius, float width, lv_color_t color);
-  lv_obj_t *arc_(lv_obj_t *parent, float start, float end, int outer, int width, lv_color_t color);
-  void set_angles_(lv_obj_t *arc, float start, float end);
-
-  int size_{360};
-  int offset_x_{0}, offset_y_{0};
+  knob_ui::Canvas &canvas_;
+  knob_ui::ContainerOverlay overlay_;
   lv_obj_t *base_{nullptr};
 
   static void draw_pattern(lv_event_t *event);
-  void set_number_(int number);
-  void set_sides_(int left, int right);
+  /// Starts an empty screen
+  void clear_();
+  void show_reading_();
 
   Tab tab_{Tab::KNOB};
-  /// The parts of the screen that is shown. The ones that it does not have are nullptr.
+  knob_ui::MiddleReading::Value reading_;  ///< what the text in the middle shows
+  /// The parts of the screen that is shown. They belong to the overlay; the ones that it does not have are nullptr.
   struct View {
-    lv_obj_t *message{nullptr}, *number{nullptr}, *left{nullptr}, *right{nullptr};
-    lv_obj_t *pointer{nullptr}, *finger{nullptr}, *bar{nullptr}, *fps{nullptr};
-    lv_obj_t *meters[2]{};
-    std::vector<lv_obj_t *> lights;
+    knob_ui::MiddleReading *reading{nullptr};
+    knob_ui::RingRotation *rotation{nullptr};
+    knob_ui::RingProgress *progress{nullptr};
+    knob_ui::RingMeters *meters{nullptr};
+    knob_ui::RingLights *lights{nullptr};
+    lv_obj_t *finger{nullptr}, *bar{nullptr}, *fps{nullptr};
   } view_;
 };
 

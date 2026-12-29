@@ -34,6 +34,6 @@
 | Panel | Page 裡實際放置 control 的畫面，一個 page 可以有多個 panel |
 | Control | 可操作或唯讀的元件 |
 | Control group | 對應同一個家電、共用一個 entity ID 的一組 control |
-| 主要 control | Panel 裡順序最前面的可操作元件，直接轉旋鈕就能操作 |
-| 目前的 control | Knob UX 中正在操作的 control |
+| 主要 control | Panel 裡順序最前面的可操作元件，Normal UX 直接轉旋鈕就能操作 |
+| 目前的 control | Knob UX 中選到的 control，轉旋鈕切換 |
 | 全螢幕 UI | 操作 control 或顯示資料時，蓋在 panel 上的畫面（overlay） |

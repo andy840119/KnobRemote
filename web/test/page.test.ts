@@ -7,6 +7,7 @@ import { after, before, beforeEach, test } from "node:test";
 import { type Browser, chromium, type Page } from "playwright";
 import type { Command, Debug, Measured } from "../src/debug/api";
 import type { State, Tab } from "../src/hardware-test/api";
+import type { Command as LibraryCommand, Library } from "../src/ui-library/api";
 
 const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
 const newState = (): State => ({
@@ -21,11 +22,16 @@ const newState = (): State => ({
   motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
 });
 
+const newLibrary = (): Library => ({
+  active: false, brightness: 100, ring: "level", middle: "value", button: "text", view: "overlay", ux: "normal", check: false, hue: 45, level: 60, on: false,
+  text: "亮度", icon: "lightbulb",
+  screen: { width: 4, height: 2, swapped: true, picture: 1 }, events: [[1, 1000, "turn", "right", 2], [2, 2000, "tap", "item", 1]],
+});
 const newDebug = (): Debug => ({ screen: { width: 4, height: 2, swapped: true }, monitor: { fps: false, chart: false, cpu: false }, redraw: false, recording: "none" });
 
 const newMeasured = (): Measured => ({ pictures: 0, refresh: 16600, tearing: { pictures: 200, torn: 1 } });
 
-let state = newState(), measured = newMeasured(), debugReads = 0, debug = newDebug(), commands: string[] = [];
+let state = newState(), library = newLibrary(), measured = newMeasured(), debugReads = 0, debug = newDebug(), commands: string[] = [], screenReads = 0;
 const errors: string[] = [];
 let browser: Browser, page: Page;
 const server = createServer((request, answer) => {
@@ -34,7 +40,18 @@ const server = createServer((request, answer) => {
     answer.end(readFileSync(PAGE));
   } else if (request.url === "/api/test" && request.method === "GET") {
     answer.end(JSON.stringify(state));
+  } else if (request.url === "/api/library" && request.method === "GET") {
+    answer.end(JSON.stringify(library));
+  } else if (request.url === "/api/library") {
+    let body = "";
+    request.on("data", (part) => { body += part; }).on("end", () => {
+      commands.push(body);
+      const { do: _, ...values } = JSON.parse(body) as LibraryCommand;
+      library = { ...library, ...values };
+      answer.end();
+    });
   } else if (request.url === "/api/screen") {
+    screenReads++;
     answer.end(Buffer.from([0xf8, 0x00, ...Array(14).fill(0)]));  // the first pixel is red
   } else if (request.url === "/api/debug/recording") {
     answer.end('{"rows":[]}');
@@ -74,12 +91,13 @@ after(async () => {
   server.close();
 });
 beforeEach(async () => {
+  await page?.close();  // first, so that its last commands do not change the new state
   state = newState();
+  library = newLibrary();
   debug = newDebug();
   measured = newMeasured();
   commands = [];
   errors.length = 0;
-  await page?.close();
   page = await browser.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
@@ -183,6 +201,114 @@ test("log: restart of the device and download", async () => {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
   const content = readFileSync(await download.path(), "utf8");
   assert.ok(content.startsWith("右 4，左 1\n完整轉一格："), content);
+});
+
+async function openLibrary() {
+  await page.click("#parts [data-key=library]");
+  await sent('{"active":true}');
+  await has("#library-list [aria-pressed=true]", "全螢幕 UI");
+}
+
+test("UI library: every example, and what it uses", async () => {
+  await openLibrary();
+  await has("#library-parts", "container-overlay、ring-level、middle-value、ring-bottom-button");
+  await has("#library-log", "轉動  往右 2 格\n點選  第 2 個");
+  const choose = page.getByLabel("範例");
+  const tryAll = async () => {
+    const keys = await choose.locator("option:not([disabled])").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+    for (const key of keys) {
+      const before = commands.length;
+      await choose.selectOption(key);
+      for (let i = 0; i < 100 && commands.length === before; i++) await new Promise((done) => setTimeout(done, 20));
+      assert.equal(commands.length, before + 1);
+      assert.equal(await choose.inputValue(), key);
+    }
+    return keys.length;
+  };
+  assert.equal(await tryAll(), 19);
+  await page.getByLabel("外圈").selectOption("alert");
+  await page.waitForFunction(() => (document.getElementById("library-example") as HTMLSelectElement).value === "custom");
+  await page.click("#library-list [data-key=panel]");
+  await sent('{"view":"few"}');
+  await has("#library-list [aria-pressed=true]", "Panel");
+  assert.equal(await tryAll(), 7)
+  await choose.selectOption("few");
+  await has("#library-parts", "panel-layout");
+  await page.click("#library-ux [data-key=knob]");
+  await sent('{"ux":"knob"}');
+  await has("#library-try", "轉動或慢慢拖動會移動白框");
+  await has("#library-parts", "panel-layout");
+  assert.equal(await page.locator("#library-ring").isVisible(), false, "a panel has no ring to choose");
+  await page.click("#library-list [data-key=overlay]");
+  await sent('{"view":"overlay"}');
+  await has("#library-list [aria-pressed=true]", "全螢幕 UI");
+  await page.click("#library-list [data-key=panel]");
+  await has("#library-list [aria-pressed=true]", "Panel");
+  await page.click("#library-list [data-key=home]");
+  await sent('{"view":"home"}');
+  await has("#library-parts", "container-info-card");
+  assert.equal(await tryAll(), 2);
+  assert.equal(await page.locator("#library-ux").isVisible(), false, "only a panel has two ways to operate it");
+  await page.getByLabel("正在充電").check();
+  await sent('{"on":true}');
+  await page.getByRole("button", { name: "上滑" }).click();
+  await sent('{"do":"swipe_up"}');
+  assert.deepEqual(errors, []);
+});
+
+test("UI library: values and operations", async () => {
+  await openLibrary();
+  await page.getByLabel("裝置的螢幕亮度").fill("40");
+  await sent('{"brightness":40}');
+  await page.getByLabel("外圈").selectOption("spectrum");
+  await sent('{"ring":"spectrum"}');
+  await page.getByLabel("色相", { exact: true }).fill("200");
+  await sent('{"hue":200}');
+  await page.getByLabel("沒有顏色").check();
+  await sent('{"hue":-1}');
+  await page.locator("#library-text").fill("客廳");
+  await page.keyboard.press("Tab");
+  await sent('{"text":"客廳"}');
+  await page.click("#library-icons [data-key=fan]");
+  await sent('{"icon":"fan"}');
+  await page.getByRole("button", { name: "往左轉" }).click();
+  await sent('{"do":"turn_left"}');
+  assert.deepEqual(errors, []);
+});
+
+test("UI library: the debug menu pauses the copy of the screen", async () => {
+  await openLibrary();
+  assert.equal(await page.locator("#library-picture .paused-note").isVisible(), false);
+  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByLabel("FPS", { exact: true }).check();
+  await has("#library-picture .paused-note", "預覽已暫停");
+  const before = screenReads;
+  library.screen!.picture++;
+  await new Promise((done) => setTimeout(done, 1500));
+  assert.equal(screenReads, before, "the copy of the screen waits");
+  await page.getByLabel("FPS", { exact: true }).uncheck();
+  await page.locator("#library-picture .paused-note").waitFor({ state: "hidden" });
+  for (let i = 0; i < 100 && screenReads === before; i++) await new Promise((done) => setTimeout(done, 20));
+  assert.equal(screenReads, before + 1, "and goes on");
+  assert.deepEqual(errors, []);
+});
+
+test("UI library: shows the picture of the device", async () => {
+  await openLibrary();
+  await page.waitForFunction(() => {
+    const canvas = document.getElementById("library-canvas") as HTMLCanvasElement;
+    return canvas.width === 4 && canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data.join() === "255,0,0,255";
+  });
+});
+
+test("UI library: opens again after loading the page, and the test closes it", async () => {
+  library.active = true;
+  await page.reload();
+  await page.locator("#ui-library:visible").waitFor();
+  await page.click("#parts [data-key=test]");
+  await sent('{"active":false}');
+  await page.locator("#hardware-test:visible").waitFor();
+  assert.equal(await page.locator("#ui-library").isVisible(), false);
 });
 
 test("debug: the device shows its speed", async () => {

@@ -5,7 +5,8 @@ control for one room in Home Assistant. It aims to control your devices in as fe
 and is set up from a web page on the device itself.
 
 > **Status: hardware test.** The firmware drives the screen, touch, knob, vibration, sound and LEDs of the first
-> board, and shows a test for each part on the device and on its web page. Pages, controls and the connection to
+> board, and shows a test for each part on the device and on its web page. The web page can also show the first parts of
+> the [UI library](components/knob_ui/README.md) on the device. Pages, controls and the connection to
 > Home Assistant are not included yet, so the pictures and the configuration below show the plan.
 
 To try it without a knob, see [`dev/`](dev/README.md).

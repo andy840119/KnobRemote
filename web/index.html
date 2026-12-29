@@ -7,10 +7,11 @@
 </head>
 <body>
 <header>
-  <h1>KnobRemote 裝置測試</h1>
+  <h1>KnobRemote</h1>
+  <nav id="parts" aria-label="功能"></nav>
   <div id="debug"></div>
 </header>
-<main>
+<main id="hardware-test">
   <div id="tabs" class="card" role="tablist" aria-orientation="vertical" aria-label="測試項目"></div>
   <section class="card">
     <div id="dial-area" class="device-picture"><div id="dial"></div></div>
@@ -82,6 +83,7 @@
     </div>
   </section>
 </main>
+<div id="ui-library" hidden></div>
 
 <script type="module" src="/src/main.ts"></script>
 </body>
