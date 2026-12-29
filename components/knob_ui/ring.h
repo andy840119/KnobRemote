@@ -192,7 +192,12 @@ class RingWaiting final : public Part {
 /// ring-page: one tick for each page, panel or option. The current one is longer and brighter.
 class RingPage final : public Part {
  public:
-  enum class Size : uint8_t { LARGE, MEDIUM, BUTTON, CARD };
+  enum class Size : uint8_t {
+    LARGE,   ///< the options of a Select
+    MEDIUM,  ///< the shade
+    SMALL,   ///< Home, and the panels of a page
+    CARD,    ///< the days of the weather, at the edge of the card
+  };
   enum class Side : uint8_t { BOTTOM, TOP, LEFT, RIGHT };
 
   /// On any layer, for example on the button of a panel

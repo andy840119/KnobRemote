@@ -1079,7 +1079,7 @@ void Gallery::open_panel_() {
   this->panel_button_->set(
       {.icon = this->canvas_.glyph("home-variant"), .icon_size = 32, .icon_y = 135, .dark = true});
   this->panel_pages_ =
-      std::make_unique<RingPage>(this->canvas_, this->panel_layer_, RingPage::Size::BUTTON, RingPage::Side::BOTTOM);
+      std::make_unique<RingPage>(this->canvas_, this->panel_layer_, RingPage::Size::SMALL, RingPage::Side::BOTTOM);
   this->panel_pages_->set(PANELS, static_cast<int>(panel) - 1);
   this->changed_ = true;
 }

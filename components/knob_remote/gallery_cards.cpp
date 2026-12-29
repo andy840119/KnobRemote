@@ -93,7 +93,7 @@ void GalleryCards::show(Kind kind, const Values &values) {
       this->canvas_, parent, kind == Kind::HOME ? CarouselSlide::Kind::INFO : CarouselSlide::Kind::CARD);
   this->show_current_(0);
   this->pages_ = std::make_unique<RingPage>(this->canvas_, parent,
-                                           kind == Kind::HOME ? RingPage::Size::LARGE : RingPage::Size::CARD,
+                                           kind == Kind::HOME ? RingPage::Size::SMALL : RingPage::Size::CARD,
                                            RingPage::Side::BOTTOM);
   this->pages_->set(this->count_(), this->current_);
 }
