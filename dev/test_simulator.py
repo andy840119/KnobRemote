@@ -206,7 +206,15 @@ async def run(program, shots):
     check("the picture can be read", len((await web("/api/screen"))[1]), 360 * 360 * 2)
     check("a still picture is not drawn again", await pictures() < 5, True)
     await debug(monitor={"fps": True})
-    check("with the fps, it is drawn all the time", await pictures() > 20, True)
+    check("also not with the fps", await pictures() < 5, True)
+    await settle(1)
+    now = await debug()
+    # The test of the screen shows its own fps, every second
+    check("the page says that hardly anything is drawn", (now["redraw"], now["pictures"] <= 2), (False, True))
+    await shot("debug-fps-resting")
+    await debug(redraw=True)
+    check("only when it is chosen, it is drawn all the time", await pictures() > 20, True)
+    check("the page says so", (await debug())["pictures"] > 20, True)
     await shot("debug-fps")
     await web("/api/test", b"show knob")
     await debug(monitor={"chart": True, "cpu": True})
@@ -225,6 +233,7 @@ async def run(program, shots):
     check("each picture has its times", all(len(row) == 9 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
     await shot("debug-charts")
     check("without the fps, there are no charts", (await debug(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
+    await debug(redraw=False)
     await shot("debug-off")
     # Two pictures take turns. Each must have what was drawn into the other one.
     for steps in (1, 1, -1, 1):

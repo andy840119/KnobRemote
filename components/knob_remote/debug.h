@@ -17,12 +17,12 @@ class Debug {
   /// Returns true when there is a new answer for the web page
   bool loop(uint32_t now);
   std::string to_json() const;
-  /// JSON. "monitor" has any of fps, chart and cpu, and "record" the seconds of a new recording, or 0 to stop. Returns
+  /// JSON. "monitor" has any of fps, chart and cpu, "redraw" is true or false, and "record" the seconds of a new recording, or 0 to stop. Returns
   /// true when everything has to be drawn again.
   bool on_command(const std::string &json);
 
-  /// The whole screen is drawn all the time then, to see how fast it can be
-  bool is_shown() const { return this->monitor_.is_on(); }
+  /// Draw the whole screen all the time, to see how fast it can be
+  bool is_redrawing() const { return this->monitor_.is_redrawing(); }
   /// Do not disturb the device
   bool is_measuring() const { return this->monitor_.is_measuring(); }
   const Recorder &recorder() const { return this->monitor_.recorder(); }
@@ -37,6 +37,7 @@ class Debug {
   Frame &frame_;
   Monitor monitor_;
   uint32_t touches_{0}, touched_at_{0}, touched_since_{0};  ///< reports while the finger is there
+  uint32_t counted_{0}, counted_at_{0}, pictures_{0};  ///< pictures in the last second
   int touch_rate_{0};  ///< of them in a second, for the last finger. 0: not known
 };
 

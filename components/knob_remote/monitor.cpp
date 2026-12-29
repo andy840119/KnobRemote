@@ -22,6 +22,8 @@ static constexpr uint32_t REST_US = 100000;    ///< longer without a picture: no
 static constexpr uint32_t NUMBERS_US = 250000;  ///< so that they can be read
 static constexpr uint32_t MOVEMENT_US = 1000000;  ///< while everything is drawn all the time, nothing else ends it
 static constexpr uint32_t SAMPLE_MS = 100;
+static constexpr uint32_t LIGHT_MS = 300;    ///< the light stays on, so that a single picture can be seen
+static constexpr uint32_t RESTING_MS = 1000;  ///< between two updates while nothing is drawn
 static constexpr uint32_t CHART_US = 40000;  ///< the height of the chart
 static constexpr uint32_t SCREEN_US = 1000000 / 60;
 
@@ -41,6 +43,7 @@ static constexpr uint16_t rgb(uint32_t color) {
 }
 static constexpr uint16_t BLACK = 0, WHITE = 0xFFFF, GREY = rgb(0x8A9099), DARK = rgb(0x2A2F36);
 static constexpr uint16_t DRAW = rgb(0x338CED), SEND = rgb(0xE76624), WAIT = rgb(0x00A888), OTHER = rgb(0xD28E05);
+static constexpr uint16_t LIGHT = rgb(0x35D07F);
 static constexpr uint16_t CPU[] = {rgb(0xE24D8B), rgb(0x9887EF)};
 
 /// (0, 0) is the middle of the screen
@@ -139,7 +142,7 @@ void Monitor::add(Times times) {
   if (first)
     return;
   this->current_.add(times);
-  if (this->is_on()) {
+  if (this->redrawing_) {
     if (this->current_.total() >= MOVEMENT_US)
       this->movement_ = std::exchange(this->current_, {});
   } else if (this->current_.pictures >= MIN_MOVEMENT) {
@@ -151,6 +154,26 @@ void Monitor::add(Times times) {
   this->fps_ = (this->recent_.pictures * 1000000 + this->recent_.total() / 2) / this->recent_.total();
   this->numbers_changed_ = true;
   this->recent_ = {};
+}
+
+void Monitor::begin_picture(uint32_t now) {
+  this->picture_at_ = now;
+  this->numbers_changed_ |= this->resting_;
+  this->resting_ = false;
+}
+
+bool Monitor::needs_update(uint32_t now) {
+  if (!this->is_on() || now - this->picture_at_ < LIGHT_MS)
+    return false;
+  if (this->resting_ && (!this->shown_.cpu || now - this->updated_at_ < RESTING_MS))
+    return false;
+  if (!this->resting_) {
+    this->resting_ = this->numbers_changed_ = true;
+    this->fps_ = 0;
+    this->recent_ = {};
+  }
+  this->updated_at_ = now;
+  return true;
 }
 
 void Monitor::loop(uint32_t now) {
@@ -208,7 +231,7 @@ void Monitor::covered(int y, int &x1, int &x2) const {
   x1 = x2 = middle;
   int half = 0;
   if (!this->has_charts_()) {
-    half = y >= 8 && y < 26 ? 36 : 0;
+    half = y >= 8 && y < 26 ? 44 : 0;
   } else if (down >= TOP && down < (this->shown_.chart ? BOTTOM : CPU_BOTTOM)) {
     half = HALF;
   }
@@ -224,7 +247,7 @@ void Monitor::draw(uint16_t *picture, bool swapped, std::vector<Area> &changed) 
     if (this->has_charts_()) {
       target.send(-HALF, TOP, HALF, BOTTOM);
     } else {
-      target.send(-36, 8 - middle, 36, 26 - middle);
+      target.send(-44, 8 - middle, 44, 26 - middle);
     }
   }
   if (this->restarted_ || this->numbers_changed_)
@@ -290,9 +313,21 @@ void Monitor::draw_numbers_(const Target &target) const {
     return;
   }
   const int top = 12 - this->size_ / 2;
-  target.fill(-34, top - 2, 34, top + CAP + 3, BLACK);
-  target.text(0, top, fps);
-  target.send(-34, top - 2, 34, top + CAP + 3);
+  target.fill(-42, top - 2, 42, top + CAP + 3, BLACK);
+  this->draw_light_(target, -42, top + 1);
+  target.text(5, top, fps);
+  target.send(-42, top - 2, 42, top + CAP + 3);
+}
+
+/// Green while something is drawn, else a grey ring
+void Monitor::draw_light_(const Target &target, int x, int y) const {
+  static constexpr int INSETS[] = {2, 1, 0, 0, 0, 0, 1, 2}, SIZE = 8;
+  for (int row = 0; row < SIZE; row++) {
+    const int inset = INSETS[row];
+    target.fill(x + inset, y + row, x + SIZE - inset, y + row + 1, this->resting_ ? GREY : LIGHT);
+    if (this->resting_ && row > 0 && row < SIZE - 1)
+      target.fill(x + inset + 1, y + row, x + SIZE - inset - 1, y + row + 1, BLACK);
+  }
 }
 
 /// About the pictures in the chart
@@ -315,12 +350,14 @@ void Monitor::draw_table_(const Target &target, const std::string &fps) const {
   }
   const uint32_t count = std::max<uint32_t>(sum.pictures, 1);
   const int middle = this->times_middle_();
-  auto row = [&](int x, int half, int y, const std::string &text) {
+  auto row = [&](int x, int half, int y, const std::string &text, bool light = false) {
     target.fill(x - half, y - 2, x + half, y + CAP + 3, BLACK);
-    target.text(x, y, text);
+    if (light)
+      this->draw_light_(target, x - half, y + 1);
+    target.text(light ? x + 5 : x, y, text);
     target.send(x - half, y - 2, x + half, y + CAP + 3);
   };
-  row(middle, 76, TOTAL_ROW, fps + "   max " + format_ms(sum.longest) + " ms");
+  row(middle, 78, TOTAL_ROW, fps + "   max " + format_ms(sum.longest) + " ms", true);
   if (!this->shown_.chart)
     return;
   const int averages = TABLE_ROW + ROW, half = this->shown_.cpu ? 80 : 96;

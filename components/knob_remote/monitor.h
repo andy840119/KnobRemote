@@ -17,7 +17,10 @@ namespace esphome::knob_remote {
 /// are written into the finished picture. Only the new bar is added each time, so the charts do not move: they start
 /// again from the left, like the ones of heart monitors.
 ///
-/// While it is shown, the whole screen is drawn again all the time, see KnobRemote::loop(). The pictures per second
+/// A light says whether something is drawn now, to find a screen that is drawn again without a reason. It only goes
+/// off with an update of the monitor itself, which is not counted as a picture.
+///
+/// With set_redrawing(), the whole screen is drawn again all the time, see KnobRemote::loop(). The pictures per second
 /// then say how fast the device is, and not how often something changed.
 class Monitor {
  public:
@@ -53,7 +56,9 @@ class Monitor {
   const Shown &shown() const { return this->shown_; }
   /// Whether it is on the screen
   bool is_on() const { return this->shown_.fps; }
-  bool is_measuring() const { return this->is_on() || this->recorder_.is_running(); }
+  void set_redrawing(bool redrawing) { this->redrawing_ = redrawing; }
+  bool is_redrawing() const { return this->redrawing_; }
+  bool is_measuring() const { return this->is_on() || this->redrawing_ || this->recorder_.is_running(); }
   /// The newest one. A single change of the screen is not a movement.
   const Movement &movement() const { return this->movement_; }
   Recorder &recorder() { return this->recorder_; }
@@ -65,6 +70,11 @@ class Monitor {
   /// The person did something. Marks the next picture.
   void mark() { this->marked_ = true; }
 
+  /// Before draw(), for a picture that LVGL has drawn
+  void begin_picture(uint32_t now);
+  /// Whether the monitor has something new without a picture: that nothing is drawn any more, or how busy the processor
+  /// is meanwhile
+  bool needs_update(uint32_t now);
   /// The part of a row that belongs to the monitor, up to, but not including, `x2`. Nothing else may write there.
   void covered(int y, int &x1, int &x2) const;
   /// Adds what has changed. `swapped`: the high byte of each pixel comes first
@@ -92,6 +102,7 @@ class Monitor {
   void restart_();
   void draw_frame_(const Target &target) const;
   void draw_numbers_(const Target &target) const;
+  void draw_light_(const Target &target, int x, int y) const;
   void draw_table_(const Target &target, const std::string &fps) const;
   void draw_cpu_numbers_(const Target &target) const;
   void draw_bar_(const Target &target, uint32_t number) const;
@@ -99,10 +110,13 @@ class Monitor {
 
   int size_{360};
   Shown shown_;
+  bool redrawing_{false};
   Recorder recorder_;
 
   bool restarted_{true};       ///< nothing is drawn yet
   bool numbers_changed_{false};
+  bool resting_{false};        ///< nothing is drawn
+  uint32_t picture_at_{0}, updated_at_{0};
   bool marked_{false};
   std::array<Bar, BARS> bars_{};
   uint32_t count_{0}, drawn_{0};  ///< bars
