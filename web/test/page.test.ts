@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import { type Browser, chromium, type Page } from "playwright";
-import type { Command, Debug } from "../src/debug/api";
+import type { Command, Debug, Measured } from "../src/debug/api";
 import type { State, Tab } from "../src/hardware-test/api";
 
 const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
@@ -14,17 +14,18 @@ const newState = (): State => ({
   steps_per_turn: 30, position: 3, left: 1, right: 4, lines: [{ pin: 3 }, { pin: 2 }], sound: "idle",
   events: [[1, 1000, "reset", "", 0], [2, 5000, "line", "low", 1], [3, 9000, "step", "", 1], [4, 9500, "swipe", "left", 0]],
   display: { pattern: "indicator", speed: "slow", place: 100, whole: false, limit: 0, brightness: 60, show_fps: false,
-    in_step: true, from_bottom: false, refresh_us: 16600, fps: 40, pictures: 200, torn: 1, longest_us: 12000,
-    average_us: { draw: 9000, send: 5000, wait: 2000, other: 500 } },
+    in_step: true, from_bottom: false },
   microphone: { state: "running", left: -40, right: -50 },
   battery: { state: "battery", mv: 3900, percent: 70 },
   lights: { mode: "one_by_one", count: 13, current: 2 },
   motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
 });
 
-const newDebug = (): Debug => ({ screen: { width: 4, height: 2, swapped: true }, monitor: { fps: false, chart: false, cpu: false }, redraw: false, pictures: 0, recording: "none" });
+const newDebug = (): Debug => ({ screen: { width: 4, height: 2, swapped: true }, monitor: { fps: false, chart: false, cpu: false }, redraw: false, recording: "none" });
 
-let state = newState(), debug = newDebug(), commands: string[] = [];
+const newMeasured = (): Measured => ({ pictures: 0, refresh: 16600, tearing: { pictures: 200, torn: 1 } });
+
+let state = newState(), measured = newMeasured(), debugReads = 0, debug = newDebug(), commands: string[] = [];
 const errors: string[] = [];
 let browser: Browser, page: Page;
 const server = createServer((request, answer) => {
@@ -38,7 +39,9 @@ const server = createServer((request, answer) => {
   } else if (request.url === "/api/debug/recording") {
     answer.end('{"rows":[]}');
   } else if (request.url === "/api/debug" && request.method === "GET") {
-    answer.end(JSON.stringify(debug));
+    debugReads++;
+    const isOn = debug.monitor.fps || debug.redraw || debug.recording === "running";
+    answer.end(JSON.stringify(isOn ? { ...debug, measured } : debug));
   } else if (request.url === "/api/debug") {
     let body = "";
     request.on("data", (part) => { body += part; }).on("end", () => {
@@ -73,6 +76,7 @@ after(async () => {
 beforeEach(async () => {
   state = newState();
   debug = newDebug();
+  measured = newMeasured();
   commands = [];
   errors.length = 0;
   await page?.close();
@@ -118,9 +122,8 @@ test("touch: finger and gestures", async () => {
   await page.locator('.screen circle[cx="100"][cy="120"]').waitFor();
 });
 
-test("display: patterns, brightness and numbers", async () => {
+test("display: patterns, brightness and how pictures are sent", async () => {
   await show("display");
-  await has("#display-numbers", "1 / 200 (0.5%)");
   await press("棋盤格", "display pattern checker");
   await press("快", "display speed fast");
   await press("10", "display limit 10");
@@ -128,6 +131,8 @@ test("display: patterns, brightness and numbers", async () => {
   await press("從下往上送", "display from_bottom 1");
   await page.locator("#brightness").fill("25");
   await sent("display brightness 25");
+  await page.click("#display-measure");
+  assert.equal(await page.getByLabel("FPS", { exact: true }).isVisible(), true, "measuring is in the debug menu");
 });
 
 test("vibration: both lengths and the motor", async () => {
@@ -184,12 +189,13 @@ test("debug: the device shows its speed", async () => {
   await page.getByRole("button", { name: "Debug" }).click();
   const fps = page.getByLabel("FPS", { exact: true }), chart = page.getByLabel("每張畫面的時間");
   assert.equal(await chart.isDisabled(), true, "only together with FPS");
-  debug.movement = { pictures: 12, longest: 30000, draw: 15000, send: 5000, wait: 3500, other: 1500, idle: 0 };
-  debug.touch_rate = 60;
+  measured.movement = { pictures: 12, longest: 30000, draw: 15000, send: 5000, wait: 3500, other: 1500, idle: 0 };
+  measured.touch_rate = 60;
   await fps.check();
   await sent('{"monitor":{"fps":true}}');
   await has("#debug-open", "Debug：顯示 FPS 中");
   await has("#debug-touch-rate", "每秒回報 60 次");
+  await has("#debug-screen", "可能撕裂：1 / 200 張 (0.5%)");
   await chart.check();
   await sent('{"monitor":{"chart":true}}');
   await has("#debug-frames-summary", "40 fps，每張平均花 25 ms，最慢 30 ms，共 12 張");
@@ -202,13 +208,25 @@ test("debug: the device shows its speed", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("debug: the results are only asked for while something is measured", async () => {
+  await page.getByRole("button", { name: "Debug" }).click();
+  await page.waitForTimeout(200);
+  const before = debugReads;
+  await page.waitForTimeout(1500);
+  assert.equal(debugReads, before);
+  assert.equal(await page.locator("#debug-screen").isVisible(), false);
+  await page.getByLabel("FPS", { exact: true }).check();
+  await page.waitForTimeout(1500);
+  assert.ok(debugReads >= before + 2);
+});
+
 test("debug: drawing all the time is a choice of its own", async () => {
   await page.getByRole("button", { name: "Debug" }).click();
   const redraw = page.getByLabel("持續重畫整個畫面");
   await page.getByLabel("FPS", { exact: true }).check();
   await has("#debug-drawing", "沒有在繪製");
   assert.equal(await redraw.isChecked(), false);
-  debug.pictures = 44;
+  measured.pictures = 44;
   await redraw.check();
   await sent('{"redraw":true}');
   await has("#debug-drawing", "正在繪製，最近 1 秒畫了 44 張");

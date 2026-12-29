@@ -44,7 +44,7 @@ async function read() {
   draw();
 }
 async function poll() {
-  if (isOpen() || isMeasuring()) await read();
+  if (isMeasuring()) await read();  // or else there is nothing new
   setTimeout(poll, POLL_MS);
 }
 
@@ -75,7 +75,8 @@ function draw() {
     wasMeasuring = !wasMeasuring;
     for (const changed of listeners) changed();
   }
-  const { screen, monitor, redraw, pictures, movement, recording, touch_rate: touchRate } = debug;
+  const { screen, monitor, redraw, recording, measured } = debug;
+  const { pictures = 0, refresh = 0, tearing, movement, touch_rate: touchRate } = measured ?? {};
   $("debug-open").classList.toggle("active", isMeasuring());
   $("debug-open").textContent = recording === "running" ? "Debug：錄製中" : redraw ? "Debug：持續重畫中" : monitor.fps ? "Debug：顯示 FPS 中" : "Debug";
   $("debug-missing").hidden = !!screen;
@@ -90,6 +91,11 @@ function draw() {
   $("debug-drawing").hidden = !isMeasuring();
   $("debug-drawing").classList.toggle("active", pictures > 0);
   $("debug-drawing-text").textContent = pictures > 0 ? `正在繪製，最近 1 秒畫了 ${pictures} 張` : "沒有在繪製";
+  $("debug-screen").hidden = !monitor.fps;
+  $("debug-refresh").textContent = refresh ? `螢幕更新：每 ${ms(refresh)} ms` : "螢幕更新：沒有更新訊號";
+  $("debug-tearing").textContent = refresh && tearing
+    ? `可能撕裂：${tearing.torn} / ${tearing.pictures} 張${tearing.pictures ? ` (${(tearing.torn / tearing.pictures * 100).toFixed(1)}%)` : ""}`
+    : "可能撕裂：無法推算";
   $("debug-frames").hidden = !monitor.chart;
   $("debug-cpu-note").hidden = !monitor.cpu;
   for (const part of Object.keys(PARTS) as Part[])
@@ -129,6 +135,10 @@ function build() {
         h("input", { type: "checkbox", id: `debug-${key}`, onchange: () => send({ monitor: { [key]: input(key).checked } }) }), name)),
       h("p.muted.small", {}, "裝置上的綠點亮著代表正在繪製，灰色圓圈代表畫面沒有更新。測量時，網頁上的即時畫面會暫停。"),
       h("p.small", { id: "debug-drawing", role: "status" }, h("i", {}), h("span", { id: "debug-drawing-text" })),
+      h("div", { id: "debug-screen" },
+        h("p.small", { id: "debug-refresh" }), h("p.small", { id: "debug-tearing" }),
+        h("details", {}, h("summary.small", {}, "什麼是可能撕裂"),
+          h("p.muted.small", {}, "裝置用時間推算的：螢幕讀到一半時，畫面剛好被改掉。改了設定就重新計算。如果是 0 但仍看到線條，原因就不是撕裂。"))),
       h("label.check", {}, h("input", { type: "checkbox", id: "debug-redraw", onchange: () => send({ redraw: input("redraw").checked }) }), "持續重畫整個畫面"),
       h("p.muted.small", {}, "測出最快能到幾 fps。平常只重畫有變化的地方，要檢查畫面有沒有多餘的更新時請不要勾。"),
       h("div", { id: "debug-frames" },
@@ -152,6 +162,8 @@ function toggle(open = !isOpen()) {
   $("debug-open").setAttribute("aria-expanded", String(open));
   if (open) read();
 }
+
+export const openDebug = () => toggle(true);
 
 export function startDebug() {
   build();

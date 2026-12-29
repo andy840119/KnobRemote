@@ -42,6 +42,8 @@ class Tests final : public GestureListener {
     this->complete_pictures_ = true;
     this->from_bottom_ = from_bottom;
   }
+  /// Called when the test of the screen changes how pictures are drawn or sent. Measuring is not a part of the tests.
+  void set_on_sending_changed(std::function<void()> callback) { this->on_sending_changed_ = std::move(callback); }
   void set_steps_per_turn(int steps) { this->device_.set_steps_per_turn(steps); }
   void set_pin(size_t line, int pin) { this->device_.set_pin(line, pin); }
   void set_has_vibration(bool has_vibration) { this->has_vibration_ = has_vibration; }
@@ -117,6 +119,7 @@ class Tests final : public GestureListener {
   void reset_display_options_();
   void set_brightness_(int percent);
   void loop_display_(uint32_t now);
+  void show_fps_now_();
 
   Ui &ui_;
   Frame &frame_;
@@ -135,8 +138,8 @@ class Tests final : public GestureListener {
 #endif
   int brightness_{100}, old_brightness_{100};  // percent
   bool show_fps_{true};
-  int fps_{0};
-  uint32_t fps_at_{0}, fps_sent_{0};
+  int shown_fps_{-1};
+  std::function<void()> on_sending_changed_;
   uint32_t display_answer_at_{0};
   HighFrequencyLoopRequester display_loop_;  // while the test of the screen is shown
 

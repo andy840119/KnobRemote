@@ -40,13 +40,13 @@
       </div>
       <h3><label for="brightness">亮度</label> <span id="brightness-value"></span></h3>
       <input type="range" id="brightness" min="1" max="100">
-      <div id="sending">
+      <div id="display-sending">
         <h3>送圖方式</h3>
         <p class="muted small">看到閃爍或線條時，一次改一項，看會不會消失。離開這個測試時，亮度和這些設定都會恢復原狀。</p>
         <div class="actions" id="display-options"></div>
-        <h3>裝置量到的數字</h3>
-        <table><tbody id="display-numbers"></tbody></table>
-        <p class="muted small">「可能撕裂」是裝置用時間推算的：螢幕讀到一半時，畫面剛好被改掉。如果是 0 但仍看到線條，原因就不是撕裂。</p>
+        <h3>測量</h3>
+        <div class="actions"><button id="display-measure">測量 fps 和撕裂</button></div>
+        <p class="muted small">在右上角的 Debug 勾選 FPS 後，那裡會顯示裝置量到的數字。測量在每一頁都能用，不只這個測試。</p>
       </div>
     </div>
     <div data-tab="vibration" hidden>

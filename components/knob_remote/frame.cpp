@@ -1,6 +1,7 @@
 #include "frame.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 #include "esphome/core/helpers.h"
@@ -79,6 +80,11 @@ void Frame::dump_config() const {
 }
 
 void Frame::loop(uint32_t now) {
+  if (now - this->fps_at_ >= 1000) {
+    this->fps_ = std::lround((this->sent_ - this->fps_sent_) * 1000.0f / (now - this->fps_at_));
+    this->fps_at_ = now;
+    this->fps_sent_ = this->sent_;
+  }
   if (this->has_monitor_() && this->monitor_->needs_update(now))
     this->send_(this->display_, false);
   if (this->reported_ || this->te_pin_ == nullptr || now < REPORT_AFTER_MS)
@@ -196,19 +202,12 @@ void Frame::send_(lv_display_t *display, bool is_picture) {
   const int32_t changed = this->is_changed_ ? this->changed_at_ - this->ended_ : 0;
   const uint32_t idle = std::min<uint32_t>(std::max<int32_t>({due, changed, 0}), gap);
   const Monitor::Times times{.draw = drawn - this->started_, .send = end - start, .wait = start - drawn,
-                             .other = gap - idle, .idle = idle, .pixels = pixels};
+                             .other = gap - idle, .idle = idle, .pixels = pixels, .torn = torn};
   if (this->monitor_ != nullptr)
     this->monitor_->add(times);
-  this->statistics_.draw += times.draw;
-  this->statistics_.send += times.send;
-  this->statistics_.wait += times.wait;
-  this->statistics_.other += times.other;
   this->is_changed_ = false;
   this->ended_ = end;
   this->sent_++;
-  this->statistics_.pictures++;
-  this->statistics_.torn += torn;
-  this->statistics_.longest = std::max<uint32_t>(this->statistics_.longest, end - start);
 }
 
 /// The copy is needed because an area can be narrower than the picture, and because the display driver sends from
