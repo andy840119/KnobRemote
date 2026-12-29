@@ -51,6 +51,7 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
 #endif
   memset(this->picture_, 0, row * this->height_);
   memset(this->shown_, 0, row * this->height_);
+  this->display_ = display;
   this->areas_.reserve(16);
   if (this->monitor_ != nullptr)
     this->monitor_->setup(this->width_);
@@ -78,7 +79,7 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
   lv_display_set_flush_cb(display, [](lv_display_t *disp, const lv_area_t *area, uint8_t *pixels) {
     instance->collect_(*area, pixels);
     if (lv_display_flush_is_last(disp))
-      instance->hand_over_(disp);
+      instance->hand_over_(true);
     lv_display_flush_ready(disp);
   });
 }
@@ -91,6 +92,8 @@ void Frame::dump_config() const {
 
 void Frame::loop(uint32_t now) {
   this->finish_(false);
+  if (this->has_monitor_() && this->monitor_->needs_update(now))
+    this->hand_over_(false);
   if (this->reported_ || this->te_pin_ == nullptr || now < REPORT_AFTER_MS)
     return;
   this->reported_ = true;
@@ -169,13 +172,15 @@ void Frame::catch_up_() {
 }
 
 /// The picture is complete
-void Frame::hand_over_(lv_display_t *display) {
-  if (this->areas_.empty())
+void Frame::hand_over_(bool is_picture) {
+  if (is_picture && this->areas_.empty())
     return;
   this->catch_up_();
   if (this->has_monitor_()) {
     std::vector<Monitor::Area> &changed = this->monitor_areas_;
     changed.clear();
+    if (is_picture)
+      this->monitor_->begin_picture(millis());
     this->monitor_->draw(reinterpret_cast<uint16_t *>(this->picture_), this->swapped_, changed);
     // LVGL often sends the same place anyway
     const size_t drawn_areas = this->areas_.size();
@@ -187,6 +192,8 @@ void Frame::hand_over_(lv_display_t *display) {
         this->areas_.push_back({area.x1, area.y1, area.x2 - 1, area.y2 - 1});
     }
   }
+  if (this->areas_.empty())
+    return;
   const uint32_t drawn = micros();
   this->finish_(true);
 
@@ -195,14 +202,12 @@ void Frame::hand_over_(lv_display_t *display) {
   const int32_t due = this->started_before_ + LV_DEF_REFR_PERIOD * 1000 - this->released_;
   const int32_t changed = this->is_changed_ ? this->changed_at_ - this->released_ : 0;
   const uint32_t idle = std::min<uint32_t>(std::max<int32_t>({due, changed, 0}), gap);
-  this->is_changed_ = false;
   std::swap(this->picture_, this->shown_);
   std::swap(this->areas_, this->sending_.areas);
   this->areas_.clear();
-  this->sending_.display = display;
+  this->sending_.is_picture = is_picture;
   this->sending_.times = {.draw = drawn - this->started_, .send = 0, .wait = 0, .other = gap - idle, .idle = idle};
   this->is_sending_ = true;
-  this->sent_++;
 #ifdef KNOB_REMOTE_SENDS_IN_PARALLEL
   this->sending_.times.blocked = micros() - drawn;
   xTaskNotifyGive(this->task_);
@@ -211,6 +216,10 @@ void Frame::hand_over_(lv_display_t *display) {
   this->sending_.times.blocked = micros() - drawn;
   this->finish_(true);
 #endif
+  if (!is_picture)
+    return;
+  this->sent_++;
+  this->is_changed_ = false;
   this->released_ = micros();
 }
 
@@ -223,6 +232,8 @@ void Frame::finish_(bool wait) {
     return;
 #endif
   this->is_sending_ = false;
+  if (!this->sending_.is_picture)
+    return;
   const Monitor::Times &times = this->sending_.times;
   if (this->monitor_ != nullptr)
     this->monitor_->add(times);
@@ -278,7 +289,7 @@ void Frame::send_() {
       if (part.y1 > part.y2)
         continue;
       const uint32_t before = micros();
-      this->send_part_(this->sending_.display, part);
+      this->send_part_(this->display_, part);
       const uint32_t after = micros();
       pixels += lv_area_get_size(&part);
       for (const int row : {part.y1, part.y2}) {

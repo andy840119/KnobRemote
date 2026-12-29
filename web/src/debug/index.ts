@@ -19,7 +19,7 @@ const ms = (us: number) => (us / 1000).toFixed(us < 10000 ? 1 : 0);
 const isOpen = () => !$("debug-menu").hidden;
 
 /** While this is true, other parts of the page do not load the picture of the device, because sending it takes time */
-export const isMeasuring = () => !!debug && (debug.monitor.fps || debug.recording === "running");
+export const isMeasuring = () => !!debug && (debug.monitor.fps || debug.redraw || debug.recording === "running");
 const listeners: (() => void)[] = [];
 let wasMeasuring = false;
 export const onMeasuring = (changed: () => void) => { listeners.push(changed); };
@@ -27,7 +27,7 @@ export const onMeasuring = (changed: () => void) => { listeners.push(changed); }
 /** Covers a picture of the device while it is not updated. Goes into an element with the class `device-picture`. */
 export function pausedNote() {
   const note = h("p.paused-note", { role: "status", hidden: !isMeasuring() }, h("strong", {}, "預覽已暫停"),
-    "FPS 計數器或錄製開啟時，這裡不會更新。請看裝置，或在右上角的 Debug 關閉。");
+    "FPS 計數器、持續重畫或錄製開啟時，這裡不會更新。請看裝置，或在右上角的 Debug 關閉。");
   onMeasuring(() => { note.hidden = !isMeasuring(); });
   return note;
 }
@@ -74,9 +74,9 @@ function draw() {
     wasMeasuring = !wasMeasuring;
     for (const changed of listeners) changed();
   }
-  const { screen, monitor, movement, recording, touch_rate: touchRate } = debug;
+  const { screen, monitor, redraw, pictures, movement, recording, touch_rate: touchRate } = debug;
   $("debug-open").classList.toggle("active", isMeasuring());
-  $("debug-open").textContent = recording === "running" ? "Debug：錄製中" : monitor.fps ? "Debug：顯示 FPS 中" : "Debug";
+  $("debug-open").textContent = recording === "running" ? "Debug：錄製中" : redraw ? "Debug：持續重畫中" : monitor.fps ? "Debug：顯示 FPS 中" : "Debug";
   $("debug-missing").hidden = !!screen;
   $<HTMLButtonElement>("debug-copy").disabled = !screen;
 
@@ -84,6 +84,11 @@ function draw() {
     input(key).checked = monitor[key];
     input(key).disabled = !screen || (key !== "fps" && !monitor.fps);
   }
+  input("redraw").checked = redraw;
+  input("redraw").disabled = !screen;
+  $("debug-drawing").hidden = !isMeasuring();
+  $("debug-drawing").classList.toggle("active", pictures > 0);
+  $("debug-drawing-text").textContent = pictures > 0 ? `正在繪製，最近 1 秒畫了 ${pictures} 張` : "沒有在繪製";
   $("debug-frames").hidden = !monitor.chart;
   $("debug-cpu-note").hidden = !monitor.cpu;
   for (const part of Object.keys(PARTS) as Part[])
@@ -121,7 +126,10 @@ function build() {
       h("h3", {}, "在裝置上顯示效能"),
       Object.entries(SHOWN).map(([key, name]) => h("label.check", {},
         h("input", { type: "checkbox", id: `debug-${key}`, onchange: () => send({ monitor: { [key]: input(key).checked } }) }), name)),
-      h("p.muted.small", {}, "勾選 FPS 後，裝置會一直重畫整個畫面，測出最快能到幾 fps。平常只重畫有變化的地方。測量時，網頁上的即時畫面會暫停。"),
+      h("p.muted.small", {}, "裝置上的綠點亮著代表正在繪製，灰色圓圈代表畫面沒有更新。測量時，網頁上的即時畫面會暫停。"),
+      h("p.small", { id: "debug-drawing", role: "status" }, h("i", {}), h("span", { id: "debug-drawing-text" })),
+      h("label.check", {}, h("input", { type: "checkbox", id: "debug-redraw", onchange: () => send({ redraw: input("redraw").checked }) }), "持續重畫整個畫面"),
+      h("p.muted.small", {}, "測出最快能到幾 fps。平常只重畫有變化的地方，要檢查畫面有沒有多餘的更新時請不要勾。"),
       h("div", { id: "debug-frames" },
         h("p.small", { id: "debug-frames-summary" }),
         h("ul", { id: "debug-frames-legend" }, Object.entries(PARTS).map(([part, name]) =>

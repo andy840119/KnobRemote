@@ -163,7 +163,7 @@ function build() {
         h("button", { "data-key": key, "data-views": OPERATED_IN[key], onclick: () => send({ do: key }) }, name))),
       h("div", { id: "library-screen-note" },
         checkbox("library-live", "在這裡顯示裝置的畫面", { checked: true, onchange: () => { forgetScreen(); draw(); } }),
-        h("p.muted.small", {}, "畫面每秒約更新 2 次。傳送畫面會佔用裝置，所以開啟 FPS 計數器或錄製時會暫停。")),
+        h("p.muted.small", {}, "畫面每秒約更新 2 次。傳送畫面會佔用裝置，所以開啟 FPS 計數器、持續重畫或錄製時會暫停。")),
       h("h3", {}, "收到的操作"),
       h("pre", { id: "library-log", tabindex: "0" })),
     h("section.card", { id: "library-content" },

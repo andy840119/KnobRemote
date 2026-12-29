@@ -83,7 +83,8 @@ class Frame {
 
   void collect_(const lv_area_t &area, const uint8_t *pixels);
   void catch_up_();
-  void hand_over_(lv_display_t *display);
+  /// `is_picture`: LVGL has drawn something. Otherwise only the monitor is new, which does not count.
+  void hand_over_(bool is_picture);
   void finish_(bool wait);
   void send_();
   bool has_monitor_() const;
@@ -99,6 +100,7 @@ class Frame {
   Statistics statistics_;
   uint32_t sent_{0};
   Monitor *monitor_{nullptr};
+  lv_display_t *display_{nullptr};
   std::vector<Monitor::Area> monitor_areas_;
   /// µs: when LVGL began with this picture and the one before, when it could go on after that one, and when something
   /// changed since then
@@ -114,7 +116,7 @@ class Frame {
   // What is sent. Between hand_over_() and finish_(), it belongs to send_().
   uint8_t *shown_{nullptr};
   struct {
-    lv_display_t *display;
+    bool is_picture;
     std::vector<lv_area_t> areas;
     Monitor::Times times;
     bool torn;

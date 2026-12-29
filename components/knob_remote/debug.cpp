@@ -12,6 +12,11 @@ static constexpr const char *RECORDINGS[] = {"none", "running", "done", "failed"
 
 bool Debug::loop(uint32_t now) {
   this->monitor_.loop(now);
+  if (now - this->counted_at_ >= 1000) {
+    this->pictures_ = this->frame_.sent() - this->counted_;
+    this->counted_ = this->frame_.sent();
+    this->counted_at_ = now;
+  }
   return this->monitor_.recorder().loop();
 }
 
@@ -28,6 +33,8 @@ std::string Debug::to_json() const {
   monitor["fps"] = shown.fps;
   monitor["chart"] = shown.chart;
   monitor["cpu"] = shown.cpu;
+  doc["redraw"] = this->monitor_.is_redrawing();
+  doc["pictures"] = this->pictures_;  // in the last second
   doc["recording"] = RECORDINGS[static_cast<size_t>(this->recorder().state())];
   const Monitor::Movement &movement = this->monitor_.movement();
   if (movement.pictures > 0) {
@@ -64,9 +71,12 @@ bool Debug::on_command(const std::string &json) {
       this->monitor_.recorder().stop();
     }
   }
+  const bool redraw = doc["redraw"].is<bool>();
+  if (redraw)
+    this->monitor_.set_redrawing(doc["redraw"].as<bool>());
   const JsonObjectConst wanted = doc["monitor"];
   if (wanted.isNull())
-    return false;
+    return redraw;  // the first one, the others follow
   Monitor::Shown shown = this->monitor_.shown();
   shown.fps = wanted["fps"] | shown.fps;
   shown.chart = shown.fps && (wanted["chart"] | shown.chart);
