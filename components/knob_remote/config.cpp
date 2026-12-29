@@ -235,6 +235,41 @@ static void read_control(JsonVariantConst src, Control &c, std::vector<ConfigErr
   c.field = c.first_field() == Moment::HOUR ? Moment::HOUR : Moment::MONTH;
 }
 
+/// The type that shows the state of an entity best
+static ControlType reading_type(const std::string &domain) {
+  if (domain == "binary_sensor")
+    return ControlType::BINARY_SENSOR;
+  if (domain == "event")
+    return ControlType::EVENT;
+  if (domain == "weather")
+    return ControlType::WEATHER;
+  return ControlType::SENSOR;
+}
+
+static void read_info_item(JsonVariantConst src, InfoItem &item, std::vector<ConfigError> &errors) {
+  const std::string type = read_string(src["type"]);
+  item.kind = type == "icon" ? InfoItem::Kind::ICON : type == "value" ? InfoItem::Kind::VALUE : InfoItem::Kind::TEXT;
+  item.id = read_string(src["id"]);
+  item.x = std::clamp(src["x"] | 180.0f, 0.0f, 360.0f);
+  item.y = std::clamp(src["y"] | 180.0f, 0.0f, 360.0f);
+  item.width = std::clamp(src["width"] | 0, 0, 360);
+  item.height = std::clamp(src["height"] | 0, 0, 360);
+  item.size = std::clamp(src["size"] | 24, 8, 200);
+  item.hue = read_hue(src["hue"], HUE_INHERIT);
+  item.text = read_string(src[item.kind == InfoItem::Kind::ICON ? "icon" : "text"]);
+  if (item.kind != InfoItem::Kind::VALUE)
+    return;
+  item.reading = std::make_unique<Control>();
+  Control &reading = *item.reading;
+  reading.id = item.id;
+  reading.name = item.id;  // so that nothing asks for the one of Home Assistant
+  reading.unit = read_string(src["unit"]);
+  reading.decimals = std::clamp(src["decimals"] | -1, -1, 3);
+  reading.attribute = read_string(src["attribute"]);
+  read_entity(src, reading, errors);
+  reading.type = reading.attribute.empty() ? reading_type(entity_domain(reading.entity)) : ControlType::SENSOR;
+}
+
 static bool read_config(JsonObject root, Config &config, std::vector<ConfigError> &errors) {
   JsonVariantConst system = root["system"];
   config.knob_ux = read_string(system["ux"]) == "knob";
@@ -265,6 +300,15 @@ static bool read_config(JsonObject root, Config &config, std::vector<ConfigError
         panel.controls.push_back(std::move(control));
       }
     }
+    if (page_src["info_own"].is<JsonObjectConst>()) {
+      page.info_own = std::make_unique<Control>();
+      read_control(page_src["info_own"], *page.info_own, errors);
+      if (!info_id.empty() && page.info_own->id == info_id && !page.info_own->is_read_only())
+        page.info_control = page.info_own.get();
+    }
+    page.info_free = page_src["info_items"].is<JsonArrayConst>();
+    for (JsonVariantConst item_src : page_src["info_items"].as<JsonArrayConst>())
+      read_info_item(item_src, page.info_items.emplace_back(), errors);
     if (page.panels.empty()) {
       errors.push_back({page.id, "no_panel"});
     } else if (page.info_control == nullptr) {

@@ -111,7 +111,8 @@ class Screens {
   void clear_base_();
   void show_card_(Base base, const knob_ui::CarouselSlide::Card &card, int direction);
   void home_card_(lv_obj_t *card, const Config &config, size_t page_index, bool offline, bool current);
-  std::vector<knob_ui::ContainerInfoCard::Item> info_items_(const Page &page, int hue) const;
+  std::vector<knob_ui::ContainerInfoCard::Item> info_items_(const Config &config, const Page &page) const;
+  std::vector<knob_ui::ContainerInfoCard::Item> free_items_(const Config &config, const Page &page) const;
   void panel_card_(lv_obj_t *card, const Config &config, const Page &page, size_t panel_index, const Control *focus,
                    bool offline, bool current);
   knob_ui::PanelItem panel_item_(const Control &control, int hue) const;
@@ -131,7 +132,7 @@ class Screens {
   std::unique_ptr<knob_ui::RingPage> pages_;
   // The current card, for new values. Without a connection there are none.
   const Page *info_page_{nullptr};
-  int info_hue_{0};
+  const Config *info_config_{nullptr};
   std::unique_ptr<knob_ui::ContainerInfoCard> info_;
   std::vector<const Control *> controls_;
   std::vector<knob_ui::PanelItem> items_;

@@ -221,7 +221,7 @@ void Screens::release() {
 
 void Screens::refresh() {
   if (this->info_ != nullptr) {
-    const auto items = this->info_items_(*this->info_page_, this->info_hue_);
+    const auto items = this->info_items_(*this->info_config_, *this->info_page_);
     for (size_t i = 0; i < items.size(); i++)
       this->info_->set(i, items[i]);
   }
@@ -237,9 +237,48 @@ static lv_color_t page_color(const Config &config, size_t page_index) {
   return Palette(hue != HUE_INHERIT ? hue : config.hue).inactive;
 }
 
-/// Icon, page name, value and name of the control, centred as one group
-std::vector<ContainerInfoCard::Item> Screens::info_items_(const Page &page, int hue) const {
+/// From this size on, a number has its own font, and its unit is smaller
+static constexpr int LARGE_NUMBER = 52;
+
+/// Where the user has put them
+std::vector<ContainerInfoCard::Item> Screens::free_items_(const Config &config, const Page &page) const {
   using Kind = ContainerInfoCard::Item::Kind;
+  std::vector<ContainerInfoCard::Item> items;
+  for (const InfoItem &source : page.info_items) {
+    ContainerInfoCard::Item item{.x = source.x,
+                                 .y = source.y,
+                                 .size = source.size,
+                                 .width = source.width,
+                                 .height = source.height,
+                                 .color = Palette(config.resolve_hue(page, source.hue)).active,
+                                 .text = source.text};
+    if (source.kind == InfoItem::Kind::ICON) {
+      item.kind = Kind::ICON;
+      item.width = item.height = 0;
+      item.text = this->canvas_.glyph(source.text);
+    } else if (source.kind == InfoItem::Kind::VALUE) {
+      const Reading reading = read(*source.reading);
+      if (reading.number.empty()) {
+        item.text = reading.text;
+      } else if (source.size < LARGE_NUMBER) {
+        item.text = reading.number + reading.unit;
+      } else {
+        item.kind = Kind::NUMBER;
+        item.text = reading.number;
+        item.unit = reading.unit;
+      }
+    }
+    items.push_back(std::move(item));
+  }
+  return items;
+}
+
+/// Icon, page name, value and name of the control, centred as one group
+std::vector<ContainerInfoCard::Item> Screens::info_items_(const Config &config, const Page &page) const {
+  using Kind = ContainerInfoCard::Item::Kind;
+  if (page.info_free)
+    return this->free_items_(config, page);
+  const int hue = config.resolve_hue(page, page.info_control->hue);
   const Control &control = *page.info_control;
   const bool slider = control.type == ControlType::SLIDER, is_switch = control.type == ControlType::SWITCH;
   // Which control the knob changes when the screen is held
@@ -284,16 +323,15 @@ void Screens::home_card_(lv_obj_t *card, const Config &config, size_t page_index
     canvas.label(card, canvas.text_s, page.name.c_str(), style::muted(), C, 44, 190);
     MiddleStatus(canvas, card)
         .set({.hue = style::HUE_DANGER, .icon = canvas.glyph("wifi-off"), .text = tr(texts::OFFLINE)});
-  } else if (page.info_control == nullptr) {
+  } else if (page.info_control == nullptr && !page.info_free) {
     canvas.label(card, canvas.text_m, page.name.c_str(), style::text(), C, C, 290);
   } else {
-    const int hue = config.resolve_hue(page, *page.info_control);
-    auto info = std::make_unique<ContainerInfoCard>(canvas, card, this->info_items_(page, hue));
+    auto info = std::make_unique<ContainerInfoCard>(canvas, card, this->info_items_(config, page));
     if (!current)
       return;
     this->info_ = std::move(info);
     this->info_page_ = &page;
-    this->info_hue_ = hue;
+    this->info_config_ = &config;
   }
 }
 
@@ -367,7 +405,7 @@ void Screens::panel_card_(lv_obj_t *card, const Config &config, const Page &page
   for (const auto &control : page.panels[panel_index].controls) {
     if (offline && control->layout == LayoutType::CENTER)
       continue;  // "disconnected" takes its place
-    PanelItem item = this->panel_item_(*control, config.resolve_hue(page, *control));
+    PanelItem item = this->panel_item_(*control, config.resolve_hue(page, control->hue));
     item.disabled = offline;
     item.focused = control.get() == focus && !offline;
     controls.push_back(control.get());

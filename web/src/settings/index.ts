@@ -4,13 +4,14 @@ import { $, find, h } from "../common/dom";
 import { hideTests, setupTests, showTests } from "../hardware-test";
 import { closeLibrary, isLibraryActive, openLibrary } from "../ui-library";
 import { MAX_CONFIG_BYTES, readConfig, readStatus, sendConfig } from "./api";
-import { controlError, ERRORS, firstError, overlapping } from "./checks";
-import { startDrag } from "./drag";
+import { controlError, ERRORS, firstError, itemError, overlapping } from "./checks";
+import { startDrag, startItemDrag } from "./drag";
 import { example } from "./example";
 import { hueField } from "./fields";
 import { homeView, openPage } from "./home";
 import { EMPTY, mainControl } from "./model";
-import { infoView, panelsView, tree } from "./page";
+import { infoTree, infoView } from "./info";
+import { panelsView, tree } from "./page";
 import { drawInfoCard, drawPanel, titleOf } from "./preview";
 import "./style.css";
 import { admin, control, isDirty, page, panel, store } from "./store";
@@ -28,7 +29,11 @@ function drawPreview() {
   const notes: HTMLElement[] = [], c = info ? undefined : control(), code = c && controlError(c);
   if (c && code) notes.push(h("p.message.error", {}, `${titleOf(c)}：${ERRORS[code] ?? code}`));
   if (info) {
-    $("preview").replaceChildren(drawInfoCard(p));
+    const picture = drawInfoCard(p), own = p.info_own, error = (own && controlError(own)) || p.info_items?.map(itemError).find(Boolean);
+    picture.addEventListener("pointerdown", (event) => startItemDrag(event as PointerEvent, p));
+    $("preview").replaceChildren(picture);
+    if (error) notes.push(h("p.message.error", {}, ERRORS[error] ?? error));
+    if (p.info_items) notes.push(h("p.muted.small", {}, "點選後可以拖曳移動，拖曳四個角改變大小。數值是示範，裝置會顯示 HA 的狀態。"));
   } else if (!pan) {
     $("preview").replaceChildren(h("p.message.error", {}, ERRORS.no_panel));
   } else {
@@ -45,7 +50,7 @@ function drawPreview() {
 }
 
 function refresh() {
-  find("tree")?.replaceChildren(...tree());
+  find("tree")?.replaceChildren(...(store.view.pageTab === "info" ? infoTree() : tree()).flat(3).filter((x) => x) as HTMLElement[]);
   if (find("preview")) drawPreview();
   const dirty = isDirty(), refused = store.deviceErrors.length > 0 && !firstError();
   applyButton().disabled = !dirty;
@@ -92,7 +97,7 @@ function toggleTheme(open: boolean) {
 async function apply() {
   const error = firstError();
   if (error) {
-    openPage(error.page, error.panel, error.control);
+    openPage(error.page, error.panel, error.control, error.item);
     setStatus("還有需要修正的地方，沒有送出");
     return;
   }

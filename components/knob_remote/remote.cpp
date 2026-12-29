@@ -173,6 +173,12 @@ template<typename F> void Remote::each_control_(F &&f) {
       for (auto &control : panel.controls)
         f(*control);
     }
+    if (page.info_own != nullptr)
+      f(*page.info_own);
+    for (auto &item : page.info_items) {
+      if (item.reading != nullptr)
+        f(*item.reading);
+    }
   }
 }
 
@@ -318,6 +324,12 @@ void Remote::read_moment_(Control &control, const std::string *state) {
 void Remote::read_only_(Control &control, const std::string *state) {
   if (!control.attribute.empty()) {
     control.state = text_of(this->ha_.get(control.entity, control.attribute));
+    if (control.attribute == "brightness" && entity_domain(control.entity) == "light") {
+      // From 0 to 255, and nothing while the light is off
+      const optional<float> level = parse_number<float>(control.state);
+      control.state = std::to_string(std::lround(level.value_or(0) * 100 / 255));
+      control.ha_unit = "%";
+    }
     return;
   }
   control.state = text_of(state);
@@ -422,7 +434,7 @@ void Remote::open_overlay_(Control *control, Overlay mode) {
   this->pending_on_ = control->is_on;
   control->day = 0;
   control->field = control->type == ControlType::TIME ? Moment::HOUR : Moment::MONTH;
-  const int hue = this->page_() == nullptr ? control->hue : this->config_->resolve_hue(*this->page_(), *control);
+  const int hue = this->page_() == nullptr ? control->hue : this->config_->resolve_hue(*this->page_(), control->hue);
   this->screens_.show_overlay(*control, hue, mode == Overlay::HOLD);
 }
 

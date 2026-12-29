@@ -1,11 +1,11 @@
 // The round screen of the device: a panel or an info card
 import { svg } from "../common/dom";
 import { arc, C, polar, text } from "../common/drawing";
-import { controlError, overlapping } from "./checks";
+import { controlError, itemError, overlapping } from "./checks";
 import { hueOf, palette } from "./colors";
 import { ICONS } from "./icons";
-import type { Control, Page, Panel, Slider } from "./model";
-import { controlsOf, DEFAULT_ICONS, isReadOnly, mainControl, TYPES } from "./model";
+import type { Control, InfoItem, Page, Panel, Property, Slider } from "./model";
+import { controlsOf, DEFAULT_ICONS, isReadOnly, mainControl, newId, TYPES } from "./model";
 import { control, store } from "./store";
 
 function glyph(name: string, x: number, y: number, size: number, fill: string) {
@@ -120,12 +120,71 @@ export function drawPanel(p: Page, pan: Panel) {
   return root;
 }
 
+/** Where Home Assistant has the value of a Slider */
+const ATTRIBUTES: Record<Property, string> = { brightness: "brightness", saturation: "hs_color", color_temp: "color_temp_kelvin", temperature: "temperature",
+  percentage: "percentage", position: "current_position", value: "" };
+/** Where the device puts the state of the control. The same rules as Screens::info_items_(). */
+export function automaticItems(p: Page): InfoItem[] {
+  const item = (type: InfoItem["type"], y: number, size: number, width: number, height: number, rest: Partial<InfoItem>): InfoItem => ({ id: newId("i"), type, x: C, y: Math.round(y), width, height,
+    size, hue: type === "icon" ? null : -1, icon: "", text: "", entity: "", attribute: "", unit: "", decimals: null, ...rest });
+  const c = infoControl(p);
+  if (!c) return [item("text", C, 40, 290, 48, { text: p.name })];
+  const slider = c.type === "slider", name = titleOf(c), state = !["button", "plus_minus", "color"].includes(c.type), sub = state && name !== p.name;
+  const height = (slider ? 96 : 40) * 0.72, gap = slider ? 20 : 18;
+  let y = C - (92 + gap + height + (sub ? 44 : 0)) / 2;
+  const out = [item("icon", y + 28, 56, 56, 56, { icon: iconOf(c), hue: c.hue }), item("text", y + 81, 24, 250, 30, { text: p.name })];
+  y += 92 + gap + height / 2;
+  if (slider) out.push(item("value", y, 96, 250, 96, { entity: c.entity, attribute: ATTRIBUTES[c.property], unit: c.unit, decimals: c.step % 1 ? 1 : 0 }));
+  else if (state && "entity" in c) out.push(item("value", y, 40, 280, 48, { entity: c.entity, attribute: c.type === "sensor" ? c.attribute ?? "" : "" }));
+  else out.push(item("text", y, 40, 280, 48, { text: name }));
+  if (sub) out.push(item("text", y + height / 2 + 34, 24, 220, 30, { text: name }));
+  return out;
+}
+const sampleOf = (item: InfoItem) => {
+  const domain = item.entity.split(".")[0], unit = item.unit || (item.attribute === "brightness" ? "%" : "");
+  return ["switch", "binary_sensor", "input_boolean"].includes(domain) || (["light", "fan"].includes(domain) && !item.attribute) ? { text: "開啟", unit: "" } : { text: "60", unit };
+};
+function drawItem(p: Page, item: InfoItem) {
+  const color = palette(item.hue ?? hueOf(p)).active, selected = item.id === store.view.item, { x, y, size } = item;
+  const icon = item.type === "icon", width = icon ? size : item.width, height = icon ? size : item.height;
+  const part = svg("g", { class: "item" + (selected ? " selected" : ""), "data-item": item.id }, svg("rect", { x: x - width / 2, y: y - height / 2, width, height, fill: "transparent" }));
+  if (icon) part.append(glyph(item.icon, x, y, size, color));
+  else if (item.type === "value" && size >= 52) {
+    const { text: number, unit } = sampleOf(item), w = number.length * size * 0.64, unitWidth = textWidth(unit, 40);
+    part.append(text(x - unitWidth / 2, y, size, color, number));
+    if (unit) part.append(text(x + w / 2 + 6, y + (unit.startsWith("°") ? -0.2 : 0.2) * size, 40, "#b4bac2", unit));
+  } else {
+    const value = item.type === "text" ? item.text : sampleOf(item).text + sampleOf(item).unit, line = size * 1.25;
+    const lines: string[] = [];
+    let rest = value;
+    for (let left = Math.max(1, Math.floor(height / line)); left > 0 && rest; left--) {
+      const chars = [...rest];
+      let n = chars.length;
+      while (n > 1 && textWidth(chars.slice(0, n).join(""), size) > width) n--;
+      lines.push(left === 1 ? fit(rest, size, width) : chars.slice(0, n).join(""));
+      rest = chars.slice(n).join("");
+    }
+    lines.forEach((words, i) => part.append(text(x, y + (i - (lines.length - 1) / 2) * line, size, color, words)));
+  }
+  if (selected) {
+    part.append(svg("rect", { class: "frame", x: x - width / 2, y: y - height / 2, width, height }));
+    for (const [cx, cy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+      part.append(svg("circle", { class: "grip corner", cx: x + (cx * width) / 2, cy: y + (cy * height) / 2, r: 8, "data-corner": `${cx},${cy}` }));
+  }
+  if (itemError(item)) part.append(svg("circle", { cx: x - width / 2, cy: y - height / 2, r: 11, fill: "#ffb020" }), text(x - width / 2, y - height / 2, 18, "#000", "!"));
+  return part;
+}
+
 export function drawInfoCard(p: Page) {
   const root = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": "Info card 的預覽" },
     svg("circle", { cx: C, cy: C, r: 184, fill: "#000", stroke: "#6b737d", "stroke-width": 2 }),
     svg("circle", { cx: C, cy: C, r: 180, fill: palette(hueOf(p)).inactive }));
   const c = infoControl(p);
-  if (c) {
+  if (p.info_items) {
+    // The selected one last, so that its frame is not covered
+    const order = [...p.info_items].sort((a, b) => +(a.id === store.view.item) - +(b.id === store.view.item));
+    root.append(...order.map((item) => drawItem(p, item)));
+  } else if (c) {
     // The same rules as container_info_card_ in ui.cpp
     const slider = c.type === "slider", name = titleOf(c), state = !["button", "plus_minus", "color"].includes(c.type), sub = state && name !== p.name;
     const height = (slider ? 96 : 40) * 0.72, gap = slider ? 20 : 18;

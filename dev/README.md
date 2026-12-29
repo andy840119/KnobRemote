@@ -9,6 +9,7 @@
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_controls.py` | The same for every type of control |
+| `test_settings.py` | The same for the info card, the System page and the theme |
 | `test_states.cpp` | Checks how the states, lists and dates of Home Assistant are read |
 | `test_texts.py` | Checks that the fonts have every character of the texts |
 | `test_battery.cpp` | Checks what a supply voltage means |

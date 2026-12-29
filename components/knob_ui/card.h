@@ -25,6 +25,7 @@ class ContainerInfoCard {
     float x{style::C}, y{style::C};  ///< the middle
     int size{24};                    ///< the closest one that there is a font for
     int width{0};                    ///< longer text ends in "...", 0 for no limit
+    int height{0};                   ///< TEXT breaks into lines while there is room. 0 for a single line
     lv_color_t color{style::text()};
     std::string text, unit;
   };

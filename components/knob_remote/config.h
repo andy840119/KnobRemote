@@ -153,11 +153,26 @@ struct Panel {
   Control *main_control() const;
 };
 
+/// Something on an info card, where the user put it
+struct InfoItem {
+  enum class Kind : uint8_t { ICON, TEXT, VALUE } kind{Kind::TEXT};
+  std::string id;
+  float x{0}, y{0};           ///< the middle, on the design canvas
+  int width{0}, height{0};    ///< px on the design canvas. Text breaks into lines while there is room.
+  int size{24};               ///< of the text or the icon
+  int hue{HUE_INHERIT};
+  std::string text;                  ///< TEXT, or the name of the icon
+  std::unique_ptr<Control> reading;  ///< VALUE: a Sensor, or another type that can only be read
+};
+
 struct Page {
   std::string id;
   std::string name;
   int hue{HUE_INHERIT};
   Control *info_control{nullptr};
+  std::unique_ptr<Control> info_own;  ///< a control that is only on the info card
+  bool info_free{false};              ///< the info card shows info_items, and not the automatic layout
+  std::vector<InfoItem> info_items;
   std::vector<Panel> panels;
 };
 
@@ -169,9 +184,10 @@ struct Config {
   int hue{210};  // Global page theme
   std::vector<Page> pages;
 
-  int resolve_hue(const Page &page, const Control &control) const {
-    if (control.hue != HUE_INHERIT)
-      return control.hue;
+  /// `own`: the hue of a control or of an item on the info card
+  int resolve_hue(const Page &page, int own) const {
+    if (own != HUE_INHERIT)
+      return own;
     return page.hue != HUE_INHERIT ? page.hue : this->hue;
   }
 };

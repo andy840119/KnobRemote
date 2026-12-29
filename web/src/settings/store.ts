@@ -9,6 +9,8 @@ interface View {
   pageTab?: "info" | "panels";
   panel?: string | null;
   control?: string | null;
+  /** On the info card: an item, or its own control */
+  item?: string;
 }
 
 const config: Config = EMPTY();
@@ -25,6 +27,7 @@ export const store = {
 export const page = () => store.config.pages.find((p) => p.id === store.view.page);
 export const panel = () => page()?.panels.find((p) => p.id === store.view.panel);
 export const control = () => panel()?.controls.find((c) => c.id === store.view.control);
+export const infoItem = () => page()?.info_items?.find((item) => item.id === store.view.item);
 export const isDirty = () => JSON.stringify(store.config) !== store.saved;
 
 /** Set by index.ts */

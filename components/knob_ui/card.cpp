@@ -40,8 +40,20 @@ void ContainerInfoCard::set(size_t index, const Item &item) {
                              &this->font_(item) == &this->canvas_.number_xl, item.width > 0 ? item.width : 300);
     return;
   }
+  const Font &font = this->font_(item);
+  int lines = 1;
+  if (item.kind == Item::Kind::TEXT && item.width > 0 && item.height > 0) {
+    // Only as high as it needs to be, so that it stays in the middle
+    const int line = font.font.line_height;
+    lv_point_t needed;
+    lv_text_get_size(&needed, item.text.c_str(), &font.font, 0, 0, this->canvas_.px(item.width), LV_TEXT_FLAG_NONE);
+    lines = std::max(1, std::min<int>(needed.y, this->canvas_.px(item.height)) / line);
+    lv_obj_set_height(labels.text, lines * line);
+  }
   lv_label_set_text(labels.text, item.text.c_str());
-  this->canvas_.move_label(labels.text, this->font_(item), item.x, item.y);
+  this->canvas_.move_label(labels.text, font, item.x, item.y);
+  if (lines > 1)
+    lv_obj_set_y(labels.text, lv_obj_get_y_aligned(labels.text) - (lines - 1) * font.font.line_height / 2);
 }
 
 // ---------------- Card ----------------

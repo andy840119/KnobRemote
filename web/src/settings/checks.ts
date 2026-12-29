@@ -1,5 +1,5 @@
 // What stops the settings from being applied, and warnings. The device checks again.
-import type { Action, Control, Page, Panel } from "./model";
+import type { Action, Control, InfoItem, Page, Panel } from "./model";
 import { BACK, collide, domainsOf, PROPERTIES, RUNNABLE, SOURCES, TYPES } from "./model";
 import { store } from "./store";
 
@@ -52,6 +52,11 @@ export function controlError(c: Control): string | null {
   }
   return code || fromDevice?.code || null;
 }
+/** Any entity can be shown */
+export function itemError(item: InfoItem): string | null {
+  const fromDevice = store.deviceErrors.find((e) => e.where === item.id);
+  return (item.type === "value" && (!item.entity ? "entity_missing" : !ID_PATTERN.test(item.entity) && "entity_invalid")) || fromDevice?.code || null;
+}
 /** Controls that overlap another one or the back button. Only a warning. */
 export function overlapping(p: Panel) {
   const bad = new Set<string>();
@@ -64,10 +69,12 @@ export function overlapping(p: Panel) {
   });
   return bad;
 }
-export function firstError(): { page: Page; panel?: Panel; control?: Control } | null {
+export function firstError(): { page: Page; panel?: Panel; control?: Control; item?: string } | null {
   for (const p of store.config.pages) {
     if (!p.panels.length) return { page: p };
     for (const pan of p.panels) for (const c of pan.controls) if (controlError(c)) return { page: p, panel: pan, control: c };
+    if (p.info_own && controlError(p.info_own)) return { page: p, item: p.info_own.id };
+    for (const item of p.info_items ?? []) if (itemError(item)) return { page: p, item: item.id };
   }
   return null;
 }

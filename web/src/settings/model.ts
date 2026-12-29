@@ -72,11 +72,34 @@ export interface Group {
   entity: string;
 }
 export type GroupKind = "lights" | "climate";
+export interface InfoItem {
+  id: string;
+  type: "icon" | "text" | "value";
+  /** The middle, in px of the 360 x 360 design canvas */
+  x: number;
+  y: number;
+  /** Text breaks into lines while there is room. An icon only has a size. */
+  width: number;
+  height: number;
+  size: number;
+  hue: Hue;
+  icon: string;
+  text: string;
+  entity: string;
+  /** Shown instead of the state */
+  attribute: string;
+  unit: string;
+  decimals: number | null;
+}
 export interface Page {
   id: string;
   name: string;
   hue: Hue;
   info_control: string | null;
+  /** A control that is only on the info card */
+  info_own?: Control | null;
+  /** What the info card shows. Not set: the device places the state of its control. */
+  info_items?: InfoItem[] | null;
   panels: Panel[];
 }
 export interface Config {
@@ -151,7 +174,7 @@ export const BACK = { angle: 180, width: 60 };
 
 export const EMPTY = (): Config => ({ version: 1, system: { ux: "normal", brightness: 80, screen_timeout: 60, vibration: true }, theme: { hue: 210 }, pages: [] });
 
-export const controlsOf = (p: Page) => p.panels.flatMap((x) => x.controls);
+export const controlsOf = (p: Page) => [...p.panels.flatMap((x) => x.controls), ...(p.info_own ? [p.info_own] : [])];
 /** Between two angles, 0 to 180 */
 export const distance = (a: number, b: number) => Math.abs(((a - b + 540) % 360 + 360) % 360 - 180);
 export const collide = (a: Place, b: Place) => distance(a.angle, b.angle) < (a.width + b.width) / 2 - 0.5;

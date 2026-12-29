@@ -1,6 +1,6 @@
 // The list of pages
 import { h } from "../common/dom";
-import { controlError } from "./checks";
+import { controlError, itemError } from "./checks";
 import { confirmDelete, grip, rename, sortable } from "./lists";
 import type { Control, Page, Panel } from "./model";
 import { controlsOf, newId } from "./model";
@@ -11,7 +11,7 @@ import { panelFromTemplate } from "./templates";
 export function homeView() {
   const rows = store.config.pages.map((p) => sortable(
     h("div.row", {}, h("span.name", {}, p.name),
-      (!p.panels.length || controlsOf(p).some(controlError)) && h("span.bad", { title: "有需要修正的地方" }, "!"),
+      (!p.panels.length || controlsOf(p).some(controlError) || p.info_items?.some(itemError)) && h("span.bad", { title: "有需要修正的地方" }, "!"),
       h("button.small", { onclick: () => rename(p, "重新命名 page") }, "重新命名"),
       h("button.small.danger", { onclick: () => confirmDelete(p.name, () => store.config.pages.splice(store.config.pages.indexOf(p), 1)) }, "刪除"),
       h("button", { onclick: () => openPage(p) }, "編輯 ›")), store.config.pages, p, grip()));
@@ -27,7 +27,7 @@ function addPage() {
     rename(p, "新的 page 叫什麼？");
   });
 }
-export function openPage(p: Page, pan?: Panel, c?: Control) {
-  store.view = { tab: "page", page: p.id, pageTab: "panels", panel: (pan || p.panels[0])?.id, control: (c || pan?.controls[0] || p.panels[0]?.controls[0])?.id };
+export function openPage(p: Page, pan?: Panel, c?: Control, item?: string) {
+  store.view = { tab: "page", page: p.id, pageTab: item ? "info" : "panels", item, panel: (pan || p.panels[0])?.id, control: (c || pan?.controls[0] || p.panels[0]?.controls[0])?.id };
   admin.render();
 }

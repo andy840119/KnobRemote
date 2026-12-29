@@ -234,7 +234,7 @@ test("settings: every type of control", async () => {
   assert.deepEqual([sensor.type === "sensor" && [sensor.unit, sensor.decimals], select.type === "select" && select.source, text.type === "text_select" && text.options],
     [["%", 1], "hvac_mode", ["營業中", "休息中"]]);
   await button("Info card").click();
-  assert.equal(await page.locator("#main select option").count(), 7);  // without the five that can only be read
+  assert.equal(await page.locator("#main select").last().locator("option").count(), 7);  // without the five that can only be read
   assert.deepEqual(errors, []);
 });
 
@@ -284,6 +284,53 @@ test("settings: move a control in the preview", async () => {
   await page.mouse.move(middle[0] + box.width * 0.39, middle[1], { steps: 5 });
   await page.mouse.up();
   assert.equal(await field("角度").inputValue(), "90");
+  assert.deepEqual(errors, []);
+});
+
+test("settings: place things on the info card", async () => {
+  await edit("臥室燈");
+  await button("Info card").click();
+  await field("排版").selectOption("free");
+  assert.equal(await page.locator("#tree .row").count(), 4);  // what the device shows by itself
+  await button("+ 固定文字").click();
+  await field("文字").fill("一二三四五六七八");
+  await field("寬").fill("100");
+  await field("文字大小").selectOption("24");
+  const lines = () => page.locator(".preview .item.selected text").allTextContents();
+  assert.deepEqual(await lines(), ["一二三…"]);
+  await field("高").fill("60");
+  assert.deepEqual(await lines(), ["一二三四", "五六七八"]);
+  const box = (await page.locator(".preview").boundingBox())!, px = box.width / 372, at = (x: number, y: number) => [box.x + (x + 6) * px, box.y + (y + 6) * px] as const;
+  await page.mouse.move(...at(180, 180));
+  await page.mouse.down();
+  await page.mouse.move(...at(100, 250), { steps: 5 });
+  await page.mouse.up();
+  assert.deepEqual([await field("X").inputValue(), await field("Y").inputValue()], ["100", "250"]);
+  await page.mouse.move(...at(150, 280));
+  await page.mouse.down();
+  await page.mouse.move(...at(170, 290), { steps: 5 });
+  await page.mouse.up();
+  assert.deepEqual([await field("寬").inputValue(), await field("高").inputValue()], ["120", "70"]);
+  await page.mouse.move(...at(110, 255));
+  await page.mouse.down();
+  await page.mouse.move(...at(-200, 255), { steps: 5 });  // it stays in the round screen
+  await page.mouse.up();
+  const x = Number(await field("X").inputValue());
+  assert.ok(x > 60 && x < 110, `${x}`);
+  await button("+ Entity 的數值").click();
+  await page.click("#apply");
+  await has("#status", "還有需要修正的地方");
+  await field("Entity ID").fill("sensor.humidity");
+  await button("+ 只用在 info card 的 control").click();
+  await choose("Switch");
+  await field("Entity ID").fill("switch.lamp");
+  await page.click("#apply");
+  await has("#status", "已套用");
+  await saved(({ pages }) => pages[0].info_items?.length === 6);
+  const [saved1] = config.pages;
+  assert.deepEqual(saved1.info_items!.map((item) => item.type), ["icon", "text", "value", "text", "text", "value"]);
+  assert.deepEqual([saved1.info_items![2].entity, saved1.info_items![2].attribute], ["light.bedroom", "brightness"]);
+  assert.equal(saved1.info_control, saved1.info_own!.id);
   assert.deepEqual(errors, []);
 });
 

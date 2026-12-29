@@ -47,6 +47,7 @@ jobs:
       - run: esphome compile dev/simulator.yaml
       - run: python dev/test_simulator.py "$(find dev/.esphome/build/knob-simulator -name program -type f | head -n 1)" screenshots
       - run: python dev/test_controls.py "$(find dev/.esphome/build/knob-simulator -name program -type f | head -n 1)" screenshots
+      - run: python dev/test_settings.py "$(find dev/.esphome/build/knob-simulator -name program -type f | head -n 1)" screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

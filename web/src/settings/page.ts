@@ -5,7 +5,7 @@ import { actionFields, changed, field, hueField, numberField, selectField, textF
 import { ICONS } from "./icons";
 import { closeDialog, confirmDelete, dialog, grip, rename, sortable } from "./lists";
 import type { Control, ControlType, Group, GroupKind, Panel, Property, Source } from "./model";
-import { controlsOf, copyControl, copyPanel, domainsOf, dropEmptyGroups, groupOf, isReadOnly, newControl, newPanel, PROPERTIES, READ_ONLY, SOURCES, TYPE_HINTS, TYPES, unitsOf } from "./model";
+import { copyControl, copyPanel, domainsOf, dropEmptyGroups, groupOf, newControl, newPanel, PROPERTIES, READ_ONLY, SOURCES, TYPE_HINTS, TYPES, unitsOf } from "./model";
 import { showState, titleOf } from "./preview";
 import { admin, control, page, panel, store } from "./store";
 import { addGroup, GROUPS, panelFromTemplate, setGroupEntity, TEMPLATES } from "./templates";
@@ -94,15 +94,10 @@ function properties() {
     dropEmptyGroups(pan);
     store.view.control = pan.controls[0]?.id;
   };
-  const iconButton = (name: string) => h("button", { type: "button", title: name, "aria-label": name, "aria-pressed": String(c.icon === name),
-    onclick: () => { c.icon = c.icon === name ? "" : name; admin.render(); } }, svg("svg", { viewBox: "0 0 24 24" }, svg("path", { d: ICONS[name] })));
-  const out: Children[] = [h("h3", {}, "Info"), textField("名稱", c, "name", { placeholder: "entity" in c ? "使用 HA 的名稱" : "", maxLength: 40 }),
-    h("div.icons", { role: "group", "aria-label": "圖示" }, Object.keys(ICONS).map(iconButton)),
-    h("h3", {}, "Control"), group && groupFields(pan, group), field("元件", h("input", { type: "text", value: TYPES[c.type] || c.type, disabled: true }))];
+  const out = controlProperties(c, pan, group);
   if (c.type !== "button" && c.type !== "plus_minus") {
     out.splice(2, 0, selectField("在 panel 顯示", showState(c) ? "state" : "name", [["name", "名稱"], ["state", "狀態"]], (value) => { c.show = value; admin.render(); }));
   }
-  if (!group) out.push(...controlFields(c));
 
   out.push(h("h3", {}, "Layout"), selectField("Type", c.layout.type, [["border", "border（外圈）"], ["center", "center（中心）"]], (type) => { c.layout.type = type; admin.render(); }));
   if (c.layout.type === "border") {
@@ -114,6 +109,19 @@ function properties() {
       h("button", { onclick: () => { store.clipboard = structuredClone(single(c)); remove(); admin.render(); } }, "剪下"),
       h("button.danger", { onclick: () => confirmDelete(titleOf(c), remove) }, "刪除")));
   return out;
+}
+
+/** `optional`: choosing it again takes the icon away */
+export function iconPicker(object: { icon: string }, optional = true) {
+  const button = (name: string) => h("button", { type: "button", title: name, "aria-label": name, "aria-pressed": String(object.icon === name),
+    onclick: () => { object.icon = optional && object.icon === name ? "" : name; admin.render(); } }, svg("svg", { viewBox: "0 0 24 24" }, svg("path", { d: ICONS[name] })));
+  return h("div.icons", { role: "group", "aria-label": "圖示" }, Object.keys(ICONS).map(button));
+}
+/** Info and Control: what a control also has without a place on a panel */
+export function controlProperties(c: Control, pan?: Panel, group?: Group): Children[] {
+  return [h("h3", {}, "Info"), textField("名稱", c, "name", { placeholder: "entity" in c ? "使用 HA 的名稱" : "", maxLength: 40 }), iconPicker(c),
+    h("h3", {}, "Control"), pan && group && groupFields(pan, group), field("元件", h("input", { type: "text", value: TYPES[c.type] || c.type, disabled: true })),
+    !group && controlFields(c)];
 }
 
 /** The entity belongs to the group. The rest of its controls is fixed. */
@@ -171,14 +179,4 @@ function controlFields(c: Control): Children[] {
   if (c.type === "button" || c.type === "plus_minus") out.push(h("p.muted.small", {}, "參數寫成「名稱: 數值」，多個用分號隔開。"));
 
   return out;
-}
-
-export function infoView() {
-  const p = page()!, options = controlsOf(p);
-  return h("div.columns", {},
-    h("div.card", {}, h("h2", {}, "Control"), h("p.muted.small", {}, "在 Home 按住螢幕並轉旋鈕，就能操作這個 control。"),
-      selectField("選擇", p.info_control ?? "", [["", "第一個 panel 的主要 control"], ...options.filter((c) => !isReadOnly(c)).map((c): [string, string] => [c.id, titleOf(c)])],
-        (id) => { p.info_control = id || null; admin.render(); })),
-    h("div.middle", {}, h("div", { id: "preview" }), h("div", { id: "notes" })),
-    h("div.card", {}, h("p.muted.small", {}, "這個原型的 info card 內容是固定的：圖示、page 名稱、數值和 control 名稱。自由編輯位置和文字大小之後再做。")));
 }
