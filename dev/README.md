@@ -9,6 +9,7 @@
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_battery.cpp` | Checks what a supply voltage means |
+| `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
 | `build_glyphs.py` | Writes the character lists of the device fonts, after a change in `icons.json` |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 
@@ -31,6 +32,7 @@ esphome run dev/simulator.yaml
 | Environment variable | Meaning |
 | --- | --- |
 | `KNOB_REMOTE_PORT` | Port of the web page |
+| `KNOB_REMOTE_SD` | Folder that is used as the SD card. Without it, there is no card |
 
 ## Web page
 

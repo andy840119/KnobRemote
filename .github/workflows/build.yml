@@ -42,6 +42,7 @@ jobs:
       - run: g++ -std=c++20 -Wall -o /tmp/test_motor dev/test_motor.cpp && /tmp/test_motor
       - run: g++ -std=c++20 -Wall -o /tmp/test_gesture dev/test_gesture.cpp && /tmp/test_gesture
       - run: g++ -std=c++20 -Wall -o /tmp/test_battery dev/test_battery.cpp && /tmp/test_battery
+      - run: g++ -std=c++20 -Wall -o /tmp/test_sd_file dev/test_sd_file.cpp && /tmp/test_sd_file
       - run: esphome compile dev/simulator.yaml
       - run: python dev/test_simulator.py "$(find dev/.esphome/build/knob-simulator -name program -type f | head -n 1)" screenshots
       - uses: actions/upload-artifact@v4

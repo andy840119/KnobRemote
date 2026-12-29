@@ -1730,6 +1730,7 @@ HARDWARE_TEST = {
     "lights": ("硬體測試，燈環，單一顏色", lambda: test_lights(["#00ff00"] * LEDS, text(C, C, "綠色", S, T["text"]))),
     "lights-one-by-one": ("硬體測試，燈環，逐顆", lambda: test_lights(one_light(2), test_number("3"))),
     "battery": ("硬體測試，電池", test_battery),
+    "sd-card": ("硬體測試，SD 卡", lambda: test_message("SD 卡", "讀寫正常")),
     "screen-indicator": ("硬體測試，螢幕，轉動的指標", test_indicator),
     "screen-bar-x": ("硬體測試，螢幕，直條左右移動", lambda: test_bar(True)),
     "screen-bar-y": ("硬體測試，螢幕，橫條上下移動", lambda: test_bar(False)),

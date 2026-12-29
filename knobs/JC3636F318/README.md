@@ -34,7 +34,7 @@ board, not with the YAML. If it reports a chip mismatch, choose **Change board**
 | Audio | ES8389 (I2C, 0x10) with an NS4150B amplifier. Driven by the [`es8389`](../../components/es8389) component of this repository |
 | Headphones | 3.5 mm jack on the same output. Plugging in disconnects the speaker |
 | Microphones | Two, on the ES8389. They and the speaker take turns, because they share the clock lines |
-| SD card | Slot for a TF card. Not set up |
+| SD card | Slot for a TF card, on the SDMMC interface with four data lines. Only used by its test, which writes, reads and deletes a small file. The card has to be FAT32: exFAT, common from 64 GB, is not supported |
 | Battery | Voltage read by the ADC ([`esp32s31_adc`](../../components/esp32s31_adc)) through a 15k / 10k divider, after the power switch. With USB plugged in it is that of USB, about 4.6 V. Whether the battery is charging cannot be read |
 | LEDs | Ring of 12 WS2812, clockwise, the first one at the bottom. Only used by its test |
 
@@ -63,6 +63,7 @@ The web page shows every change of the two knob lines, the steps made from them,
 Open the address at the bottom of the test screen.
 
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
+- **SD card:** the test has not run on the board yet. It expects that the slot has its own 3.3 V supply, not one that the chip switches on.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
 
 ## Knob signal

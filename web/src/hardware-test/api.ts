@@ -1,7 +1,7 @@
 // What the device sends and takes, see Tests::to_json() in components/knob_remote/tests.cpp.
 // Only the tests. How fast the device draws is measured for every page, see ../debug/api.ts.
 
-export type Tab = "knob" | "touch" | "display" | "vibration" | "speaker" | "microphone" | "lights" | "battery";
+export type Tab = "knob" | "touch" | "display" | "vibration" | "speaker" | "microphone" | "lights" | "battery" | "sd_card";
 export type Direction = "left" | "right" | "up" | "down";
 export type MotorType = "linear" | "rotating";
 export type Pattern = "indicator" | "bar_x" | "bar_y" | "checker" | "lines" | "gradient" | "red" | "green" | "blue" | "white" | "black";
@@ -34,6 +34,16 @@ export interface Battery {
   state: "unknown" | "battery" | "usb" | "implausible";
   mv?: number;
   percent?: number;
+}
+
+export type SdError = "no_card" | "card" | "format" | "write" | "read" | "content" | "remove";
+
+export interface SdCard {
+  state: "idle" | "testing" | "passed" | "failed";
+  /** Only when it failed */
+  error?: SdError;
+  /** The size of the card */
+  mb?: number;
 }
 
 export interface Lights {
@@ -70,6 +80,7 @@ export interface State {
   microphone?: Microphone;
   battery?: Battery;
   lights?: Lights;
+  sd_card?: SdCard;
 }
 
 export async function readState(): Promise<State> {
