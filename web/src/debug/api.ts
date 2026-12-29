@@ -2,8 +2,9 @@
 
 /** What the device shows about its own speed. The others need `fps`. */
 export interface Monitor { fps: boolean; chart: boolean; cpu: boolean }
-/** The newest movement on the screen. Averages of its pictures in µs. `idle`: nothing to draw, or too early for the next one. */
-export interface Movement { pictures: number; longest: number; draw: number; send: number; wait: number; other: number; idle: number }
+/** The newest movement on the screen. Averages of its pictures in µs. `busy`: until the next one could start, less than the
+ * sum when the device sends one while it draws the next. `idle`: nothing to draw, or too early for the next one. */
+export interface Movement { pictures: number; longest: number; busy: number; draw: number; send: number; wait: number; other: number; idle: number }
 export interface Screen { width: number; height: number; swapped: boolean }
 
 /** The results */

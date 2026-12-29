@@ -65,6 +65,7 @@ void KnobRemote::loop() {
     this->web_.set_answer(Web::TEST, this->tests_.to_json());
   this->answer_debug_(now);
   this->frame_.loop(now);
+  this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());  // two of them take turns
   if (this->frame_.sent() != this->pictures_) {
     this->pictures_ = this->frame_.sent();
     this->picture_at_ = now;

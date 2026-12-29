@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
@@ -34,12 +35,23 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
   this->draw_buffer_internal_ = buffer != nullptr && esp_ptr_internal(buffer->data);
 #endif
   const size_t row = this->width_ * this->pixel_size_;
-  this->picture_ = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_EXTERNAL).allocate(row * this->height_);
+  RAMAllocator<uint8_t> external(RAMAllocator<uint8_t>::ALLOC_EXTERNAL);
+  this->picture_ = external.allocate(row * this->height_);
+  this->shown_ = external.allocate(row * this->height_);
   this->chunk_ = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::ALLOC_INTERNAL).allocate(row * CHUNK_ROWS);
-  if (this->picture_ == nullptr || this->chunk_ == nullptr) {
+  if (this->picture_ == nullptr || this->shown_ == nullptr || this->chunk_ == nullptr) {
+    external.deallocate(this->shown_, row * this->height_);
+    this->shown_ = nullptr;
     ESP_LOGE(TAG, "Not enough memory for a complete picture, so large changes appear in parts");
     return;
   }
+#ifdef KNOB_REMOTE_SENDS_IN_PARALLEL
+  // ESPHome and LVGL use the other core. Above the web server, so that a page that loads does not delay a picture.
+  this->is_sent_ = xSemaphoreCreateBinary();
+  xTaskCreatePinnedToCore(run_task_, "knob_picture", 4096, this, 6, &this->task_, 1 - xPortGetCoreID());
+#endif
+  memset(this->picture_, 0, row * this->height_);
+  memset(this->shown_, 0, row * this->height_);
   this->display_ = display;
   this->areas_.reserve(16);
   if (this->monitor_ != nullptr)
@@ -68,25 +80,26 @@ void Frame::setup(lvgl::LvglComponent *lvgl) {
   lv_display_set_flush_cb(display, [](lv_display_t *disp, const lv_area_t *area, uint8_t *pixels) {
     instance->collect_(*area, pixels);
     if (lv_display_flush_is_last(disp))
-      instance->send_(disp, true);
+      instance->hand_over_(true);
     lv_display_flush_ready(disp);
   });
 }
 
 void Frame::dump_config() const {
-  ESP_LOGCONFIG(TAG, "Complete pictures: %s", YESNO(this->picture_ != nullptr && this->chunk_ != nullptr));
+  ESP_LOGCONFIG(TAG, "Complete pictures: %s", YESNO(this->shown_ != nullptr));
   ESP_LOGCONFIG(TAG, "  LVGL draws in: %s memory", this->draw_buffer_internal_ ? "internal" : "external");
   LOG_PIN("  Refresh signal pin: ", this->te_pin_);
 }
 
 void Frame::loop(uint32_t now) {
+  this->finish_(false);
   if (now - this->fps_at_ >= 1000) {
     this->fps_ = std::lround((this->sent_ - this->fps_sent_) * 1000.0f / (now - this->fps_at_));
     this->fps_at_ = now;
     this->fps_sent_ = this->sent_;
   }
   if (this->has_monitor_() && this->monitor_->needs_update(now))
-    this->send_(this->display_, false);
+    this->hand_over_(false);
   if (this->reported_ || this->te_pin_ == nullptr || now < REPORT_AFTER_MS)
     return;
   this->reported_ = true;
@@ -129,12 +142,46 @@ bool Frame::has_monitor_() const {
   return this->monitor_ != nullptr && this->monitor_->is_on() && this->picture() != nullptr;
 }
 
-/// Goes over the picture once, in the direction in which the screen reads it, and sends all areas in the same rows
-/// together. One area after the other would go back to rows that the screen may be reading by then.
-void Frame::send_(lv_display_t *display, bool is_picture) {
+/// Both pictures are the same, except where the last one was drawn. Copies those places, but not what is drawn again.
+void Frame::catch_up_() {
+  const size_t length = this->width_ * this->pixel_size_;
+  const bool has_monitor = this->has_monitor_();
+  for (const lv_area_t &missing : this->sending_.areas) {
+    for (int y = missing.y1; y <= missing.y2; y++) {
+      auto copy = [&](int from, int to) {
+        if (from < to)
+          memcpy(this->picture_ + y * length + from * this->pixel_size_, this->shown_ + y * length + from * this->pixel_size_,
+                 (to - from) * this->pixel_size_);
+      };
+      int monitor_from = this->width_, monitor_to = this->width_;  // collect_() leaves it out
+      if (has_monitor)
+        this->monitor_->covered(y, monitor_from, monitor_to);
+      for (int x = missing.x1; x <= missing.x2;) {
+        // Up to where the next new place starts, and then on after it
+        int next = missing.x2 + 1, after = next;
+        for (const lv_area_t &area : this->areas_) {
+          if (y < area.y1 || y > area.y2)
+            continue;
+          for (const auto &[from, to] : {std::pair<int, int>{area.x1, std::min<int>(area.x2 + 1, monitor_from)},
+                                         {std::max<int>(area.x1, monitor_to), area.x2 + 1}}) {
+            if (from < to && to > x && std::max(from, x) < next) {
+              next = std::max(from, x);
+              after = to;
+            }
+          }
+        }
+        copy(x, next);
+        x = after;
+      }
+    }
+  }
+}
+
+/// The picture is complete
+void Frame::hand_over_(bool is_picture) {
   if (is_picture && this->areas_.empty())
     return;
-  const uint32_t drawn = micros();
+  this->catch_up_();
   if (this->has_monitor_()) {
     std::vector<Monitor::Area> &changed = this->monitor_areas_;
     changed.clear();
@@ -153,8 +200,70 @@ void Frame::send_(lv_display_t *display, bool is_picture) {
   }
   if (this->areas_.empty())
     return;
+  const uint32_t drawn = micros();
+  this->finish_(true);
+
+  // After the last picture, there was nothing to do until something changed and LVGL's time for the next one came
+  const uint32_t gap = this->started_ - this->released_;
+  const int32_t due = this->started_before_ + LV_DEF_REFR_PERIOD * 1000 - this->released_;
+  const int32_t changed = this->is_changed_ ? this->changed_at_ - this->released_ : 0;
+  const uint32_t idle = std::min<uint32_t>(std::max<int32_t>({due, changed, 0}), gap);
+  std::swap(this->picture_, this->shown_);
+  std::swap(this->areas_, this->sending_.areas);
+  this->areas_.clear();
+  this->sending_.is_picture = is_picture;
+  this->sending_.times = {.draw = drawn - this->started_, .send = 0, .wait = 0, .other = gap - idle, .idle = idle};
+  this->is_sending_ = true;
+#ifdef KNOB_REMOTE_SENDS_IN_PARALLEL
+  this->sending_.times.blocked = micros() - drawn;
+  xTaskNotifyGive(this->task_);
+#else
+  this->send_();
+  this->sending_.times.blocked = micros() - drawn;
+  this->finish_(true);
+#endif
+  if (!is_picture)
+    return;
+  this->sent_++;
+  this->is_changed_ = false;
+  this->released_ = micros();
+}
+
+/// Counts the picture that was sent. `wait`: until it is sent, or else only when it is.
+void Frame::finish_(bool wait) {
+  if (!this->is_sending_)
+    return;
+#ifdef KNOB_REMOTE_SENDS_IN_PARALLEL
+  if (xSemaphoreTake(this->is_sent_, wait ? portMAX_DELAY : 0) != pdTRUE)
+    return;
+#endif
+  this->is_sending_ = false;
+  if (!this->sending_.is_picture)
+    return;
+  const Monitor::Times &times = this->sending_.times;
+  if (this->monitor_ != nullptr)
+    this->monitor_->add(times);
+}
+
+#ifdef KNOB_REMOTE_SENDS_IN_PARALLEL
+void Frame::run_task_(void *frame) {
+  auto *self = static_cast<Frame *>(frame);
+  while (true) {
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    self->send_();
+    xSemaphoreGive(self->is_sent_);
+  }
+}
+#endif
+
+/// Goes over the picture once, in the direction in which the screen reads it, and sends all areas in the same rows
+/// together. One area after the other would go back to rows that the screen may be reading by then. Runs in its own
+/// task, so it uses nothing that hand_over_() changes meanwhile.
+void Frame::send_() {
+  const std::vector<lv_area_t> &areas = this->sending_.areas;
+  const uint32_t began = micros();
   int top = this->height_, bottom = 0;
-  for (const lv_area_t &area : this->areas_) {
+  for (const lv_area_t &area : areas) {
     top = std::min<int>(top, area.y1);
     bottom = std::max<int>(bottom, area.y2 + 1);
   }
@@ -172,14 +281,14 @@ void Frame::send_(lv_display_t *display, bool is_picture) {
   const int first_band = top / CHUNK_ROWS, last_band = (bottom - 1) / CHUNK_ROWS;
   for (int i = 0; i <= last_band - first_band; i++) {
     const int band = this->from_bottom_ ? last_band - i : first_band + i;
-    for (const lv_area_t &area : this->areas_) {
+    for (const lv_area_t &area : areas) {
       lv_area_t part = area;
       part.y1 = std::max<int>(area.y1, band * CHUNK_ROWS);
       part.y2 = std::min<int>(area.y2, (band + 1) * CHUNK_ROWS - 1);
       if (part.y1 > part.y2)
         continue;
       const uint32_t before = micros();
-      this->send_part_(display, part);
+      this->send_part_(this->display_, part);
       const uint32_t after = micros();
       pixels += lv_area_get_size(&part);
       for (const int row : {part.y1, part.y2}) {
@@ -192,22 +301,10 @@ void Frame::send_(lv_display_t *display, bool is_picture) {
       }
     }
   }
-  this->areas_.clear();
-  if (!is_picture)
-    return;
-  const uint32_t end = micros();
-  // After the last picture, there was nothing to do until something changed and LVGL's time for the next one came
-  const uint32_t gap = this->started_ - this->ended_;
-  const int32_t due = this->started_before_ + LV_DEF_REFR_PERIOD * 1000 - this->ended_;
-  const int32_t changed = this->is_changed_ ? this->changed_at_ - this->ended_ : 0;
-  const uint32_t idle = std::min<uint32_t>(std::max<int32_t>({due, changed, 0}), gap);
-  const Monitor::Times times{.draw = drawn - this->started_, .send = end - start, .wait = start - drawn,
-                             .other = gap - idle, .idle = idle, .pixels = pixels, .torn = torn};
-  if (this->monitor_ != nullptr)
-    this->monitor_->add(times);
-  this->is_changed_ = false;
-  this->ended_ = end;
-  this->sent_++;
+  this->sending_.times.torn = torn;
+  this->sending_.times.pixels = pixels;
+  this->sending_.times.wait = start - began;
+  this->sending_.times.send = micros() - start;
 }
 
 /// The copy is needed because an area can be narrower than the picture, and because the display driver sends from
@@ -216,7 +313,7 @@ void Frame::send_part_(lv_display_t *display, const lv_area_t &part) {
   const size_t length = lv_area_get_width(&part) * this->pixel_size_;
   for (int y = part.y1; y <= part.y2; y++) {
     memcpy(this->chunk_ + (y - part.y1) * length,
-           this->picture_ + (y * this->width_ + part.x1) * this->pixel_size_, length);
+           this->shown_ + (y * this->width_ + part.x1) * this->pixel_size_, length);
   }
   lvgl::LvglComponent::static_flush_cb(display, &part, this->chunk_);
 }
