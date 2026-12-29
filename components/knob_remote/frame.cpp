@@ -1,6 +1,7 @@
 #include "frame.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <utility>
 
@@ -92,6 +93,11 @@ void Frame::dump_config() const {
 
 void Frame::loop(uint32_t now) {
   this->finish_(false);
+  if (now - this->fps_at_ >= 1000) {
+    this->fps_ = std::lround((this->sent_ - this->fps_sent_) * 1000.0f / (now - this->fps_at_));
+    this->fps_at_ = now;
+    this->fps_sent_ = this->sent_;
+  }
   if (this->has_monitor_() && this->monitor_->needs_update(now))
     this->hand_over_(false);
   if (this->reported_ || this->te_pin_ == nullptr || now < REPORT_AFTER_MS)
@@ -237,13 +243,6 @@ void Frame::finish_(bool wait) {
   const Monitor::Times &times = this->sending_.times;
   if (this->monitor_ != nullptr)
     this->monitor_->add(times);
-  this->statistics_.draw += times.draw;
-  this->statistics_.send += times.send;
-  this->statistics_.wait += times.wait;
-  this->statistics_.other += times.other;
-  this->statistics_.pictures++;
-  this->statistics_.torn += this->sending_.torn;
-  this->statistics_.longest = std::max(this->statistics_.longest, times.send);
 }
 
 #ifdef KNOB_REMOTE_SENDS_IN_PARALLEL
@@ -302,7 +301,7 @@ void Frame::send_() {
       }
     }
   }
-  this->sending_.torn = torn;
+  this->sending_.times.torn = torn;
   this->sending_.times.pixels = pixels;
   this->sending_.times.wait = start - began;
   this->sending_.times.send = micros() - start;

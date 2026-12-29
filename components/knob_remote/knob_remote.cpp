@@ -33,6 +33,7 @@ void KnobRemote::setup() {
   this->load_motor_();
   this->tests_.set_vibration(
       this->motor_.get(), [this](bool strong) { this->run_vibration_(strong); }, [this]() { this->save_motor_(); });
+  this->tests_.set_on_sending_changed([this]() { this->debug_.forget(); });
   this->tests_.setup();
 
   this->web_.set_answer(Web::TEST, this->tests_.to_json());

@@ -30,6 +30,7 @@ class Monitor {
     uint32_t other;             ///< before drawing: moving the parts, the knob, the web page
     uint32_t idle;              ///< since the picture before, with nothing to draw or too early for the next picture
     uint32_t pixels{0};         ///< that were sent
+    bool torn{false};           ///< the screen was reading the rows while they were sent, so it showed two pictures at once
     uint32_t blocked{0};        ///< the next picture could not start, because one was still sent
     /// Until the next picture could start. Without `send` and `wait`, because the other core draws meanwhile.
     uint32_t busy() const { return this->draw + this->blocked + this->other; }
@@ -41,6 +42,10 @@ class Monitor {
     uint64_t busy() const { return this->draw + this->blocked + this->other; }
     uint64_t total() const { return this->busy() + this->idle; }
     void add(const Times &times);
+  };
+  /// Counted for longer than a movement, because it is rare
+  struct Tearing {
+    uint32_t pictures{0}, torn{0};
   };
   struct Shown {
     bool fps{false}, chart{false}, cpu{false};  ///< the last two only together with the first
@@ -56,11 +61,17 @@ class Monitor {
   const Shown &shown() const { return this->shown_; }
   /// Whether it is on the screen
   bool is_on() const { return this->shown_.fps; }
-  void set_redrawing(bool redrawing) { this->redrawing_ = redrawing; }
+  void set_redrawing(bool redrawing) {
+    this->redrawing_ = redrawing;
+    this->forget();
+  }
   bool is_redrawing() const { return this->redrawing_; }
   bool is_measuring() const { return this->is_on() || this->redrawing_ || this->recorder_.is_running(); }
   /// The newest one. A single change of the screen is not a movement.
   const Movement &movement() const { return this->movement_; }
+  const Tearing &tearing() const { return this->tearing_; }
+  /// Begins again, because pictures are drawn or sent in another way from now on
+  void forget();
   Recorder &recorder() { return this->recorder_; }
   const Recorder &recorder() const { return this->recorder_; }
 
@@ -121,6 +132,7 @@ class Monitor {
   std::array<Bar, BARS> bars_{};
   uint32_t count_{0}, drawn_{0};  ///< bars
   Movement current_, movement_;
+  Tearing tearing_;
   Movement recent_;  ///< since the numbers changed
   int fps_{-1};      ///< on the screen, -1 when it is not known
 

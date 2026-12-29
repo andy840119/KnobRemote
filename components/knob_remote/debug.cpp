@@ -12,11 +12,6 @@ static constexpr const char *RECORDINGS[] = {"none", "running", "done", "failed"
 
 bool Debug::loop(uint32_t now) {
   this->monitor_.loop(now);
-  if (now - this->counted_at_ >= 1000) {
-    this->pictures_ = this->frame_.sent() - this->counted_;
-    this->counted_ = this->frame_.sent();
-    this->counted_at_ = now;
-  }
   return this->monitor_.recorder().loop();
 }
 
@@ -34,22 +29,30 @@ std::string Debug::to_json() const {
   monitor["chart"] = shown.chart;
   monitor["cpu"] = shown.cpu;
   doc["redraw"] = this->monitor_.is_redrawing();
-  doc["pictures"] = this->pictures_;  // in the last second
   doc["recording"] = RECORDINGS[static_cast<size_t>(this->recorder().state())];
-  const Monitor::Movement &movement = this->monitor_.movement();
-  if (movement.pictures > 0) {
-    JsonObject newest = doc["movement"].to<JsonObject>();  // averages, in µs
-    newest["pictures"] = movement.pictures;
-    newest["longest"] = movement.longest;
-    newest["busy"] = movement.busy() / movement.pictures;
-    newest["draw"] = movement.draw / movement.pictures;
-    newest["send"] = movement.send / movement.pictures;
-    newest["wait"] = movement.wait / movement.pictures;
-    newest["other"] = movement.other / movement.pictures;
-    newest["idle"] = movement.idle / movement.pictures;
+  if (this->is_measuring()) {
+    JsonObject measured = doc["measured"].to<JsonObject>();
+    measured["pictures"] = this->frame_.fps();
+    measured["refresh"] = this->frame_.refresh_period();
+    const Monitor::Tearing &tearing = this->monitor_.tearing();
+    JsonObject torn = measured["tearing"].to<JsonObject>();
+    torn["pictures"] = tearing.pictures;
+    torn["torn"] = tearing.torn;
+    const Monitor::Movement &movement = this->monitor_.movement();
+    if (movement.pictures > 0) {
+      JsonObject newest = measured["movement"].to<JsonObject>();  // averages, in µs
+      newest["pictures"] = movement.pictures;
+      newest["longest"] = movement.longest;
+      newest["busy"] = movement.busy() / movement.pictures;
+      newest["draw"] = movement.draw / movement.pictures;
+      newest["send"] = movement.send / movement.pictures;
+      newest["wait"] = movement.wait / movement.pictures;
+      newest["other"] = movement.other / movement.pictures;
+      newest["idle"] = movement.idle / movement.pictures;
+    }
+    if (this->touch_rate_ > 0)
+      measured["touch_rate"] = this->touch_rate_;
   }
-  if (this->touch_rate_ > 0)
-    doc["touch_rate"] = this->touch_rate_;
   std::string text;
   serializeJson(doc, text);
   return text;
