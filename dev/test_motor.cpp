@@ -1,8 +1,10 @@
-// Checks how the kind of vibration motor is found, with a simulated DRV2605L.
+// Checks how the kind of vibration motor is found, and the timing of the custom vibration, with a simulated DRV2605L.
 //
 //   g++ -std=c++20 -o /tmp/test_motor dev/test_motor.cpp && /tmp/test_motor
 
 #include <cstdio>
+#include <utility>
+#include <vector>
 
 #include "../components/knob_remote/motor.h"
 
@@ -14,15 +16,19 @@ struct Chip : MotorBus {
   bool answers = true;
   uint8_t reg[256]{};
   uint32_t now = 0, started = 0;
+  std::vector<std::pair<uint32_t, int>> levels;  // when each one was written while the chip plays them
 
   explicit Chip(Has has) : has(has) {
     this->reg[0x00] = 0xE0;
     this->reg[0x01] = 0x40;
     this->reg[0x1A] = 0x36;
     this->reg[0x1B] = 0x93;
+    this->reg[0x1C] = 0xF5;
     this->reg[0x1D] = 0xA0;
     this->reg[0x1E] = 0x20;
   }
+  /// The bidirectional mode gives a linear motor nothing at 0x80 and below
+  bool is_driven() const { return this->reg[2] > (this->reg[0x1C] & 0x80 ? 0x80 : 0); }
   bool linear_mode() const { return this->reg[0x1A] & 0x80; }
   bool read(uint8_t r, uint8_t *value) override {
     if (!this->answers)
@@ -34,7 +40,7 @@ struct Chip : MotorBus {
       this->reg[0x18] = 0x0D;
       this->reg[0x19] = 0x81;
     }
-    if (r == 0x22 && this->reg[1] == 5) {
+    if (r == 0x22 && this->reg[1] == 5 && this->is_driven()) {
       // Only a linear motor has its own frequency (170 Hz). Otherwise the chip keeps the one it tried.
       const float half = this->has == Has::LINEAR ? 2.94f : (this->reg[0x1B] & 0x1F) * 0.1f + 0.5f;
       *value = static_cast<uint8_t>(half * 2000 / 98.46f);
@@ -49,8 +55,12 @@ struct Chip : MotorBus {
     if (r == 0x0C && value)
       this->started = this->now;
     this->reg[r] = value;
+    if (r == 0x02 && this->reg[1] == 5)
+      this->levels.emplace_back(this->now, value);
     return true;
   }
+  uint32_t time() override { return this->now; }
+  void wait(uint32_t ms) override { this->now += ms; }
 };
 
 static int failures = 0;
@@ -107,6 +117,45 @@ int main() {
     for (int i = 0; i < 100; i++)
       motor.loop(chip.now += 16);
     expect("it is found later", motor.is_ready());
+  }
+  {
+    Chip chip(Chip::Has::LINEAR);
+    Motor motor(&chip);
+    motor.apply();
+    motor.waveforms.count = 1;
+    using Levels = std::vector<std::pair<uint32_t, int>>;
+    motor.play(Motor::CUSTOM);
+    expect("a click ends in time, without the main loop", chip.levels == Levels{{0, 255}, {10, 0}});
+    expect("the chip brakes while the motor stops", chip.reg[1] == 5 && !(chip.reg[0x1C] & 0x80));
+    for (int i = 0; i < 10; i++)
+      motor.loop(chip.now += 16);
+    expect("then it is ready for effects", chip.reg[1] == 0 && chip.reg[0x1C] == 0xF5);
+
+    chip.levels.clear();
+    const uint32_t start = chip.now;
+    motor.waveforms.count = 2;
+    motor.waveforms.list[1] = {"", Waveform::Brake::STRONG, 3, {{100, 10}, {0, 60}, {40, 8}}};
+    motor.play(Motor::CUSTOM + 1);
+    expect("the main loop goes on during a pause", chip.now == start + 10 && (chip.reg[0x1A] & 0x70) == 0x50);
+    while (chip.now < start + 150)
+      motor.loop(chip.now += 16);
+    expect("two clicks", chip.levels == Levels{{start, 255}, {start + 10, 0}, {start + 70, 102}, {start + 78, 0}});
+
+    motor.play(Motor::CUSTOM + 1);
+    motor.play(1);
+    expect("an effect ends the custom vibration", chip.reg[1] == 0 && chip.reg[4] == 1 && chip.reg[0x0C] == 1 &&
+                                                      chip.reg[0x1C] == 0xF5 && (chip.reg[0x1A] & 0x70) == 0x30);
+    chip.levels.clear();
+    motor.play(Motor::CUSTOM + 2);
+    expect("a vibration that is not there does nothing", chip.levels.empty());
+  }
+  {
+    Chip chip(Chip::Has::ROTATING);
+    Motor motor(&chip);
+    motor.set_linear(false);
+    motor.waveforms.count = 1;
+    motor.play(Motor::CUSTOM);
+    expect("a rotating motor stops in the middle", chip.levels.front().second == 0xFF && chip.levels.back().second == 0x80);
   }
   return failures != 0;
 }

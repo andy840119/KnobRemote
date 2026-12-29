@@ -5,6 +5,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | File | Content |
 | --- | --- |
 | [`config.yaml`](config.yaml) | The preset (ESPHome package) for this board |
+| [`vibration.md`](vibration.md) | The effects of the vibration chip, and how to make your own (in Chinese) |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
 **Status:** hardware test, being checked on the board. The web page has a section for each part, and the device shows the same test.
@@ -65,6 +66,7 @@ Open the address at the bottom of the test screen.
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **SD card:** the test has not run on the board yet. It expects that the slot has its own 3.3 V supply, not one that the chip switches on.
 - **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
+  Results from before the custom vibration was added are not reliable, because the motor was not driven while it was measured.
 
 ## Knob signal
 

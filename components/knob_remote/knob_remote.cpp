@@ -178,11 +178,22 @@ void KnobRemote::load_motor_() {
   MotorSettings saved;
   if (this->motor_preference_.load(&saved))
     this->motor_->settings = saved;
+  this->waveforms_preference_ = global_preferences->make_preference<Waveforms>(fnv1_hash("knob_remote_waveforms"));
+  Waveforms &waveforms = this->motor_->waveforms;
+  if (!this->waveforms_preference_.load(&waveforms) || !waveforms.is_valid())
+    waveforms = {};
+  MotorSettings &settings = this->motor_->settings;
+  if (!this->motor_->can_play(settings.short_effect))
+    settings.short_effect = MotorSettings{}.short_effect;
+  if (!this->motor_->can_play(settings.long_effect))
+    settings.long_effect = MotorSettings{}.long_effect;
   this->motor_->apply();
 }
 
 void KnobRemote::save_motor_() {
-  if (!this->motor_preference_.save(&this->motor_->settings))
+  const bool settings_saved = this->motor_preference_.save(&this->motor_->settings);
+  const bool waveforms_saved = this->waveforms_preference_.save(&this->motor_->waveforms);
+  if (!settings_saved || !waveforms_saved)
     ESP_LOGW(TAG, "The motor settings could not be saved");
 }
 

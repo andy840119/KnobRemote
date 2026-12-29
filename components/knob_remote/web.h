@@ -38,7 +38,7 @@ class Web
   using Callback = std::function<void(const std::string &command)>;
   enum Api : uint8_t { TEST, LIBRARY, DEBUG, APIS };
 
-  static constexpr size_t MAX_BODY = 1024;
+  static constexpr size_t MAX_BODY = 4096;
 
   void set_page(const uint8_t *data, size_t size) {
     this->page_ = data;

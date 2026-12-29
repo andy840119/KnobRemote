@@ -123,7 +123,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   int pulses_per_step_{1};
   float knob_position_{NAN};
   std::unique_ptr<Motor> motor_;
-  ESPPreferenceObject motor_preference_;
+  ESPPreferenceObject motor_preference_, waveforms_preference_;
   esphome::Trigger<bool> vibrate_trigger_;
 
   Web web_;

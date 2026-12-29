@@ -6,11 +6,14 @@
 
 namespace esphome::knob_remote {
 
-/// Reads and writes the registers of the vibration chip
+/// Reads and writes the registers of the vibration chip, and tells the time in ms
 class MotorBus {
  public:
   virtual bool read(uint8_t reg, uint8_t *value) = 0;
   virtual bool write(uint8_t reg, uint8_t value) = 0;
+  virtual uint32_t time() = 0;
+  /// Blocks, because the main loop is too slow to end a click of 10 ms in time
+  virtual void wait(uint32_t ms) = 0;
 };
 
 /// Kept when the power is off
@@ -19,8 +22,51 @@ struct MotorSettings {
   bool calibrated{false};
   uint8_t compensation{0}, back_emf{0}, gain{0};
   uint8_t drive_time{0x13};  ///< from the resonance of a linear motor
-  uint8_t short_effect{7};   ///< soft bump: the factory firmware of the JC3636F118 uses it for each step
-  uint8_t long_effect{14};   ///< strong buzz
+  /// 1 to 123, or from Motor::CUSTOM on the vibrations made by the user. Soft bump: the factory firmware of the JC3636F118 uses it for each step.
+  uint8_t short_effect{7};
+  uint8_t long_effect{14};  ///< strong buzz
+};
+
+/// A vibration made by the user instead of one of the effects in the chip
+struct Waveform {
+  static constexpr int MAX_STEPS = 8;
+  static constexpr int MAX_MS = 500;
+  enum class Brake : uint8_t { OFF, NORMAL, STRONG };
+  struct Step {
+    uint8_t strength;  ///< in %, 0 is a pause
+    uint16_t ms;
+  };
+  char name[32]{};             ///< for the web page
+  Brake brake{Brake::NORMAL};  ///< only for a linear motor
+  uint8_t count{1};
+  Step steps[MAX_STEPS]{{100, 10}};
+
+  bool is_valid() const {
+    if (this->brake > Brake::STRONG || this->count < 1 || this->count > MAX_STEPS)
+      return false;
+    for (int i = 0; i < this->count; i++) {
+      if (this->steps[i].strength > 100 || this->steps[i].ms < 1 || this->steps[i].ms > MAX_MS)
+        return false;
+    }
+    return true;
+  }
+};
+
+/// Kept when the power is off
+struct Waveforms {
+  static constexpr int MAX = 8;
+  uint8_t count{0};
+  Waveform list[MAX];
+
+  bool is_valid() const {
+    if (this->count > MAX)
+      return false;
+    for (int i = 0; i < this->count; i++) {
+      if (!this->list[i].is_valid())
+        return false;
+    }
+    return true;
+  }
 };
 
 /// A DRV2605 or DRV2605L with its motor. Plain C++, so that the check can be tested without the chip.
@@ -34,11 +80,16 @@ class Motor {
   enum class Result : uint8_t { NONE, LINEAR, ROTATING, UNKNOWN, NO_ANSWER };
   static constexpr int GUESSES = 2;
   static constexpr uint8_t MAX_EFFECT = 123;
+  static constexpr uint8_t CUSTOM = 128;  ///< the first of `waveforms`, the others follow
 
   explicit Motor(MotorBus *bus) : bus_(bus) {}
 
   MotorSettings settings;
+  Waveforms waveforms;
 
+  bool can_play(int effect) const {
+    return (effect >= 1 && effect <= MAX_EFFECT) || (effect >= CUSTOM && effect < CUSTOM + this->waveforms.count);
+  }
   bool is_ready() const { return this->ready_; }
   bool is_checking() const { return this->step_ != Step::IDLE; }
   Result result() const { return this->result_; }
@@ -48,7 +99,8 @@ class Motor {
   /// Write the settings to the chip. It can need a moment after a restart, so loop() repeats this.
   bool apply() {
     uint8_t status;
-    this->ready_ = this->bus_->read(STATUS, &status) && this->bus_->write(MODE, 0) && this->use_type_(this->settings.linear) &&
+    this->playing_ = false;
+    this->ready_ = this->bus_->read(STATUS, &status) && this->use_effects_() && this->use_type_(this->settings.linear) &&
                    this->bus_->write(LIBRARY, this->settings.linear ? 6 : 1);
     if (this->ready_ && this->settings.linear)
       this->ready_ = this->change_(CONTROL1, 0x1F, this->settings.drive_time);
@@ -74,8 +126,15 @@ class Motor {
   }
 
   void play(uint8_t effect) {
-    if (!this->ready_ || this->is_checking() || effect < 1 || effect > MAX_EFFECT)
+    if (!this->ready_ || this->is_checking() || !this->can_play(effect))
       return;
+    if (effect >= CUSTOM) {
+      this->waveform_ = this->waveforms.list[effect - CUSTOM];
+      this->play_waveform_();
+      return;
+    }
+    if (this->playing_)
+      this->end_waveform_();
     // The chip ignores a start while it still plays, so stop first
     this->bus_->write(GO, 0) && this->bus_->write(SEQUENCE, effect) && this->bus_->write(SEQUENCE + 1, 0) &&
         this->bus_->write(GO, 1);
@@ -97,6 +156,8 @@ class Motor {
 
   /// Returns true when a check has just ended
   bool loop(uint32_t now) {
+    if (this->playing_)
+      this->loop_waveform_();
     if (this->step_ == Step::IDLE) {
       if (!this->ready_ && this->tries_ < 20 && now - this->at_ >= 500) {
         this->at_ = now;
@@ -130,6 +191,7 @@ class Motor {
     BACK_EMF = 0x19,
     FEEDBACK = 0x1A,
     CONTROL1 = 0x1B,
+    CONTROL2 = 0x1C,
     CONTROL3 = 0x1D,
     CONTROL4 = 0x1E,
     PERIOD = 0x22,
@@ -137,6 +199,9 @@ class Motor {
   static constexpr uint8_t MODE_LEVEL = 5, MODE_CALIBRATE = 7, FAILED = 0x08;
   static constexpr int GUESS_HZ[GUESSES] = {150, 240};
   static constexpr int SAMPLES = 8;
+  static constexpr uint8_t BIDIRECTIONAL = 0x80, BRAKE_MASK = 0x70;
+  static constexpr uint8_t BRAKES[] = {0x70, 0x30, 0x50};  // as Waveform::Brake: off, 4x as after a reset, 8x
+  static constexpr int MAX_WAIT = 20, SETTLE_MS = 100;
 
   enum class Step : uint8_t { IDLE, GUESS, BUZZ, FINAL, ROTATING };
 
@@ -147,6 +212,64 @@ class Motor {
   bool use_type_(bool linear) {
     // Linear: the chip follows the swing of the motor. Rotating: its effects are made for a fixed voltage.
     return this->change_(FEEDBACK, 0x80, linear ? 0x80 : 0) && this->change_(CONTROL3, 0x29, linear ? 0x08 : 0x28);
+  }
+
+  /// Drive the motor at LEVEL. In the bidirectional mode, which the effects need, a linear motor gets nothing
+  /// below 0x80, so use the other mode: from 0 to 0xFF. The chip then brakes by itself when the level falls.
+  bool use_level_(bool linear) {
+    return this->bus_->write(GO, 0) && this->bus_->write(LEVEL, linear ? 0 : 0x80) &&
+           this->change_(CONTROL2, BIDIRECTIONAL, linear ? 0 : BIDIRECTIONAL) && this->bus_->write(MODE, MODE_LEVEL);
+  }
+  bool use_effects_() {
+    return this->bus_->write(MODE, 0) && this->bus_->write(LEVEL, 0) &&
+           this->change_(CONTROL2, BIDIRECTIONAL, BIDIRECTIONAL) &&
+           this->change_(FEEDBACK, BRAKE_MASK, BRAKES[static_cast<int>(Waveform::Brake::NORMAL)]);
+  }
+
+  void play_waveform_() {
+    this->playing_ = this->use_level_(this->settings.linear) &&
+                     this->change_(FEEDBACK, BRAKE_MASK, BRAKES[static_cast<int>(this->waveform_.brake)]);
+    if (!this->playing_) {
+      this->apply();
+      return;
+    }
+    this->index_ = 0;
+    this->write_step_();
+    this->loop_waveform_();
+  }
+
+  /// Sends the strength of the current step, and nothing after the last one
+  void write_step_() {
+    const int strength = this->index_ < this->waveform_.count ? this->waveform_.steps[this->index_].strength : 0;
+    this->bus_->write(LEVEL, this->settings.linear ? strength * 255 / 100 : 0x80 + strength * 127 / 100);
+    this->step_at_ = this->bus_->time();
+  }
+
+  /// Waits for the end of a step when it is near. Longer steps let the main loop go on.
+  void loop_waveform_() {
+    int waited = 0;
+    while (true) {
+      const bool last = this->index_ >= this->waveform_.count;
+      const int ms = last ? SETTLE_MS : this->waveform_.steps[this->index_].ms;
+      const int left = ms - static_cast<int>(this->bus_->time() - this->step_at_);
+      if (left > 0) {
+        if (last || waited + left > MAX_WAIT)
+          return;
+        this->bus_->wait(left);
+        waited += left;
+      }
+      if (last) {
+        this->end_waveform_();
+        return;
+      }
+      this->index_++;
+      this->write_step_();
+    }
+  }
+
+  void end_waveform_() {
+    this->playing_ = false;
+    this->use_effects_();
   }
 
   void calibrate_(Step step, bool linear, uint8_t drive_time, uint32_t now) {
@@ -175,7 +298,7 @@ class Motor {
       this->at_ = now;
       this->samples_ = 0;
       this->sum_ = this->low_ = this->high_ = 0;
-      if (!this->bus_->write(GO, 0) || !this->bus_->write(MODE, MODE_LEVEL) || !this->bus_->write(LEVEL, 0x80))
+      if (!this->use_level_(true) || !this->bus_->write(LEVEL, 0x80))
         this->finish_(Result::NO_ANSWER);
       return;
     }
@@ -212,8 +335,7 @@ class Motor {
     this->high_ = period > this->high_ ? period : this->high_;
     if (++this->samples_ < SAMPLES)
       return;
-    this->bus_->write(LEVEL, 0);
-    this->bus_->write(MODE, 0);
+    this->use_effects_();
     const bool steady = this->low_ > 0 && this->high_ - this->low_ <= 3;
     this->measured_[this->guess_] = steady ? std::lround(1e6f * SAMPLES / (this->sum_ * 98.46f)) : 0;
     if (++this->guess_ < GUESSES) {
@@ -256,6 +378,11 @@ class Motor {
   bool calibration_ok_[GUESSES]{};
   int measured_[GUESSES]{};
   int samples_{0}, sum_{0}, low_{0}, high_{0};
+  // The custom vibration
+  Waveform waveform_;  ///< a copy, because the list can change meanwhile
+  bool playing_{false};
+  int index_{0};  ///< the current step, or the number of steps while the motor stops
+  uint32_t step_at_{0};
 };
 
 }  // namespace esphome::knob_remote
