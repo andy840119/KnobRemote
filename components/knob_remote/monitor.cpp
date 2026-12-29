@@ -157,9 +157,13 @@ void Monitor::add(Times times) {
 }
 
 void Monitor::begin_picture(uint32_t now) {
-  this->picture_at_ = now;
-  this->numbers_changed_ |= this->resting_;
+  if (this->resting_) {
+    const uint32_t passed = now - this->picture_at_;
+    this->fps_ = (1000 + passed / 2) / passed;  // for something that blinks, for example
+    this->numbers_changed_ = true;
+  }
   this->resting_ = false;
+  this->picture_at_ = now;
 }
 
 bool Monitor::needs_update(uint32_t now) {
