@@ -42,7 +42,8 @@ MiddleReading::MiddleReading(Canvas &canvas, lv_obj_t *parent, Kind kind) : canv
   this->unit_ = add(canvas.text_m, style::text(), C, lines.value);
   this->left_ = add(canvas.text_s, style::text(), C - READING_SIDE_X, lines.detail);
   this->right_ = add(canvas.text_s, style::text(), C + READING_SIDE_X, lines.detail);
-  this->text_ = add(kind == Kind::CARD ? canvas.text_m : canvas.text_s, style::text(), C, C);
+  this->text_ = add(kind == Kind::CARD ? canvas.text_m : canvas.text_s,
+                    kind == Kind::DAY ? style::muted() : style::text(), C, C);
   this->footer_ = add(canvas.text_s, style::muted(), C, READING_FOOTER_Y, 212);
   lv_label_set_long_mode(this->footer_, LV_LABEL_LONG_MODE_SCROLL_CIRCULAR);
 }
@@ -59,7 +60,7 @@ void MiddleReading::set(const Value &value) {
     lv_label_set_text(this->icon_, value.icon.c_str());
     this->canvas_.move_label(this->icon_, this->canvas_.icon_font(lines.icon), C - (width + 10) / 2, lines.title);
   }
-  if (!value.icon.empty() && this->kind_ == Kind::SCREEN)
+  if (!value.icon.empty())
     lv_obj_set_style_text_color(this->icon_, Palette(value.hue).active, 0);
   if (value.value != this->shown_.value || value.unit != this->shown_.unit)
     this->canvas_.set_number(this->value_, this->unit_, value.value, value.unit, C, lines.value, true, 240);

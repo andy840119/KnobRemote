@@ -46,8 +46,8 @@ class ContainerInfoCard {
 /// below is not drawn again while the card is there, see Backdrop.
 class ContainerCard {
  public:
-  /// `parent` is a layer as large as the screen. `color` is Palette::level of the hue of the content, so that the card
-  /// stands out from the dimmed screen. A CarouselSlide in the card brings its own colours.
+  /// `parent` is a layer as large as the screen. `color` is Palette::option() of the hue of the content, so that the
+  /// card stands out from the dimmed screen. A CarouselSlide in the card brings its own colours.
   ContainerCard(Canvas &canvas, lv_obj_t *parent, lv_color_t color = style::bg());
   /// As large as the screen. It is cut at the sides of the card, but not at its round edge.
   lv_obj_t *content() { return this->content_; }

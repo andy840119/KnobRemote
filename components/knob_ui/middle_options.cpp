@@ -161,8 +161,7 @@ void MiddleOptions::draw_(lv_layer_t *layer) const {
     if (i < count) {
       const float near = std::max(0.0f, 1 - std::fabs(i - this->back_));
       const int hue = this->options_[i].hue;
-      color = style::tint(hue < 0 ? style::muted() : Palette(hue).active,
-                          style::OPTION_LOW + (style::OPTION_CURRENT - style::OPTION_LOW) * near);
+      color = Palette::option(hue, style::OPTION_LOW + (style::OPTION_CURRENT - style::OPTION_LOW) * near);
     }
     bands.lines.push_back(vertical ? C + (at - C) / style::OPTION_LEAN_V : at);
     bands.colors.push_back(color);

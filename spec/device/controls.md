@@ -78,7 +78,7 @@ flowchart TD
 
 全螢幕 UI 的中間是黑色，不隨數值改變。只有 Select 的選項和開啟的 Switch 有底色。Color 在中間另外放一個圓形色塊。
 
-唯讀元件是一張蓋在 panel 上的圓形卡片，整片是該 control 的顏色，圖示和文字都是白色，和後面變暗的 panel 清楚分開。沒有設定顏色時用灰色。
+唯讀元件是一張蓋在 panel 上的圓形卡片，底色和 Select、下拉欄目前的項目一樣，是該 control 的顏色混入 30%，和後面變暗的 panel 分得開，又不會太亮。圖示用該 control 的顏色，文字是白色。沒有設定顏色時用灰色。
 
 數值見 [constants/](../../design/device/constants/README.md#顏色)。
 

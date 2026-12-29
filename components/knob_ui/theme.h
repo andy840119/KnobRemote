@@ -196,7 +196,7 @@ inline lv_color_t warm_cool(float level) {
 /// The shades of one hue. Parts only get the hue.
 struct Palette {
   lv_color_t active, inactive, track;
-  lv_color_t level;  ///< with white text on it: the filled part of a slider in a panel, a card that can only be read
+  lv_color_t level;  ///< the filled part of a slider in a panel
 
   explicit Palette(int hue = HUE_NONE) {
     if (hue < 0) {
@@ -224,6 +224,12 @@ struct Palette {
     if (hue < 0)
       return lv_color_hex(light ? 0x30363C : 0x1C2024);
     return hsl(hue, 0.55f, light ? 0.20f : 0.12f);
+  }
+
+  /// The background of an option: `share` is OPTION_CURRENT or OPTION_LOW. Cards that can only be read are like the
+  /// current option.
+  static lv_color_t option(int hue, float share = style::OPTION_CURRENT) {
+    return style::tint(hue < 0 ? style::muted() : Palette(hue).active, share);
   }
 
   static lv_color_t hsl(int hue, float s, float l) {

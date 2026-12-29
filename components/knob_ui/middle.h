@@ -35,7 +35,7 @@ class MiddleReading final : public Part {
   struct Value {
     std::string title;
     std::string icon;  ///< beside the title: the character itself, see Canvas::glyph()
-    int hue{HUE_NONE};  ///< of the icon. On a card, which has the colour, it is white.
+    int hue{HUE_NONE};  ///< of the icon
     std::string value, unit;
     std::string left, right;  ///< below the value, beside each other
     std::string text;         ///< below the value, or in its place when there is none
