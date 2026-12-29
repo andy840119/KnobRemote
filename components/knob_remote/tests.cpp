@@ -222,7 +222,7 @@ bool Tests::on_display_command_(const std::string &command) {
       this->show_fps_now_();
     }
   }
-  if (known)
+  if (known && word != "brightness" && word != "show_fps")
     this->on_sending_changed_();
   return known;
 }
