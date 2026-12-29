@@ -1,0 +1,26 @@
+#debug { position: relative; margin-left: auto; }
+#debug-open.active { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+#debug-menu { position: absolute; z-index: 10; top: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 70px); overflow: auto; box-shadow: 0 8px 28px #0005; }
+#debug-menu > h3:first-of-type { margin-top: 0; }
+#debug-menu p { margin: 8px 0; }
+#debug-menu p:empty { display: none; }
+#debug-menu summary { cursor: pointer; color: var(--accent); }
+#debug-menu .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#debug-menu .check:has(:disabled) { color: var(--muted); }
+#debug-menu i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+#debug-drawing i { border: 2px solid var(--muted); border-radius: 50%; }
+#debug-drawing.active i { border-color: #35d07f; background: #35d07f; }
+#debug-picture img { display: block; width: 180px; margin: 8px 0; }
+#debug-frames-legend { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+/* The same colours as on the device, see monitor.cpp */
+.part-draw { background: #338ced; }
+.part-send { background: #e76624; }
+.part-wait { background: #00a888; }
+.part-other { background: #d28e05; }
+.cpu-0 { background: #e24d8b; }
+.cpu-1 { background: #9887ef; }
+
+.device-picture { position: relative; max-width: 400px; margin: 0 auto; }
+.paused-note { position: absolute; inset: 0; display: grid; align-content: center; gap: 6px; margin: 0; padding: 0 44px; border-radius: 50%; background: #000c; color: #fff; text-align: center; font-size: 14px; }
+.paused-note[hidden] { display: none; }
+.paused-note strong { font-size: 18px; }

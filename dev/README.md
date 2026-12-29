@@ -40,6 +40,7 @@ does not need Node. Do not edit it by hand.
 | --- | --- |
 | `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
 | `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
+| `debug/` | The **Debug** menu, for every part of the page (`/api/debug`): the speed on the screen of the device, a recording of it as JSON, and a copy of the picture |
 
 A new part of the page gets its own folder with its own `api.ts`. `main.ts` only starts the parts.
 

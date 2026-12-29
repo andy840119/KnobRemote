@@ -48,8 +48,8 @@ export function choices<K extends string>(id: string, names: Partial<Record<K, s
     button.setAttribute(role ? "aria-selected" : "aria-pressed", String(all.includes(button.dataset.key)));
 }
 
-export function saveFile(name: string, content: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
+export function saveFile(name: string, content: Blob) {
+  const url = URL.createObjectURL(content);
   h("a", { href: url, download: name }).click();
   URL.revokeObjectURL(url);
 }

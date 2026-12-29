@@ -1,6 +1,7 @@
-import { hasSending, type Display, type Pattern, type Speed } from "../api";
-import { $, choices, svg, tableRow } from "../../common/dom";
+import type { Pattern, Speed } from "../api";
+import { $, choices, svg } from "../../common/dom";
 import { bigText, C, middleText, pointer, track } from "../../common/drawing";
+import { openDebug } from "../../debug";
 import { page, send } from "../page";
 import type { Test } from "./test";
 
@@ -40,20 +41,6 @@ async function sendBrightness() {
   brightness.sending = false;
 }
 
-function drawSending(d: Display) {
-  $("sending").hidden = !hasSending(d);
-  if (!hasSending(d)) return;
-  choices("display-options", OPTIONS, (Object.keys(OPTIONS) as Option[]).filter((key) => d[key]),
-    (key) => send(`display ${key} ${page.state?.display?.[key] ? 0 : 1}`));
-  const percent = d.pictures ? ` (${(d.torn / d.pictures * 100).toFixed(1)}%)` : "";
-  $("display-numbers").replaceChildren(...[
-    ["螢幕更新", d.refresh_us ? `每 ${(d.refresh_us / 1000).toFixed(1)} ms` : "沒有更新訊號"],
-    ["目前 fps（每秒送出的畫面）", d.fps],
-    ["送一張最久", `${(d.longest_us / 1000).toFixed(1)} ms`],
-    ["可能撕裂的畫面", d.refresh_us ? `${d.torn} / ${d.pictures}${percent}` : "無法推算"],
-  ].map(tableRow));
-}
-
 export const display: Test = {
   name: "螢幕",
   picture({ display: d }) {
@@ -64,6 +51,7 @@ export const display: Test = {
   },
   setup() {
     slider().oninput = sendBrightness;
+    $("display-measure").onclick = openDebug;
   },
   draw({ display: d }) {
     if (!d) return;
@@ -75,6 +63,8 @@ export const display: Test = {
     // Not right after a change, because the device has to report the new value first
     if (!brightness.sending && performance.now() - brightness.changedAt > 1000) slider().value = String(d.brightness);
     $("brightness-value").textContent = `${slider().value}%`;
-    drawSending(d);
+    $("display-sending").hidden = d.in_step === undefined;
+    choices("display-options", OPTIONS, (Object.keys(OPTIONS) as Option[]).filter((key) => d[key]),
+      (key) => send(`display ${key} ${page.state?.display?.[key] ? 0 : 1}`));
   },
 };

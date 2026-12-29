@@ -1,4 +1,5 @@
-// What the device sends and takes, see Tests::to_json() in components/knob_remote/tests.cpp
+// What the device sends and takes, see Tests::to_json() in components/knob_remote/tests.cpp.
+// Only the tests. How fast the device draws is measured for every page, see ../debug/api.ts.
 
 export type Tab = "knob" | "touch" | "display" | "vibration" | "speaker" | "microphone" | "lights" | "battery";
 export type Direction = "left" | "right" | "up" | "down";
@@ -10,18 +11,7 @@ export type LightMode = "off" | "red" | "green" | "blue" | "white" | "one_by_one
 /** Number, time in µs, kind, detail, value */
 export type DeviceEvent = [id: number, us: number, kind: string, detail: string, value: number];
 
-/** Only there when the board collects complete pictures */
-interface Sending {
-  in_step: boolean;
-  from_bottom: boolean;
-  refresh_us: number;
-  fps: number;
-  pictures: number;
-  torn: number;
-  longest_us: number;
-}
-
-export interface Display extends Partial<Sending> {
+export interface Display {
   pattern: Pattern;
   speed: Speed;
   place: number;
@@ -29,8 +19,10 @@ export interface Display extends Partial<Sending> {
   limit: number;
   brightness: number;
   show_fps: boolean;
+  /** How pictures go to the screen, to find out why it flickers. Only there when the board collects complete pictures. */
+  in_step?: boolean;
+  from_bottom?: boolean;
 }
-export const hasSending = (display: Display): display is Display & Sending => display.pictures !== undefined;
 
 export interface Microphone {
   state: "off" | "starting" | "running" | "failed";

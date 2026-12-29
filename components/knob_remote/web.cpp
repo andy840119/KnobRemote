@@ -16,15 +16,26 @@ namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote.web";
 
-void Web::set_test(const std::string &json) {
+void Web::set_answer(Api api, const std::string &json) {
   LockGuard guard(this->lock_);
-  this->test_ = json;
+  this->parts_[api].answer = json;
 }
 
-std::string Web::get_test_() {
-  this->on_test_read_();
+void Web::set_recording(const uint8_t *data, size_t size) {
   LockGuard guard(this->lock_);
-  return this->test_;
+  this->recording_ = {data, size};
+}
+
+Web::File Web::get_recording_() {
+  LockGuard guard(this->lock_);
+  return this->recording_;
+}
+
+std::string Web::get_answer_(size_t api) {
+  if (this->parts_[api].on_read)
+    this->parts_[api].on_read();
+  LockGuard guard(this->lock_);
+  return this->parts_[api].answer;
 }
 
 #ifdef USE_ESP32
@@ -38,8 +49,8 @@ bool Web::canHandle(AsyncWebServerRequest *request) const {
   char buffer[AsyncWebServerRequest::URL_BUF_SIZE];
   const StringRef url = request->url_to(buffer);
   if (request->method() == HTTP_GET)
-    return url == "/" || url == "/api/test";
-  return request->method() == HTTP_POST && url == "/api/test";
+    return url == "/" || find_api_(url) < APIS || (url == SCREEN_PATH && this->screen_ != nullptr) || url == RECORDING_PATH;
+  return request->method() == HTTP_POST && find_api_(url) < APIS;
 }
 
 void Web::handleBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
@@ -63,8 +74,27 @@ void Web::handleRequest(AsyncWebServerRequest *request) {
     request->send(response);
     return;
   }
+  if (url == SCREEN_PATH) {
+    AsyncWebServerResponse *response =
+        request->beginResponse(200, "application/octet-stream", this->screen_, this->screen_size_);
+    response->addHeader("Cache-Control", "no-store");
+    request->send(response);
+    return;
+  }
+  if (url == RECORDING_PATH) {
+    const File file = this->get_recording_();
+    if (file.data == nullptr) {
+      request->send(404);
+      return;
+    }
+    AsyncWebServerResponse *response = request->beginResponse(200, "application/json", file.data, file.size);
+    response->addHeader("Cache-Control", "no-store");
+    request->send(response);
+    return;
+  }
+  const size_t api = find_api_(url);
   if (request->method() == HTTP_GET) {
-    request->send(request->beginResponse(200, "application/json", this->get_test_()));
+    request->send(request->beginResponse(200, "application/json", this->get_answer_(api)));
     return;
   }
 
@@ -73,6 +103,7 @@ void Web::handleRequest(AsyncWebServerRequest *request) {
     request->send(this->body_.empty() ? 400 : 503);
     return;
   }
+  this->body_api_ = api;
   this->job_ = Job::WAITING;
   for (int i = 0; i < 500 && this->job_.load() == Job::WAITING; i++)
     delay(10);
@@ -92,7 +123,7 @@ void Web::loop() {
     this->body_.clear();
     this->job_ = Job::NONE;
   } else if (job == Job::WAITING) {
-    this->on_test_(this->body_);
+    this->parts_[this->body_api_].on_command(this->body_);
     Job expected = Job::WAITING;
     if (!this->job_.compare_exchange_strong(expected, Job::DONE))
       this->job_ = Job::NONE;  // nobody waits for the answer any more
@@ -159,12 +190,22 @@ void Web::answer_(int client) {
     type = "text/html";
     extra = "Content-Encoding: gzip\r\n";
     body.assign(reinterpret_cast<const char *>(this->page_), this->page_size_);
-  } else if (line.rfind("GET /api/test ", 0) == 0) {
-    body = this->get_test_();
-  } else if (line.rfind("POST /api/test ", 0) == 0) {
-    this->on_test_(request.substr(header_end + 4, length));
   } else {
-    status = "404 Not Found";
+    const size_t space = line.find(' '), end = line.find(' ', space + 1);
+    const std::string method = line.substr(0, space), path = line.substr(space + 1, end - space - 1);
+    const size_t api = find_api_(path);
+    if (method == "GET" && path == SCREEN_PATH && this->screen_ != nullptr) {
+      type = "application/octet-stream";
+      body.assign(reinterpret_cast<const char *>(this->screen_), this->screen_size_);
+    } else if (method == "GET" && path == RECORDING_PATH && this->recording_.data != nullptr) {
+      body.assign(reinterpret_cast<const char *>(this->recording_.data), this->recording_.size);
+    } else if (method == "GET" && api < APIS) {
+      body = this->get_answer_(api);
+    } else if (method == "POST" && api < APIS) {
+      this->parts_[api].on_command(request.substr(header_end + 4, length));
+    } else {
+      status = "404 Not Found";
+    }
   }
   const std::string answer = "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\n" + extra +
                              "Connection: close\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
