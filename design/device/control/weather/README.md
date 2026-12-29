@@ -32,7 +32,7 @@
 
 換天的動畫和[切換 info card](../../../../spec/device/animation.md#切換-info-card) 相同，只在卡片裡播放：
 
-<img src="frames.svg" width="827" alt="換到下一天的五個瞬間：0、30、60、120、300 ms">
+<img src="frames.svg" width="827" alt="換到下一天的五個瞬間：0、60、150、300、600 ms">
 
 ## 背景顏色
 
