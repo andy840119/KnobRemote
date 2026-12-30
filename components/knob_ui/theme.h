@@ -61,11 +61,13 @@ static constexpr int ARC_R = 180;
 static constexpr int ARC_W = 34;
 static constexpr int POINTER_W = 46;
 static constexpr int POINTER_DEG = 8;
+inline constexpr float PUSH_DEG = 9;  ///< how far the pointer goes over the end of the ring
 static constexpr int SEAM_W = 2;      ///< of Lines::THIN
 static constexpr int BEFORE_DEG = 2;  ///< the gap at the value from before the change
 static constexpr int SPECTRUM_PARTS = 60;
 
 static constexpr uint32_t GLIDE_MS = 100;  ///< the longest way to the next step, see Glide
+inline constexpr uint32_t PUSH_OUT_MS = 60, PUSH_MS = 300;  ///< over the end of the ring, and with the way back
 
 // ring-trigger
 static constexpr int TRIGGER_W = 16;  ///< of the thin ring that waits
