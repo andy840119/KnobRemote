@@ -236,7 +236,7 @@ test("settings: the System page", async () => {
   await page.click("#apply");
   await saved(({ system }) => system.time_zone?.standard === -8 * 3600);
   assert.deepEqual(config.system, { ux: "normal", brightness: 80, night: true, night_from: "23:30", night_to: "07:00", night_brightness: 20, screen_timeout: 60,
-    battery_timeout: 15, battery_empty: 3300, battery_full: 4180, vibration: true, volume: 55, name: "bedroom", language: "zh-TW", time_zone: { id: "Asia/Taipei", standard: -28800 } });
+    battery_timeout: 15, vibration: true, volume: 55, name: "bedroom", language: "zh-TW", time_zone: { id: "Asia/Taipei", standard: -28800 } });
   await zone.selectOption("Europe/Berlin");
   await page.click("#apply");
   await saved(({ system }) => system.time_zone?.id === "Europe/Berlin");
@@ -265,12 +265,14 @@ test("settings: the System page", async () => {
 });
 
 test("settings: the voltages of the battery", async () => {
-  Object.assign(status, { battery: true, battery_state: "usb" });
+  Object.assign(status, { battery: true, battery_state: "usb", battery_default_empty_mv: 3400, battery_default_full_mv: 4150 });
   await page.reload();
   await button("System").click();
   await button("電池").click();
   await has("#battery-now", "用 USB 供電");
   assert.equal(await button("還沒有紀錄").count(), 2);
+  assert.deepEqual([await field("最高").inputValue(), await field("最低").inputValue()], ["4.15", "3.4"]);  // from the YAML
+  assert.ok(await button("恢復預設").isDisabled());
   Object.assign(status, { battery_state: "battery", battery_mv: 4000, battery_percent: 82, battery_lowest_mv: 3448, battery_highest_mv: 4123 });
   await page.locator("#battery-now", { hasText: "現在 4.00 V，裝置顯示 82%" }).waitFor({ timeout: 8000 });
   await button("填入最高紀錄 4.12 V").click();
@@ -283,7 +285,9 @@ test("settings: the voltages of the battery", async () => {
   await page.click("#apply");
   await saved(({ system }) => system.battery_empty === 3450 && system.battery_full === 4120);
   await button("恢復預設").click();
-  assert.equal(await field("最高").inputValue(), "4.18");
+  assert.equal(await field("最高").inputValue(), "4.15");
+  await page.click("#apply");
+  await saved(({ system }) => !("battery_empty" in system) && !("battery_full" in system));
   await button("清除紀錄（換電池時）").click();
   await sent("battery reset");
   assert.deepEqual(errors, []);

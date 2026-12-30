@@ -60,7 +60,7 @@ struct Config {
   int night_from{22 * 60}, night_to{7 * 60};  // minutes after midnight
   uint8_t night_brightness{20};               // %
   int battery_timeout_s{-1};                  // instead of screen_timeout_s while running on the battery. -1: the same
-  int battery_empty_mv{3300}, battery_full_mv{4180};  // 0 % and 100 %
+  int battery_empty_mv{0}, battery_full_mv{0};  // 0 % and 100 %. Both 0: as in the configuration of the board
   std::string host_name;                      // also finds the web page: <host_name>.local
   Language language{Language::TRADITIONAL_CHINESE};
   TimeZone time_zone;

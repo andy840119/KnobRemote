@@ -14,9 +14,9 @@ export interface System {
   screen_timeout: number;
   /** Instead of screen_timeout while running on the battery. -1: the same */
   battery_timeout?: number;
-  /** mV at 0 % and at 100 % */
-  battery_empty: number;
-  battery_full: number;
+  /** mV at 0 % and at 100 %. Both, or none: then those in the YAML of the board */
+  battery_empty?: number;
+  battery_full?: number;
   vibration: boolean;
   /** %, 0 for no sound */
   volume: number;
@@ -45,7 +45,7 @@ export interface Config {
 }
 
 export const EMPTY = (): Config => ({ version: 1, pages: [],
-  system: { ux: "normal", brightness: 80, night: false, night_from: "22:00", night_to: "07:00", night_brightness: 20, screen_timeout: 60, battery_timeout: -1, battery_empty: 3300, battery_full: 4180,
+  system: { ux: "normal", brightness: 80, night: false, night_from: "22:00", night_to: "07:00", night_brightness: 20, screen_timeout: 60, battery_timeout: -1,
     vibration: true, volume: 70, name: "", language: "zh-TW", time_zone: null },
   theme: { light: false },
   shade: [{ id: "s1", type: "brightness" }, { id: "s2", type: "settings" }] });

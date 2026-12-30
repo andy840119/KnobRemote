@@ -19,6 +19,9 @@ export interface Status {
   /** Only while it runs on the battery */
   battery_mv?: number;
   battery_percent?: number;
+  /** 0 % and 100 % in the YAML of the board */
+  battery_default_empty_mv?: number;
+  battery_default_full_mv?: number;
   /** What the battery has had so far */
   battery_lowest_mv?: number;
   battery_highest_mv?: number;

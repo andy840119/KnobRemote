@@ -183,6 +183,8 @@ void KnobRemote::set_status_() {
       doc["battery_mv"] = std::lround(battery->voltage() * 1000);
       doc["battery_percent"] = battery->percent();
     }
+    doc["battery_default_empty_mv"] = std::lround(battery->default_range().empty * 1000);
+    doc["battery_default_full_mv"] = std::lround(battery->default_range().full * 1000);
     if (const Battery::Seen &seen = battery->seen(); seen.highest_mv != 0) {
       doc["battery_lowest_mv"] = seen.lowest_mv;
       doc["battery_highest_mv"] = seen.highest_mv;

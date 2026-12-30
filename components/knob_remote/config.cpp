@@ -44,10 +44,11 @@ static void read_system(JsonVariantConst system, Config &config, std::vector<Con
   config.night_to = read_time(system["night_to"], config.night_to);
   config.night_brightness = std::clamp(system["night_brightness"] | 20, 5, 100);
   config.battery_timeout_s = std::clamp(system["battery_timeout"] | -1, -1, 3600);
-  config.battery_empty_mv = system["battery_empty"] | config.battery_empty_mv;
-  config.battery_full_mv = system["battery_full"] | config.battery_full_mv;
-  if (config.battery_empty_mv < MIN_BATTERY_MV || config.battery_full_mv > MAX_BATTERY_MV ||
-      config.battery_full_mv < config.battery_empty_mv + MIN_BATTERY_RANGE_MV)
+  config.battery_empty_mv = system["battery_empty"] | 0;
+  config.battery_full_mv = system["battery_full"] | 0;
+  const bool own_battery_range = config.battery_empty_mv != 0 || config.battery_full_mv != 0;
+  if (own_battery_range && (config.battery_empty_mv < MIN_BATTERY_MV || config.battery_full_mv > MAX_BATTERY_MV ||
+      config.battery_full_mv < config.battery_empty_mv + MIN_BATTERY_RANGE_MV))
     errors.push_back({"", "battery_invalid"});
   config.host_name = read_string(system["name"]);
   if (!config.host_name.empty() && !valid_host_name(config.host_name))

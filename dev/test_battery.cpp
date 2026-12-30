@@ -29,7 +29,7 @@ int main() {
   // A battery that is empty at 3.5 V and full at 4.1 V
   auto check_range = [&](float voltage, int percent) {
     Battery battery;
-    battery.set_range(3.5f, 4.1f);
+    battery.set_default_range({3.5f, 4.1f});
     battery.set_voltage(voltage);
     if (battery.percent() == percent)
       return;
@@ -41,6 +41,19 @@ int main() {
   check_range(3.5f + (3.87f - 3.30f) / 0.88f * 0.6f, 60);
   check_range(4.1f, 100);
   check_range(4.2f, 100);
+  {
+    // The range of the user wins, until it is taken back
+    Battery battery;
+    battery.set_default_range({3.5f, 4.1f});
+    battery.set_voltage(4.1f);
+    battery.set_range({3.3f, 4.3f});
+    const int own = battery.percent();
+    battery.set_range(battery.default_range());
+    if (own >= 100 || battery.percent() != 100) {
+      printf("FAIL the range of the user: %d %%, then %d %%\n", own, battery.percent());
+      failures++;
+    }
+  }
   // What it has had so far, without a single reading from between USB and the battery
   auto check_seen = [&](const char *name, std::initializer_list<float> voltages, int lowest, int highest) {
     Battery battery;

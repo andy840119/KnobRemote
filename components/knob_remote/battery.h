@@ -18,6 +18,10 @@ class Battery {
   struct Seen {
     uint16_t lowest_mv{0}, highest_mv{0};
   };
+  /// The voltages of 0 % and 100 %
+  struct Range {
+    float empty{3.30f}, full{4.18f};
+  };
   static constexpr const char *STATE_KEYS[] = {"unknown", "battery", "usb", "implausible"};
 
   void set_voltage(float voltage) {
@@ -34,11 +38,14 @@ class Battery {
   float voltage() const { return this->voltage_; }
   const Seen &seen() const { return this->seen_; }
   void set_seen(const Seen &seen) { this->seen_ = seen; }
-  /// Where this battery is empty and full, as the user has measured it
-  void set_range(float empty, float full) {
-    this->empty_ = empty;
-    this->full_ = full;
+  /// The range that the configuration of the board gives
+  const Range &default_range() const { return this->default_range_; }
+  void set_default_range(const Range &range) {
+    this->default_range_ = range;
+    this->range_ = range;
   }
+  /// The range that is used: that of the board, or what the user has measured
+  void set_range(const Range &range) { this->range_ = range; }
 
   State state() const {
     if (std::isnan(this->voltage_))
@@ -50,7 +57,8 @@ class Battery {
     return this->voltage_ > 4.4f ? State::USB : State::BATTERY;
   }
 
-  /// Roughly how full a lithium battery with this voltage is. The curve is stretched to the range. The voltage drops while the device needs much power.
+  /// Roughly how full a lithium battery with this voltage is. The curve is stretched to the range.
+  /// The voltage drops while the device needs much power.
   int percent() const {
     struct Point {
       float voltage;
@@ -60,7 +68,7 @@ class Battery {
                                       {3.87f, 60}, {3.92f, 70}, {3.98f, 80}, {4.06f, 90}, {4.18f, 100}};
     static constexpr size_t POINTS = sizeof(CURVE) / sizeof(CURVE[0]);
     const float bottom = CURVE[0].voltage, top = CURVE[POINTS - 1].voltage;
-    const float voltage = bottom + (this->voltage_ - this->empty_) / (this->full_ - this->empty_) * (top - bottom);
+    const float voltage = bottom + (this->voltage_ - this->range_.empty) / (this->range_.full - this->range_.empty) * (top - bottom);
     if (!(voltage > bottom))
       return 0;
     for (size_t i = 1; i < POINTS; i++) {
@@ -77,7 +85,7 @@ class Battery {
   float voltage_{NAN};
   uint16_t last_mv_{0};  ///< 0: it was not the battery
   Seen seen_;
-  float empty_{3.30f}, full_{4.18f};
+  Range default_range_, range_;
 };
 
 }  // namespace esphome::knob_remote
