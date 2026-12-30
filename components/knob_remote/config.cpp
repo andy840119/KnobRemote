@@ -4,6 +4,9 @@
 #include <cstdio>
 #include <iterator>
 
+#include "countdown.h"
+#include "sounds.h"
+
 #include "esphome/components/json/json_util.h"
 
 namespace esphome::knob_remote {
@@ -13,6 +16,12 @@ static constexpr size_t MAX_SHADE_ITEMS = 10;
 static constexpr int MIN_BATTERY_MV = 2500, MAX_BATTERY_MV = 4400, MIN_BATTERY_RANGE_MV = 100;
 
 static std::string read_string(JsonVariantConst v) { return v.is<const char *>() ? v.as<std::string>() : ""; }
+
+static int read_hue(JsonVariantConst v, int fallback) {
+  if (!v.is<int>())
+    return fallback;
+  return std::clamp(v.as<int>(), HUE_NONE, 360);
+}
 
 bool valid_host_name(const std::string &name) {
   return !name.empty() && name.size() <= 31 && name.front() != '-' && name.back() != '-' &&
@@ -39,6 +48,7 @@ static void read_system(JsonVariantConst system, Config &config, std::vector<Con
   config.vibration = system["vibration"] | true;
   // Older settings only have a switch
   config.volume = std::clamp(system["volume"] | (system["sound"] | true ? config.volume : 0), 0, 100);
+  config.timer_sound = std::max(find_sound(read_string(system["timer_sound"]).c_str()), 0);
   config.night = system["night"] | false;
   config.night_from = read_time(system["night_from"], config.night_from);
   config.night_to = read_time(system["night_to"], config.night_to);
@@ -65,15 +75,29 @@ static void read_system(JsonVariantConst system, Config &config, std::vector<Con
   config.time_zone.end = read_change(zone["end"]);
 }
 
+/// Without them, the usual ones stay
+static void read_timer_steps(JsonVariantConst src, Config &config, std::vector<ConfigError> &errors) {
+  if (!src.is<JsonArrayConst>())
+    return;
+  config.timer_steps.parts.clear();
+  if (src.size() <= TimeSteps::MAX_PARTS) {
+    for (JsonVariantConst part : src.as<JsonArrayConst>())
+      config.timer_steps.parts.push_back({part["until"] | 0, part["step"] | 0});
+  }
+  if (!config.timer_steps.is_valid())
+    errors.push_back({"", "timer_steps_invalid"});
+}
+
 static void read_shade(JsonVariantConst src, Config &config, std::vector<ConfigError> &errors) {
   using Kind = ShadeItem::Kind;
   static constexpr std::pair<const char *, Kind> KINDS[] = {
       {"settings", Kind::SETTINGS},   {"brightness", Kind::BRIGHTNESS}, {"screen_off", Kind::SCREEN_OFF},
       {"vibration", Kind::VIBRATION}, {"sound", Kind::SOUND},           {"address", Kind::ADDRESS},
+      {"timer", Kind::TIMER},
   };
   if (!src.is<JsonArrayConst>()) {
     // Settings that were saved before the shade could be changed
-    for (const Kind kind : {Kind::BRIGHTNESS, Kind::SETTINGS})
+    for (const Kind kind : {Kind::BRIGHTNESS, Kind::TIMER, Kind::SETTINGS})
       config.shade.emplace_back().kind = kind;
     return;
   }
@@ -91,6 +115,11 @@ static void read_shade(JsonVariantConst src, Config &config, std::vector<ConfigE
       continue;
     }
     item.kind = known->second;
+    item.name = read_string(item_src["name"]);
+    item.icon = read_string(item_src["icon"]);
+    item.hue = read_hue(item_src["hue"], HUE_INHERIT);
+    if (item_src["seconds"].is<int>())
+      item.seconds = std::clamp(item_src["seconds"].as<int>(), 1, Countdown::MAX_SECONDS);
   }
 }
 
@@ -98,6 +127,7 @@ static bool read_config(JsonObject root, Config &config, std::vector<ConfigError
   read_system(root["system"], config, errors);
   config.light = root["theme"]["light"] | false;
   read_shade(root["shade"], config, errors);
+  read_timer_steps(root["timer"]["steps"], config, errors);
   return true;
 }
 

@@ -1,4 +1,4 @@
-"""Tests the pull-down shade: its items and the settings of the device, with the helpers of test_simulator.py.
+"""Tests the pull-down shade: its items, the timers and the settings of the device, with the helpers of test_simulator.py.
 
     python dev/test_shade.py <path of the compiled program> [folder for screenshots]
 """
@@ -10,21 +10,29 @@ import sys
 
 from test_simulator import ENV, drag, flick, main, press, release, tap, turn, web
 
-def settings(shade=None, **system):
+NOODLES, FREE, EGG = "s2", "s3", "s4"
+
+
+def timer(id, name="", seconds=None, icon="", hue=None):
+    return {"id": id, "type": "timer", "name": name, "icon": icon, "hue": hue, "seconds": seconds}
+
+
+def settings(shade=None, steps=None, **system):
     return {
         "version": 1,
         "system": {"ux": "normal", "brightness": 80, "screen_timeout": 60, "vibration": True, **system},
         "theme": {"hue": 210}, "pages": [], **({} if shade is None else {"shade": shade}),
+        **({} if steps is None else {"timer": {"steps": [{"until": until, "step": step} for until, step in steps]}}),
     }
 
 
 SHADE = [
     {"id": "s1", "type": "settings"},
-    {"id": "s2", "type": "brightness"},
-    {"id": "s3", "type": "vibration"},
-    {"id": "s4", "type": "sound"},
-    {"id": "s5", "type": "screen_off"},
-    {"id": "s6", "type": "address"},
+    timer(NOODLES, "泡麵", 300, "noodles", 30),
+    timer(FREE),
+    timer(EGG, seconds=3, icon="egg-outline", hue=60),
+    {"id": "s5", "type": "sound"},
+    {"id": "s6", "type": "screen_off"},
 ]
 
 
@@ -53,8 +61,11 @@ async def run(program, shots):
     # ---- Which items there are
     status, body = await web("/api/config", settings([{"id": "x", "type": "teapot"}]))
     check("an unknown item is refused", (status, json.loads(body)["errors"]), (422, [{"where": "x", "code": "type_unknown"}]))
-    status, body = await web("/api/config", settings([{"id": f"t{i}", "type": "settings"} for i in range(11)]))
+    status, body = await web("/api/config", settings([timer(f"t{i}") for i in range(11)]))
     check("too many items are refused", (status, json.loads(body)["errors"]), (422, [{"where": "", "code": "too_many_shade_items"}]))
+    for name, steps in {"that go back": [(60, 10), (30, 5)], "longer than their part": [(60, 90)], "of nothing": []}.items():
+        status, body = await web("/api/config", settings([], steps))
+        check(f"steps {name} are refused", (status, json.loads(body)["errors"]), (422, [{"where": "", "code": "timer_steps_invalid"}]))
     check("without any item", (await web("/api/config", settings([])))[0], 200)
     await flick(0, 100)
     await shot("shade-only-settings")
@@ -63,11 +74,11 @@ async def run(program, shots):
 
     # ---- From the web page
     post = lambda command: web("/api/status", command.encode())
-    await post("shade s4")
-    await shot("web-shade-volume")
+    await post(f"shade {FREE}")
+    await shot("web-shade-timer")
     await tap(180, 180)
     await asyncio.sleep(0.3)
-    await post("shade s2")  # also closes what is open
+    await post(f"shade {NOODLES}")  # also closes what is open
     await shot("web-shade-other")
     await post("shade new")  # not applied yet
     await shot("web-shade-unknown")
@@ -120,27 +131,106 @@ async def run(program, shots):
     check("the web page learns what was changed", (status["screen_timeout"], status["vibration_on"], status["volume"] < 70), (300, True, True))
     await tap(180, 330)  # Back
 
-    # ---- One setting for each item
+    # ---- Timers
     await move(1)
-    await shot("shade-brightness")
+    await shot("shade-timer-named")
+    await tap(180, 180)
+    await shot("timer-fixed", 1.2)
+    await turn(4)
+    await shot("timer-more")  # 1 minute more: 15 s for each step below 5 minutes, then 1 minute
+    await shot("timer-more-later", 1.2)  # the name is back, the gap is gone
+    await turn(1)
+    await shot("timer-pushed", 0)
+    await shot("timer-more-again")
+    await press(110, 170)
+    await turn(3)
+    await shot("timer-minutes-held")
+    await release()
+    await asyncio.sleep(0.3)
+    await press(250, 170)
+    await turn(-7)
+    await shot("timer-seconds-held")
+    await release()
+    await shot("timer-released")
+    await tap(180, 180)
+    await turn(-1)
+    await shot("timer-paused")
+    await tap(180, 330)  # Cancel
+    await shot("timer-cancelled")  # to choose the time again
+    await turn(2)
+    await shot("timer-fixed-changed")
+    await tap(180, 330)  # Back
+    await shot("shade-timer-cancelled")
     await tap(180, 180)
     await asyncio.sleep(0.4)
-    await flick(0, 100)  # it was opened from the shade
-    await shot("shade-below-brightness")
+    await tap(180, 330)  # Home
+    await shot("home-timer-left")
+    await turn(1)
+    await flick(0, 100)
+    await shot("shade-timer-runs")  # it starts with the timer
+    await flick(0, -100)
+    await asyncio.sleep(0.4)
+    await tap(180, 25)
+    await shot("timer-from-home")
+    await flick(0, 100)
+    await shot("shade-over-timer")  # it goes on
+    await tap(180, 180)
+    await asyncio.sleep(0.4)
+    await flick(0, -100)
+    await shot("home-again")
+    await flick(0, 100)
     await move(1)
+    await shot("shade-timer-free")
     await tap(180, 180)
-    await shot("shade-vibration-off")
-    check("a tap switches it", (await system())["vibration"], False)
+    await shot("timer-free")
+    await turn(-6)
+    await shot("timer-free-short")
+    await turn(16)
+    await shot("timer-free-hour")
+    await turn(40)
+    await shot("timer-free-longest")
+    await flick(0, 100)  # it was opened from the shade
+    await shot("shade-below-timer")
     await tap(180, 180)
+    await asyncio.sleep(0.4)
+    await tap(180, 330)  # Back
+    await shot("shade-timer-back")  # 5 minutes again
+    await tap(180, 180)
+    await turn(10)
+    await tap(180, 180)
+    await shot("timer-free-runs")
+    await flick(0, -100)
+    await flick(0, 100)
+    await asyncio.sleep(0.4)
+    await move(2)
+    await shot("shade-timer-fixed")
+    await tap(180, 180)
+    await shot("time-is-up", 3.6)
+    await tap(180, 180)
+    await shot("after-time-is-up")  # to choose the time again
+    await tap(180, 330)
+    await shot("shade-after-time-is-up")
     await move(1)
     await shot("shade-volume")
     await move(1)
     await shot("shade-screen-off")
-    await move(1)
+    # New settings leave the timers that run
+    noodles = timer(NOODLES, "泡麵計時很長的名字", 2, "noodles", 30)
+    await web("/api/config", settings([timer(FREE), noodles], [(3600, 1)]))
+    await flick(0, 100)
+    await shot("shade-timer-goes-on")
     await tap(180, 180)
-    await shot("address-from-shade")
+    await asyncio.sleep(0.4)
+    await tap(180, 180)
+    await asyncio.sleep(0.4)
+    await tap(180, 330)  # Cancel
+    await asyncio.sleep(0.4)
+    await tap(180, 180)  # and start again
+    await shot("time-is-up-long-name", 2.6)
+    await tap(180, 180)
+    await asyncio.sleep(0.4)
     await tap(180, 330)
-    await shot("shade-address")
+    await asyncio.sleep(0.4)
     await flick(0, -100)
 
     # ---- The screen turns off by the setting, and Knob UX

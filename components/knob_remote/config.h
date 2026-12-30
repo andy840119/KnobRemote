@@ -6,14 +6,16 @@
 #include <vector>
 
 #include "texts.h"
+#include "time_steps.h"
 
 // The objects the user edits on the web page. See spec/model/.
 // Plain C++: nothing in this file depends on LVGL.
 
 namespace esphome::knob_remote {
 
-/// Hue 0-360, or this one
-static constexpr int HUE_NONE = -1;  ///< white and grey
+/// Hue 0-360, or one of these.
+static constexpr int HUE_INHERIT = -2;  ///< not set: use the usual one (JSON null)
+static constexpr int HUE_NONE = -1;     ///< white and grey
 
 /// A setting of the device on its full-screen UI
 enum class ControlType : uint8_t { SLIDER, TEXT_SELECT };
@@ -30,10 +32,15 @@ struct Control {
   bool menu{false};       ///< a tap opens the option
 };
 
-/// Something in the pull-down shade: a setting of the device, or all of them
+/// Something in the pull-down shade: a setting of the device, all of them, or a tool
 struct ShadeItem {
-  enum class Kind : uint8_t { SETTINGS, BRIGHTNESS, SCREEN_OFF, VIBRATION, SOUND, ADDRESS } kind{Kind::SETTINGS};
+  enum class Kind : uint8_t { SETTINGS, BRIGHTNESS, SCREEN_OFF, VIBRATION, SOUND, ADDRESS, TIMER } kind{Kind::SETTINGS};
   std::string id;
+  // Only TIMER
+  std::string name;
+  std::string icon;
+  int hue{HUE_INHERIT};
+  int seconds{0};  ///< 0: the user chooses the time on the device
 };
 
 /// Rules of a time zone, as the web page finds them. Seconds are positive to the west, like in POSIX.
@@ -55,6 +62,7 @@ struct Config {
   uint32_t screen_timeout_s{60};  // 0: never
   bool vibration{true};
   uint8_t volume{70};  // %. 0: no sound
+  int timer_sound{0};  // of SOUNDS, when the time is up
   // At night, another brightness
   bool night{false};
   int night_from{22 * 60}, night_to{7 * 60};  // minutes after midnight
@@ -66,6 +74,7 @@ struct Config {
   TimeZone time_zone;
   bool light{false};
   std::vector<ShadeItem> shade;  // in this order
+  TimeSteps timer_steps;         // of all timers
 };
 
 /// One problem that stops the settings from being applied. The web page turns the code into text.

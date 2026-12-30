@@ -4,8 +4,8 @@
 control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
 and is set up from a web page on the device itself.
 
-> **Status: prototype.** The firmware runs on the first board. It has the pull-down shade with the settings of the device,
-> a web page to set them up, a test for each part of the hardware, and a preview of the
+> **Status: prototype.** The firmware runs on the first board. It has the pull-down shade with timers and the settings of the
+> device, a web page to set them up, a test for each part of the hardware, and a preview of the
 > [UI library](components/knob_ui/README.md). Home is still empty: pages, controls and the connection to Home Assistant
 > come next, so the pictures and the configuration below show the plan.
 
@@ -55,7 +55,7 @@ packages:                         # ESPHome built-in: include YAML files from ou
 ```
 
 Pages, controls, colours, and what the pull-down shade has are not part of the YAML. You set them up on the
-device's web page. For now that is the shade and the settings of the device.
+device's web page. For now that is the shade, its timers and the settings of the device.
 
 ### Override something that is not a variable
 

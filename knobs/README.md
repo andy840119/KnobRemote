@@ -28,7 +28,7 @@ at the top of the file.
 
 | Variable | Meaning |
 | --- | --- |
-| `enable_sound` | Use the speaker. The web page then has the volume |
+| `enable_sound` | Use the speaker. The web page then has the volume and the sounds |
 | `enable_vibration` | Use the vibration motor. The web page can then turn vibration on or off |
 | `enable_battery` | Use the battery. The web page can then set the sleep and wake behaviour |
 

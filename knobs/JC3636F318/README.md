@@ -90,7 +90,7 @@ signal, try `from_bottom: false`.
 
 ## Pull-down shade
 
-Swipe down on nearly every screen. What it has is chosen on the web page.
+Swipe down on nearly every screen. Its settings and timers are chosen on the web page.
 
 - **Time:** comes from Home Assistant, so it is empty until the first connection.
 - **Battery:** only shown while the device runs on it. With USB plugged in, its level cannot be read.
