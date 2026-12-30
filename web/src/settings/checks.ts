@@ -19,7 +19,7 @@ export const validHostName = (name: string) => name.length <= 31 && /^[a-z0-9]([
 /** As in config.cpp */
 export function batteryError() {
   const { battery_empty: empty, battery_full: full } = store.config.system;
-  if (empty === undefined && full === undefined) return false;
+  if (!store.device.use_adc_battery_calculator || (empty === undefined && full === undefined)) return false;
   return empty === undefined || full === undefined || empty < 2500 || full > 4400 || full < empty + 100;
 }
 export function shadeError(item: ShadeItem): string | null {

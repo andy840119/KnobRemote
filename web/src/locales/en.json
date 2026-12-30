@@ -121,7 +121,6 @@
   },
   "system": {
     "battery": {
-      "not_enabled": "The battery of this device is not in use",
       "description": "The device keeps the highest and lowest voltage that it has measured on the battery. Charge it fully, unplug USB, use it until it turns off by itself, then plug USB in and come back here.",
       "voltage_full": "Voltage at 100% (V)",
       "voltage_empty": "Voltage at 0% (V)",
@@ -130,6 +129,7 @@
       "on_usb": "USB supplies the device now, so the battery cannot be measured. Unplug USB.",
       "no_record": "Nothing measured yet",
       "now": "Now {volts} V, the device shows {percent}%",
+      "now_level": "Now {percent}%",
       "use_highest": "Use the highest so far, {volts} V",
       "use_lowest": "Use the lowest so far, {volts} V"
     },

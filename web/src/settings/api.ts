@@ -12,13 +12,17 @@ export interface Status {
   volume?: number;
   /** `vibration` says whether it has a motor */
   vibration_on?: boolean;
-  /** It has a speaker, and measures a battery */
+  /** It has a speaker */
   speaker?: boolean;
-  battery?: boolean;
+  /** Its level is known */
+  has_battery?: boolean;
   battery_state?: "unknown" | "battery" | "usb" | "implausible";
   /** Only while it runs on the battery */
-  battery_mv?: number;
   battery_percent?: number;
+  /** The level is calculated from the voltage. Only then it has the voltages below. */
+  use_adc_battery_calculator?: boolean;
+  /** Only while it runs on the battery */
+  battery_mv?: number;
   /** 0 % and 100 % in the YAML of the board */
   battery_default_empty_mv?: number;
   battery_default_full_mv?: number;

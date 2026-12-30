@@ -210,7 +210,7 @@ test("settings: the light theme, and the brightness set on the device", async ()
 });
 
 test("settings: the System page", async () => {
-  Object.assign(status, { battery: true, speaker: true, update: true, volume: 40, night_brightness: 20, built: "2026-12-29", esphome: "2026.12.0" });
+  Object.assign(status, { has_battery: true, speaker: true, update: true, volume: 40, night_brightness: 20, built: "2026-12-29", esphome: "2026.12.0" });
   await page.reload();
   await button("System").click();
   assert.deepEqual(await page.locator("#system-list h3, #system-list button").allTextContents(),
@@ -266,7 +266,7 @@ test("settings: the System page", async () => {
 });
 
 test("settings: the voltages of the battery", async () => {
-  Object.assign(status, { battery: true, battery_state: "usb", battery_default_empty_mv: 3400, battery_default_full_mv: 4150 });
+  Object.assign(status, { has_battery: true, use_adc_battery_calculator: true, battery_state: "usb", battery_default_empty_mv: 3400, battery_default_full_mv: 4150 });
   await page.reload();
   await button("System").click();
   await button("電池").click();
@@ -291,6 +291,19 @@ test("settings: the voltages of the battery", async () => {
   await saved(({ system }) => !("battery_empty" in system) && !("battery_full" in system));
   await button("清除紀錄（換電池時）").click();
   await sent("battery reset");
+  // With a sensor for the level there are no voltages, and without a battery nothing at all
+  status = { ...status, use_adc_battery_calculator: false, battery_mv: undefined, battery_percent: 64 };
+  await page.reload();
+  await button("System").click();
+  await button("電池").click();
+  await has("#battery-now", "現在 64%");
+  assert.equal(await page.locator("#system-battery input, #system-battery button").count(), 0);
+  status = { ...status, has_battery: false };
+  await page.reload();
+  await button("System").click();
+  await button("聲音").waitFor();
+  await has("#link", "已連上裝置");
+  assert.equal(await button("電池").count(), 0);
   assert.deepEqual(errors, []);
 });
 

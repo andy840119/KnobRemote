@@ -1,6 +1,6 @@
 # JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
 #
-# In development, being tested on the board. The web page has a test for each part: System > 硬體測試.
+# Status: Tested (see knobs/README.md). The web page has a test for each part: System > 硬體測試.
 # The pins and driver chips come from a hardware test config for this board.
 #
 # Variables:
@@ -177,8 +177,8 @@ time:
 # Without a battery: `adc_battery_calculator: !remove` in your own file.
 adc_battery_calculator:           # Also in this repository
   battery_voltage: battery_voltage
-  battery_empty_voltage: 3.30V    # 0 %. Both are usual values for a lithium battery, not measured on this board yet
-  battery_full_voltage: 4.18V     # 100 %
+  battery_empty_voltage: 3.30V    # 0 %. A usual value for a lithium battery, not measured on this board yet
+  battery_full_voltage: 4.13V     # 100 %. The highest voltage measured on this board
 
 # ---------------- KnobRemote ----------------
 

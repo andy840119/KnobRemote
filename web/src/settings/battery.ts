@@ -28,8 +28,10 @@ function voltage(label: string, key: Key) {
 }
 
 export function batterySettings(): Children[] {
-  if (!store.device.battery) return [h("p.muted", {}, t("system.battery.not_enabled"))];
-  return [h("p", { id: "battery-now", role: "status" }),
+  const now = h("p", { id: "battery-now", role: "status" });
+  // A sensor for the level needs no voltages
+  if (!store.device.use_adc_battery_calculator) return [now];
+  return [now,
     h("p.muted.small", {}, t("system.battery.description")),
     h("h3", {}, t("system.battery.voltage_full")), voltage(t("common.highest"), "battery_full"),
     h("h3", {}, t("system.battery.voltage_empty")), voltage(t("common.lowest"), "battery_empty"),
@@ -52,7 +54,9 @@ export function drawBattery() {
   if (!find("battery-now")) return;
   const { battery_state: state, battery_mv: mv, battery_percent: percent } = store.device;
   $("battery-now").textContent = mv !== undefined ? t("system.battery.now", { volts: volts(mv), percent })
+    : percent !== undefined ? t("system.battery.now_level", { percent })
     : state === "usb" ? t("system.battery.on_usb") : state === "implausible" ? t("common.implausible") : t("common.measuring");
+  if (!find("battery-error")) return;
   for (const key of ["battery_full", "battery_empty"] as const) {
     const mv = seen[key](), button = $<HTMLButtonElement>(`use-${key}`);
     button.disabled = mv === undefined;
