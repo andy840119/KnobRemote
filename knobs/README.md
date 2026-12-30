@@ -23,6 +23,8 @@ Include `config.yaml` and override only what you need. See [Usage](../README.md#
 | Beta | Being adapted. Only simple checks were done on the board, not every part is tested. The README of the board says why it is already here and what is missing |
 | Tested | The configuration was tested on the board and works |
 
+The web page has a test for each part of a board: **System > 硬體測試** (hardware test).
+
 A round touch screen and a knob are both required. See
 [doc/hardware.md](../doc/hardware.md) (Traditional Chinese).
 
