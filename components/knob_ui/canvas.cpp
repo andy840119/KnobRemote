@@ -257,7 +257,7 @@ void animate_forever(void *var, lv_anim_exec_xcb_t step, int values, uint32_t ms
 
 static void limit_step(void *arc, int32_t lit) {
   auto *obj = static_cast<lv_obj_t *>(arc);
-  lv_obj_set_style_arc_color(obj, lit ? Palette(style::HUE_DANGER).active
+  lv_obj_set_style_arc_color(obj, lit ? Palette(style::HUE_DANGER).line
                                       : lv_obj_get_style_arc_color(obj, LV_PART_INDICATOR), LV_PART_MAIN);
 }
 

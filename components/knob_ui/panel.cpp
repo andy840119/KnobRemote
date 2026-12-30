@@ -62,12 +62,12 @@ void PanelSegment::set(const PanelItem &item) {
   this->canvas_.set_font(this->icon_, icon_font);
   lv_label_set_text(this->icon_, item.icon.c_str());
   lv_obj_set_style_text_color(this->icon_,
-                              item.on   ? style::on_active()
+                              item.on   ? this->palette_.ink
                               : leveled ? style::text()
-                                        : this->palette_.active,
+                                        : this->palette_.line,
                               0);
   lv_label_set_text(this->text_, fits ? item.text.c_str() : "");
-  lv_obj_set_style_text_color(this->text_, item.on ? style::on_active() : style::text(), 0);
+  lv_obj_set_style_text_color(this->text_, item.on ? this->palette_.ink : style::text(), 0);
   if (!fits) {
     this->canvas_.move_label(this->icon_, icon_font, this->x_, this->y_ - (item.plus_minus ? 12 : 0));
   } else if (beside) {
@@ -115,15 +115,15 @@ void PanelCenter::set(const PanelItem &item) {
 
   lv_label_set_text(this->icon_, item.icon.c_str());
   lv_obj_set_style_text_color(this->icon_,
-                              item.on   ? style::on_active()
+                              item.on   ? this->palette_.ink
                               : leveled ? style::text()
-                                        : this->palette_.active,
+                                        : this->palette_.line,
                               0);
   if (this->unit_ != nullptr) {
     this->canvas_.set_number(this->text_, this->unit_, item.number, item.unit, C, 206, false, 170);
   } else {
     lv_label_set_text(this->text_, item.text.c_str());
-    lv_obj_set_style_text_color(this->text_, item.on ? style::on_active() : style::text(), 0);
+    lv_obj_set_style_text_color(this->text_, item.on ? this->palette_.ink : style::text(), 0);
   }
 }
 

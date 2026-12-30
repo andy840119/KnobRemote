@@ -31,6 +31,8 @@ Info card 的文字不受 UI 大小影響，因為已經個別設定 px，再放
 
 ## 字型限制
 
+常用的繁體和簡體中文字都有。Noto Sans TC 沒有的簡體字，用 Noto Sans SC 的字型補上。
+
 ESPHome 的[字型大小](https://github.com/esphome/esphome-docs/blob/current/src/content/docs/components/font.mdx)在編譯時就固定，每種大小都要各放一份字型，中文字型又很占空間，所以只能提供固定幾種大小。
 
 LVGL 的 [Tiny TTF](https://lvgl.io/docs/open/libs/font_support/tiny_ttf.mdx) 可以在執行時改變大小，但中文字型的容量和速度還沒有實測。

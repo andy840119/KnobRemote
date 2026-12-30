@@ -31,7 +31,9 @@ class DeviceTest {
   void set_steps_per_turn(int steps) { this->steps_per_turn_ = steps; }
   int steps_per_turn() const { return this->steps_per_turn_; }
 
-  void start();
+  void start(uint32_t now);
+  void stop();
+  bool is_active() const { return this->active_; }
   /// Start counting from zero
   void reset();
   /// Returns true when something changed since the last call
@@ -74,8 +76,10 @@ class DeviceTest {
   };
 
   void watch_(Line &line);
+  void unwatch_(Line &line);
   static void edge_isr(void *arg);
 
+  bool active_{false};
   bool changed_{false};
   std::atomic<bool> asked_{false};
   uint32_t asked_at_{0};

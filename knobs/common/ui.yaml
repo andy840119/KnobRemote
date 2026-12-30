@@ -31,6 +31,17 @@ font:
     bpp: 2
     glyphs: *chinese
 
+  - file: "gfonts://Noto Sans SC@600"
+    id: knob_simplified_24
+    size: 24
+    bpp: 2
+    glyphs: &simplified !include glyphs-simplified.yaml
+  - file: "gfonts://Noto Sans SC@600"
+    id: knob_simplified_40
+    size: 40
+    bpp: 2
+    glyphs: *simplified
+
   # Large numbers
   - file: "gfonts://Barlow@600"
     id: knob_number_l
@@ -129,7 +140,7 @@ font:
     id: knob_icons_44
     size: 44
     bpp: 4
-    glyphs: &shade_icons ["\U000F00DF", "\U000F057E", "\U000F051B"]  # brightness-6, volume-high, timer-outline
+    glyphs: &shade_icons !include glyphs-shade-icons.yaml
   - file: *mdi
     id: knob_icons_48
     size: 48
@@ -147,8 +158,8 @@ font:
 knob_remote:
   id: knob_main
   fonts:
-    text_s: [knob_latin_24, knob_chinese_24]  # the first font that has the character is used
-    text_m: [knob_latin_40, knob_chinese_40]
+    text_s: [knob_latin_24, knob_chinese_24, knob_simplified_24]  # the first font that has the character is used
+    text_m: [knob_latin_40, knob_chinese_40, knob_simplified_40]
     number_l: knob_number_l
     number_xl: knob_number_xl
     numbers: [knob_number_32, knob_number_44, knob_number_48, knob_number_68]

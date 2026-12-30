@@ -21,12 +21,21 @@ struct Font {
   lv_font_t font{};
   int size{0};
   bool icon{false};
+  lv_font_t fallbacks[2]{};
 
-  /// `second` is used for the characters that `first` does not have
-  void set(const esphome::font::Font *first, int font_size, const esphome::font::Font *second = nullptr) {
+  /// The others are used, in this order, for the characters that the ones before do not have
+  void set(const esphome::font::Font *first, int font_size, const esphome::font::Font *second = nullptr,
+           const esphome::font::Font *third = nullptr) {
     this->font = *first->get_lv_font();
-    if (second != nullptr)
-      this->font.fallback = second->get_lv_font();
+    lv_font_t *last = &this->font;
+    for (const auto *next : {second, third}) {
+      if (next == nullptr)
+        break;
+      lv_font_t &copy = this->fallbacks[last == &this->font ? 0 : 1];
+      copy = *next->get_lv_font();
+      last->fallback = &copy;
+      last = &copy;
+    }
     this->size = font_size;
   }
 };

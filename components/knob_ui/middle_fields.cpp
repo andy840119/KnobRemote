@@ -10,7 +10,7 @@ static constexpr float TOUCH_MARGIN = 14;  ///< around a number, because it is s
 MiddleFields::MiddleFields(ContainerOverlay &container, int hue)
     : canvas_(container.canvas()), palette_(hue), parent_(container.middle()) {
   this->title_ = this->canvas_.label(this->parent_, this->canvas_.text_s, "", style::text(), C, 84, 190);
-  this->selected_ = this->canvas_.circle(this->parent_, C, C, 1, this->palette_.active);
+  this->selected_ = this->canvas_.circle(this->parent_, C, C, 1, this->palette_.line);
   lv_obj_set_style_radius(this->selected_, 0, 0);
   for (int down = 0; down < 2; down++) {
     lv_obj_t *arrow = this->canvas_.circle(this->parent_, C, C, 1, style::bg());
@@ -57,7 +57,7 @@ void MiddleFields::set(const std::string &title, const std::vector<Row> &rows, i
       lv_label_set_text(field.label, part.c_str());
       this->canvas_.move_label(field.label, font, field.x, field.y);
       lv_obj_set_style_text_color(field.label,
-                                  here ? style::on_active() : field.number ? style::text() : style::muted(), 0);
+                                  here ? this->palette_.ink : field.number ? style::text() : style::muted(), 0);
       if (!here)
         continue;
       auto place = [&](lv_obj_t *obj, float y) {
@@ -74,7 +74,7 @@ void MiddleFields::set(const std::string &title, const std::vector<Row> &rows, i
 void MiddleFields::show_arrows_(Arrows arrows) {
   for (int down = 0; down < 2; down++) {
     lv_obj_set_hidden(this->arrows_[down], arrows != BOTH && arrows != (down ? DOWN : UP));
-    lv_obj_set_style_text_color(this->arrows_[down], arrows == BOTH ? this->palette_.active : style::text(), 0);
+    lv_obj_set_style_text_color(this->arrows_[down], arrows == BOTH ? this->palette_.line : style::text(), 0);
   }
 }
 
