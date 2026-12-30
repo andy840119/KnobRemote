@@ -210,7 +210,7 @@ test("settings: the light theme, and the brightness set on the device", async ()
 });
 
 test("settings: the System page", async () => {
-  Object.assign(status, { battery: true, speaker: true, update: true, volume: 40, night_brightness: 20, built: "2026-12-29", esphome: "2026.12.0" });
+  Object.assign(status, { has_battery: true, speaker: true, update: true, volume: 40, night_brightness: 20, built: "2026-12-29", esphome: "2026.12.0" });
   await page.reload();
   await button("System").click();
   assert.deepEqual(await page.locator("#system-list h3, #system-list button").allTextContents(),

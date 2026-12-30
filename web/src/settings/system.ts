@@ -94,7 +94,7 @@ function screen() {
     check(t("system.screen.use_night_brightness"), "night", () => admin.render()),
     s.night && [brightness(t("system.screen.night_brightness"), "night_brightness"), time(t("system.screen.night_from"), "night_from"), time(t("system.screen.night_to"), "night_to")],
     selectField(t("common.screen_off"), String(s.screen_timeout), TIMEOUTS, (v) => { s.screen_timeout = Number(v); changed(); }),
-    store.device.battery && selectField(t("system.screen.on_battery"), String(s.battery_timeout), [["-1", t("system.screen.same_as_above")], ...TIMEOUTS], (v) => { s.battery_timeout = Number(v); changed(); })];
+    store.device.has_battery && selectField(t("system.screen.on_battery"), String(s.battery_timeout), [["-1", t("system.screen.same_as_above")], ...TIMEOUTS], (v) => { s.battery_timeout = Number(v); changed(); })];
 }
 
 function nameAndLanguage() {

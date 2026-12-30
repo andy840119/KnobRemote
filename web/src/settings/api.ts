@@ -14,7 +14,9 @@ export interface Status {
   vibration_on?: boolean;
   /** It has a speaker, and measures a battery */
   speaker?: boolean;
-  battery?: boolean;
+  has_battery?: boolean;
+  /** The level is calculated from the voltage, so there are no settings of a voltage without it */
+  use_adc_battery_calculator?: boolean;
   /** It takes new firmware from this page */
   update?: boolean;
   /** When the firmware was compiled, and with which version */

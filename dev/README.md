@@ -12,7 +12,7 @@
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_sounds.cpp` | Checks the sounds of the device. With a folder, it also writes them as WAV files to listen to |
 | `test_texts.py` | Checks that the fonts have every character of the texts |
-| `test_battery.cpp` | Checks what a supply voltage means |
+| `test_battery.cpp` | Checks what a supply voltage means, and the battery level calculated from it |
 | `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 | `build_glyphs.py` | Creates `knobs/common/glyphs-*.yaml`, the characters and icons in the fonts |
