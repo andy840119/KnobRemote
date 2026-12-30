@@ -30,7 +30,6 @@ at the top of the file.
 | --- | --- |
 | `enable_sound` | Use the speaker. The web page can then turn sound on or off |
 | `enable_vibration` | Use the vibration motor. The web page can then turn vibration on or off |
-| `enable_battery` | Use the battery. The web page can then set the sleep and wake behaviour |
 
 What belongs to the board, such as its pins and the number of knob steps in one turn, is not a variable. To try
 another value, [override it](../README.md#override-something-that-is-not-a-variable):
@@ -38,6 +37,26 @@ another value, [override it](../README.md#override-something-that-is-not-a-varia
 ```yaml
 knob_remote:
   steps_per_turn: 30
+```
+
+## Battery
+
+KnobRemote shows a battery, and settings for it, only when the preset can tell how full it is. On a board without a
+sensor for the battery level, but with an ADC that measures the voltage of the battery, that is the work of
+[`adc_battery_calculator`](../components/adc_battery_calculator):
+
+```yaml
+adc_battery_calculator:
+  battery_voltage: battery_voltage   # the id of the sensor with the voltage
+  battery_empty_voltage: 3.30V       # optional: 0 %
+  battery_full_voltage: 4.18V        # optional: 100 %
+```
+
+`knob_remote` finds it by itself. The voltages can be from 2.5 V to 4.4 V. In your own file, write only the ones that
+you want to change. Voltages that you set on the web page (System > 電池) win over both. If you run the knob without a battery, you can leave the preset as it is, or take the battery out:
+
+```yaml
+adc_battery_calculator: !remove
 ```
 
 ## Adding a knob

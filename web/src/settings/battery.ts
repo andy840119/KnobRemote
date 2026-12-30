@@ -1,36 +1,43 @@
-// The voltages that count as empty and full. Every battery and every board is a bit different, so the user measures them. The device helps by
+// The voltages that count as empty and full. The YAML of the board has them, and the user can replace them. Every battery and every board is a bit different, so the user measures them. The device helps by
 // keeping the highest and lowest voltage that it has seen.
 import { $, find, h, type Children } from "../common/dom";
 import { t } from "../common/i18n";
 import { forgetBattery } from "./api";
 import { batteryError, ERRORS } from "./checks";
 import { numberField } from "./fields";
-import { EMPTY } from "./model";
 import { admin, store } from "./store";
 
 const volts = (mv: number) => (mv / 1000).toFixed(2);
 const seen = { battery_empty: () => store.device.battery_lowest_mv, battery_full: () => store.device.battery_highest_mv };
 type Key = keyof typeof seen;
-function use(values: Partial<Record<Key, number>>) {
-  Object.assign(store.config.system, values);
+/** What is used: what the user has set, or what the YAML has */
+function range() {
+  const { config: { system }, device } = store;
+  return { battery_empty: system.battery_empty ?? device.battery_default_empty_mv ?? 0, battery_full: system.battery_full ?? device.battery_default_full_mv ?? 0 };
+}
+/** Always both, so that they still fit when the YAML changes */
+const set = (key: Key, mv: number) => { Object.assign(store.config.system, range(), { [key]: mv }); };
+function draw() {
   store.deviceErrors = [];
   admin.render();
 }
 
 function voltage(label: string, key: Key) {
-  const { system } = store.config;
-  const value = { get volts() { return system[key] / 1000; }, set volts(volts) { system[key] = Math.round(volts * 1000); } };
-  return [numberField(label, value, "volts", { step: 0.01 }), h("button", { id: `use-${key}`, onclick: () => use({ [key]: Math.round(seen[key]()! / 10) * 10 }) })];
+  const value = { get volts() { return range()[key] / 1000; }, set volts(volts) { set(key, Math.round(volts * 1000)); } };
+  return [numberField(label, value, "volts", { step: 0.01 }), h("button", { id: `use-${key}`, onclick: () => { set(key, Math.round(seen[key]()! / 10) * 10); draw(); } })];
 }
 
 export function batterySettings(): Children[] {
   if (!store.device.battery) return [h("p.muted", {}, t("system.battery.not_enabled"))];
-  const { battery_empty, battery_full } = EMPTY().system;
   return [h("p", { id: "battery-now", role: "status" }),
     h("p.muted.small", {}, t("system.battery.description")),
     h("h3", {}, t("system.battery.voltage_full")), voltage(t("common.highest"), "battery_full"),
     h("h3", {}, t("system.battery.voltage_empty")), voltage(t("common.lowest"), "battery_empty"),
-    h("p", { id: "battery-error" }), h("div.actions-left", {}, h("button", { onclick: () => use({ battery_empty, battery_full }) }, t("common.use_defaults")),
+    h("p", { id: "battery-error" }), h("div.actions-left", {}, h("button", { id: "battery-defaults", onclick: () => {
+      delete store.config.system.battery_empty;
+      delete store.config.system.battery_full;
+      draw();
+    } }, t("common.use_defaults")),
       h("button", { id: "battery-forget", onclick: async () => {
         if (!await forgetBattery()) return;
         delete store.device.battery_lowest_mv;
@@ -51,6 +58,7 @@ export function drawBattery() {
     button.disabled = mv === undefined;
     button.textContent = mv === undefined ? t("system.battery.no_record") : key === "battery_full" ? t("system.battery.use_highest", { volts: volts(mv) }) : t("system.battery.use_lowest", { volts: volts(mv) });
   }
+  $<HTMLButtonElement>("battery-defaults").disabled = store.config.system.battery_full === undefined;
   $("battery-forget").hidden = seen.battery_full() === undefined;
   const bad = batteryError();
   $("battery-error").className = bad ? "message error" : "";

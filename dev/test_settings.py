@@ -63,6 +63,10 @@ async def run(program, shots):
     await flick(0, 100)
     await shot("settings-shade-battery-low")
     await flick(0, -100)
+    await web("/api/config", settings())
+    await asyncio.sleep(1.2)
+    status = json.loads((await web("/api/status"))[1])
+    check("without it, the range of the YAML", [status[f"battery_{name}"] for name in ("percent", "default_empty_mv", "default_full_mv")], [60, 3300, 4180])
 
     # ---- Light theme
     check("light theme", (await web("/api/config", settings({"language": "zh-CN"}, {"light": True})))[0], 200)

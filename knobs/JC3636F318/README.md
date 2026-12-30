@@ -94,5 +94,7 @@ Swipe down on nearly every screen. Its settings and timers are chosen on the web
 
 - **Time:** no clock chip is known on this board. The time comes from Home Assistant, so it is empty after every start
   until the first connection.
-- **Battery:** no chip that measures the level is known on this board, so it is estimated from the voltage. With USB
+- **Battery:** no chip that measures the level is known on this board, so
+  [`adc_battery_calculator`](../README.md#battery) calculates it from the voltage of the ADC. 3.30 V is 0 % and
+  4.18 V is 100 %. These are usual values for a lithium battery, not measured on this board yet. With USB
   plugged in that is the voltage of USB, so the battery is only shown while the device runs on it.
