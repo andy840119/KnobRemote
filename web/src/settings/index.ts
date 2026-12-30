@@ -5,7 +5,8 @@ import { $, find, h } from "../common/dom";
 import { hideTests, setupTests, showTests } from "../hardware-test";
 import { closeLibrary, isLibraryActive, openLibrary } from "../ui-library";
 import { MAX_CONFIG_BYTES, readConfig, readStatus, sendConfig, showShade } from "./api";
-import { ERRORS, shadeError, validHostName } from "./checks";
+import { drawBattery } from "./battery";
+import { batteryError, ERRORS, shadeError, validHostName } from "./checks";
 import { example } from "./example";
 import { drawShadePreview, shadeRows, shadeView } from "./shade";
 import "./style.css";
@@ -24,6 +25,7 @@ function refresh() {
     find("shade-list")?.replaceChildren(...shadeRows());
     drawShadePreview();
   }
+  drawBattery();
   const dirty = isDirty(), refused = store.deviceErrors.length > 0 && !store.config.shade.some(shadeError);
   applyButton().disabled = !dirty;
   setStatus(refused ? t("裝置沒有接受設定：") + store.deviceErrors.map((e) => ERRORS[e.code] ?? e.code).join(t("、"))
@@ -62,6 +64,12 @@ async function apply() {
   const { name } = store.config.system;
   if (name && !validHostName(name)) {
     store.view = { tab: "system", system: "name" };
+    render();
+    setStatus(t("還有需要修正的地方，沒有送出"));
+    return;
+  }
+  if (batteryError()) {
+    store.view = { tab: "system", system: "battery" };
     render();
     setStatus(t("還有需要修正的地方，沒有送出"));
     return;
@@ -115,6 +123,7 @@ async function pollStatus() {
     const first = !store.device.name;
     store.device = await readStatus();
     takeFromDevice();
+    drawBattery();
     if (first && (store.view.tab === "system" || store.view.tab === "shade")) render();  // now it is known what the device has
     $("link").textContent = t("已連上裝置");
     $("link").classList.add("on");

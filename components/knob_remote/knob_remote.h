@@ -125,6 +125,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void on_test_command_(const std::string &command);
   void stop_test_();
   void set_status_();
+  /// Keeps the highest and lowest voltage of the battery when the power is off
+  void save_battery_seen_();
   void on_status_command_(const std::string &command);
   void use_host_name_();
   void on_library_command_(const std::string &command);
@@ -146,6 +148,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   bool has_vibration_{false};
   std::unique_ptr<Motor> motor_;
   ESPPreferenceObject motor_preference_;
+  ESPPreferenceObject battery_preference_;
+  Battery::Seen battery_saved_;
   esphome::Trigger<bool> vibrate_trigger_;
 
   Web web_;

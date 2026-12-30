@@ -171,6 +171,8 @@ void Remote::use_config_(std::unique_ptr<Config> config) {
   this->screens_.use_theme(this->config_->light);
   this->brightness_control_.name = tr(texts::BRIGHTNESS);
   this->volume_control_.name = tr(texts::VOLUME);
+  if (this->battery_ != nullptr)
+    this->battery_->set_range(this->config_->battery_empty_mv / 1000.0f, this->config_->battery_full_mv / 1000.0f);
   this->close_shade_();
   this->find_shade_items_();
   this->use_time_zone_();

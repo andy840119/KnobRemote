@@ -1,6 +1,7 @@
 import { t } from "../common/i18n";
 import { h, saveFile, type Children } from "../common/dom";
 import { playSound, restartDevice, sendFirmware } from "./api";
+import { batterySettings } from "./battery";
 import { ERRORS, validHostName } from "./checks";
 import { changed, field, selectField, textField } from "./fields";
 import { closeDialog, dialog } from "./lists";
@@ -135,6 +136,7 @@ const GROUPS: { name: string; items: { id: SystemItem; name: string; content: ()
     { id: "operation", name: t("操作與回饋"), content: operation },
     { id: "screen", name: t("螢幕"), content: screen },
     { id: "sound", name: t("聲音"), content: sound },
+    { id: "battery", name: t("電池"), content: batterySettings },
     { id: "name", name: t("名稱與語言"), content: nameAndLanguage },
     { id: "backup", name: t("備份"), content: backup },
     { id: "firmware", name: t("韌體與維護"), content: firmware }] },

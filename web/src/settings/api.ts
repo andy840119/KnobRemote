@@ -15,6 +15,13 @@ export interface Status {
   /** It has a speaker, and measures a battery */
   speaker?: boolean;
   battery?: boolean;
+  battery_state?: "unknown" | "battery" | "usb" | "implausible";
+  /** Only while it runs on the battery */
+  battery_mv?: number;
+  battery_percent?: number;
+  /** What the battery has had so far */
+  battery_lowest_mv?: number;
+  battery_highest_mv?: number;
   /** It takes new firmware from this page */
   update?: boolean;
   /** When the firmware was compiled, and with which version */
@@ -49,6 +56,10 @@ export function showShade(id: string | null) {
 /** The device plays it once. The settings stay as they are. Returns whether it has got it */
 export async function playSound(id: string, volume: number) {
   try { return (await fetch("api/status", { method: "POST", body: `sound ${id} ${volume}` })).ok; } catch { return false; }
+}
+/** Forgets the highest and lowest voltage, for another battery */
+export async function forgetBattery() {
+  try { return (await fetch("api/status", { method: "POST", body: "battery reset" })).ok; } catch { return false; }
 }
 /** Returns whether the device has got it */
 export async function restartDevice() {

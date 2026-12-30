@@ -108,7 +108,7 @@ class Tests final : public GestureListener {
   bool is_active() const { return this->device_.is_active(); }
   /// The page no longer asks for news
   bool is_timed_out(uint32_t now) const { return this->device_.is_timed_out(now); }
-  const Battery &battery() const { return this->battery_; }
+  Battery &battery() { return this->battery_; }
   /// Returns true when there is a new answer for the web page, only while a page is open
   bool loop(uint32_t now);
   /// The answer for the web page
