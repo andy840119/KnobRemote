@@ -95,7 +95,7 @@ function screen() {
     check(t("system.screen.use_night_brightness"), "night", () => admin.render()),
     s.night && [brightness(t("system.screen.night_brightness"), "night_brightness"), time(t("system.screen.night_from"), "night_from"), time(t("system.screen.night_to"), "night_to")],
     selectField(t("common.screen_off"), String(s.screen_timeout), TIMEOUTS, (v) => { s.screen_timeout = Number(v); changed(); }),
-    store.device.battery && selectField(t("system.screen.on_battery"), String(s.battery_timeout), [["-1", t("system.screen.same_as_above")], ...TIMEOUTS], (v) => { s.battery_timeout = Number(v); changed(); })];
+    store.device.has_battery && selectField(t("system.screen.on_battery"), String(s.battery_timeout), [["-1", t("system.screen.same_as_above")], ...TIMEOUTS], (v) => { s.battery_timeout = Number(v); changed(); })];
 }
 
 function nameAndLanguage() {
@@ -132,12 +132,12 @@ function firmware() {
 }
 
 /** The list at the left */
-const GROUPS: { name: string; items: { id: SystemItem; name: string; content?: () => Children }[] }[] = [
+const GROUPS: { name: string; items: { id: SystemItem; name: string; content?: () => Children; hidden?: () => boolean }[] }[] = [
   { name: t("common.settings"), items: [
     { id: "operation", name: t("system.operation.title"), content: operation },
     { id: "screen", name: t("common.screen"), content: screen },
     { id: "sound", name: t("system.sound.title"), content: sound },
-    { id: "battery", name: t("common.battery"), content: batterySettings },
+    { id: "battery", name: t("common.battery"), content: batterySettings, hidden: () => !store.device.has_battery },
     { id: "name", name: t("system.name.title"), content: nameAndLanguage },
     { id: "backup", name: t("system.backup.title"), content: backup },
     { id: "firmware", name: t("system.firmware.title"), content: firmware }] },
@@ -155,6 +155,6 @@ export function systemView() {
     document.querySelector<HTMLElement>("#system-list [aria-current=true]")?.focus();
   } }, name);
   return h("div.sections", { className: item.content ? "sections" : "sections only-list" },
-    h("div", { id: "system-list" }, GROUPS.map(({ name, items }) => h("div.card", { role: "group", "aria-label": name }, h("h3", {}, name), items.map(button)))),
+    h("div", { id: "system-list" }, GROUPS.map(({ name, items }) => h("div.card", { role: "group", "aria-label": name }, h("h3", {}, name), items.filter(({ hidden }) => !hidden?.()).map(button)))),
     item.content && h("section.card", { id: `system-${chosen}` }, h("h2", {}, item.name), item.content()));
 }

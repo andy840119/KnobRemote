@@ -97,10 +97,10 @@ void KnobRemote::setup() {
   });
   if (this->frame_.picture() != nullptr)
     this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());
-  if (Battery *battery = this->remote_.battery(); battery != nullptr) {
+  if (this->use_adc_battery_calculator_) {
     this->battery_preference_ = global_preferences->make_preference<Battery::Seen>(fnv1_hash("knob_remote_battery"));
     if (this->battery_preference_.load(&this->battery_saved_))
-      battery->set_seen(this->battery_saved_);
+      this->remote_.battery()->set_seen(this->battery_saved_);
   }
   this->set_status_();
   this->web_.set_on_command(Web::STATUS, [this](const std::string &command) { this->on_status_command_(command); });
@@ -176,13 +176,16 @@ void KnobRemote::set_status_() {
   doc["speaker"] = true;
 #endif
   const Battery *battery = this->remote_.battery();
-  doc["battery"] = battery != nullptr;
+  doc["has_battery"] = battery != nullptr;  // its level is known
   if (battery != nullptr) {
     doc["battery_state"] = Battery::STATE_KEYS[static_cast<uint8_t>(battery->state())];
-    if (battery->state() == Battery::State::BATTERY) {
-      doc["battery_mv"] = std::lround(battery->voltage() * 1000);
+    if (battery->state() == Battery::State::BATTERY)
       doc["battery_percent"] = battery->percent();
-    }
+  }
+  doc["use_adc_battery_calculator"] = this->use_adc_battery_calculator_;  // from its voltage, not from a sensor for the level
+  if (this->use_adc_battery_calculator_) {
+    if (battery->state() == Battery::State::BATTERY)
+      doc["battery_mv"] = std::lround(battery->voltage() * 1000);
     doc["battery_default_empty_mv"] = std::lround(battery->default_range().empty * 1000);
     doc["battery_default_full_mv"] = std::lround(battery->default_range().full * 1000);
     if (const Battery::Seen &seen = battery->seen(); seen.highest_mv != 0) {
@@ -205,7 +208,7 @@ void KnobRemote::set_status_() {
 /// In steps, because the flash wears out. At once, because the device turns off when the battery is empty.
 void KnobRemote::save_battery_seen_() {
   static constexpr int STEP_MV = 10;
-  if (this->remote_.battery() == nullptr)
+  if (!this->use_adc_battery_calculator_)
     return;
   const Battery::Seen &seen = this->remote_.battery()->seen();
   if (std::abs(seen.highest_mv - this->battery_saved_.highest_mv) < STEP_MV &&
@@ -219,7 +222,7 @@ void KnobRemote::save_battery_seen_() {
 void KnobRemote::on_status_command_(const std::string &command) {
   if (command == "restart")
     this->set_timeout("restart", 500, []() { App.safe_reboot(); });  // after the answer
-  if (command == "battery reset" && this->remote_.battery() != nullptr) {
+  if (command == "battery reset" && this->use_adc_battery_calculator_) {
     this->remote_.battery()->set_seen({});  // for another battery
     this->save_battery_seen_();
     this->set_status_();

@@ -98,7 +98,6 @@
   },
   "system": {
     "battery": {
-      "not_enabled": "这个设备没有启用电池",
       "description": "设备会自动记住用电池时量过的最高和最低电压。充饱后拔掉 USB，用到设备自己关机，再接上 USB 回来这里填入。",
       "voltage_full": "100% 的电压（V）",
       "voltage_empty": "0% 的电压（V）",
@@ -107,6 +106,7 @@
       "on_usb": "现在用 USB 供电，量不到电池。请拔掉 USB。",
       "no_record": "还没有纪录",
       "now": "现在 {volts} V，设备显示 {percent}%",
+      "now_level": "现在 {percent}%",
       "use_highest": "填入最高纪录 {volts} V",
       "use_lowest": "填入最低纪录 {volts} V"
     },

@@ -98,7 +98,6 @@
   },
   "system": {
     "battery": {
-      "not_enabled": "這個裝置沒有啟用電池",
       "description": "裝置會自動記住用電池時量過的最高和最低電壓。充飽後拔掉 USB，用到裝置自己關機，再接上 USB 回來這裡填入。",
       "voltage_full": "100% 的電壓（V）",
       "voltage_empty": "0% 的電壓（V）",
@@ -107,6 +106,7 @@
       "on_usb": "現在用 USB 供電，量不到電池。請拔掉 USB。",
       "no_record": "還沒有紀錄",
       "now": "現在 {volts} V，裝置顯示 {percent}%",
+      "now_level": "現在 {percent}%",
       "use_highest": "填入最高紀錄 {volts} V",
       "use_lowest": "填入最低紀錄 {volts} V"
     },
