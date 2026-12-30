@@ -21,7 +21,13 @@ nav button[aria-current=true] { color: var(--text); border-color: var(--accent);
 .actions-left { display: flex; flex-wrap: wrap; }
 
 label.check { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+input.hue { appearance: none; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #f33, #ff3, #3f3, #3ff, #33f, #f3f, #f33); }
+input.hue::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid #333; }
 .message.error { background: none; border: 1px solid var(--danger); color: var(--danger); }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 2px; max-height: 126px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
+.icons button { padding: 6px; line-height: 0; }
+.icons button[aria-pressed=true] { background: var(--accent-soft); outline: 2px solid var(--accent); }
+.icons svg { width: 24px; height: 24px; fill: currentColor; }
 
 .preview { touch-action: none; user-select: none; }
 .preview .part { cursor: pointer; }
@@ -48,4 +54,13 @@ textarea { box-sizing: border-box; font: inherit; resize: vertical; }
   #system-list [role=group] { display: flex; flex-wrap: wrap; align-items: center; }
   #system-list h3 { width: 100%; }
 }
+.steps { display: flex; margin: 12px 0 4px; overflow-x: auto; padding: 0 28px 30px 0; }
+.steps .step { position: relative; flex: 1 0 58px; border-radius: 0; background: var(--accent-soft); border-right: 3px solid var(--text); padding: 18px 2px; white-space: nowrap; }
+.steps .step:first-child { border-left: 3px solid var(--text); }
+.steps .step.selected { background: var(--accent); color: #fff; }
+.steps .step.bad-step { background: var(--danger); color: #fff; }
+.steps .until { position: absolute; top: calc(100% + 6px); right: 0; transform: translateX(50%); color: var(--muted); font-size: 13px; }
+.part-editor { max-width: 420px; }
+.duration { display: flex; gap: 8px; }
+.duration > * { flex: 1; min-width: 0; }
 .with-value { display: grid; grid-template-columns: 1fr 48px; align-items: center; gap: 8px; }

@@ -3,7 +3,7 @@ import type { DeviceError, Status } from "./api";
 import { type Config, EMPTY } from "./model";
 
 /** What is open on the System tab */
-export type SystemItem = "operation" | "screen" | "sound" | "battery" | "name" | "backup" | "firmware";
+export type SystemItem = "operation" | "screen" | "sound" | "battery" | "name" | "backup" | "firmware" | "timer";
 
 interface View {
   tab: "shade" | "system" | "test" | "library";

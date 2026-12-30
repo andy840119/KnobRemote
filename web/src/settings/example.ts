@@ -1,4 +1,5 @@
 // Settings for trying the page without a device
-import { type Config, EMPTY } from "./model";
+import { type Config, EMPTY, newTimer } from "./model";
 
-export const example = (): Config => ({ ...EMPTY(), shade: [{ id: "s1", type: "brightness" }, { id: "s2", type: "screen_off" }, { id: "s3", type: "settings" }] });
+export const example = (): Config => ({ ...EMPTY(), shade: [{ id: "s1", type: "brightness" }, { ...newTimer("s2", 300), name: "泡麵", icon: "noodles", hue: 30 },
+  newTimer("s3"), { id: "s4", type: "settings" }] });

@@ -6,6 +6,8 @@ import { ERRORS, validHostName } from "./checks";
 import { changed, field, selectField, textField } from "./fields";
 import { closeDialog, dialog } from "./lists";
 import { EMPTY, type System } from "./model";
+import { SOUNDS } from "./sounds";
+import { timerSettings } from "./steps";
 import { admin, isDirty, store, type SystemItem } from "./store";
 import { findTimeZone } from "./time-zone";
 
@@ -82,8 +84,9 @@ function sound() {
   const volume = field(t("音量"), h("div.with-value", {}, h("input", { type: "range", min: 0, max: 100, step: 5, value: s.volume,
     oninput: (e: Event) => { s.volume = Number((e.target as HTMLInputElement).value); show(); changed(); } }), shown));
   return [volume, h("p.muted.small", {}, t("0 是靜音。在裝置的下拉欄也能調整。")),
-    h("button", { onclick: async () => { note.textContent = !s.volume ? t("現在是靜音，先調高音量") : await playSound("chime", s.volume) ? "" : t("連不上裝置"); } }, t("在裝置上試聽")), note,
-    h("p.muted.small", {}, t("試聽用的是這裡選的音量，不用先套用。"))];
+    h("h3", {}, t("倒數計時")), selectField(t("時間到的音效"), s.timer_sound, SOUNDS, (id) => { s.timer_sound = id; changed(); }),
+    h("button", { onclick: async () => { note.textContent = !s.volume ? t("現在是靜音，先調高音量") : await playSound(s.timer_sound, s.volume) ? "" : t("連不上裝置"); } }, t("在裝置上試聽")), note,
+    h("p.muted.small", {}, t("試聽用的是這裡選的音量和音效，不用先套用。所有的倒數計時都用這個音效。"))];
 }
 
 function screen() {
@@ -130,7 +133,7 @@ function firmware() {
     h("h3", {}, t("維護")), h("button", { onclick: askToRestart }, t("重新啟動")), h("button.danger", { onclick: askToClear }, t("清除設定"))];
 }
 
-/** The list at the left */
+/** The list at the left. Every app with settings of its own gets an entry in the second group. */
 const GROUPS: { name: string; items: { id: SystemItem; name: string; content: () => Children }[] }[] = [
   { name: t("設定"), items: [
     { id: "operation", name: t("操作與回饋"), content: operation },
@@ -140,6 +143,8 @@ const GROUPS: { name: string; items: { id: SystemItem; name: string; content: ()
     { id: "name", name: t("名稱與語言"), content: nameAndLanguage },
     { id: "backup", name: t("備份"), content: backup },
     { id: "firmware", name: t("韌體與維護"), content: firmware }] },
+  { name: t("應用程式"), items: [
+    { id: "timer", name: t("倒數計時"), content: timerSettings }] },
 ];
 
 export function systemView() {

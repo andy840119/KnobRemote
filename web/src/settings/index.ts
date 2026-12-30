@@ -6,9 +6,11 @@ import { hideTests, setupTests, showTests } from "../hardware-test";
 import { closeLibrary, isLibraryActive, openLibrary } from "../ui-library";
 import { MAX_CONFIG_BYTES, readConfig, readStatus, sendConfig, showShade } from "./api";
 import { drawBattery } from "./battery";
-import { batteryError, ERRORS, shadeError, validHostName } from "./checks";
+import { batteryError, ERRORS, shadeError, stepsError, validHostName } from "./checks";
+import { missingInConfig } from "./glyphs";
 import { example } from "./example";
 import { drawShadePreview, shadeRows, shadeView } from "./shade";
+import { drawSteps, selectStep } from "./steps";
 import "./style.css";
 import { admin, isDirty, shadeItem, store } from "./store";
 import { complete, systemView } from "./system";
@@ -26,6 +28,11 @@ function refresh() {
     drawShadePreview();
   }
   drawBattery();
+  const steps = find("timer-steps");
+  if (steps) drawSteps(steps);
+  const missing = missingInConfig(store.config);
+  $("missing").hidden = !missing.length;
+  $("missing").textContent = t("裝置的字型沒有這些字，會顯示不出來：") + missing.map((m) => `${m.characters.join(" ")} (${m.where})`).join(t("、"));
   const dirty = isDirty(), refused = store.deviceErrors.length > 0 && !store.config.shade.some(shadeError);
   applyButton().disabled = !dirty;
   setStatus(refused ? t("裝置沒有接受設定：") + store.deviceErrors.map((e) => ERRORS[e.code] ?? e.code).join(t("、"))
@@ -77,6 +84,14 @@ async function apply() {
   const badItem = store.config.shade.find(shadeError);
   if (badItem) {
     store.view = { tab: "shade", shade: badItem.id };
+    render();
+    setStatus(t("還有需要修正的地方，沒有送出"));
+    return;
+  }
+  const badStep = stepsError();
+  if (badStep) {
+    store.view = { tab: "system", system: "timer" };
+    selectStep(badStep.index);
     render();
     setStatus(t("還有需要修正的地方，沒有送出"));
     return;
