@@ -1,4 +1,5 @@
 // Shapes of the round screen, in its own pixels (360 x 360)
+import { t } from "./i18n";
 import { svg } from "./dom";
 
 export const C = 180;
@@ -24,4 +25,4 @@ export const pointer = (degrees: number) => arc(degrees - 4, degrees + 4, 178, 4
 export const bigText = (value: string) => text(C, 162, 96, WHITE, value);
 export const middleText = (value: string) => text(C, C, 24, WHITE, value);
 export const leftAndRight = (left: number, right: number) =>
-  [text(C - 60, 236, 24, WHITE, `左 ${left}`), text(C + 60, 236, 24, WHITE, `右 ${right}`)];
+  [text(C - 60, 236, 24, WHITE, t`左 ${left}`), text(C + 60, 236, 24, WHITE, t`右 ${right}`)];

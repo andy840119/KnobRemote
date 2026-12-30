@@ -1,3 +1,4 @@
+import { t } from "../../common/i18n";
 import type { DeviceEvent } from "../api";
 import { $, choices, tableRow } from "../../common/dom";
 import { bigText, leftAndRight, pointer, track } from "../../common/drawing";
@@ -8,7 +9,7 @@ import type { Test } from "./test";
 // The knob closes a switch when it leaves its place, also when it does not reach the next one. Only a whole step
 // also touches the other switch, see knob_switch.h. This shows both cases. A contact is everything from the first low line until both were high for QUIET_US.
 const QUIET_US = 15000;
-const MODES = { turn: "完整轉一格", shake: "只抖動" };
+const MODES = { turn: t("完整轉一格"), shake: t("只抖動") };
 type Mode = keyof typeof MODES;
 const MODE_KEYS = Object.keys(MODES) as Mode[];
 
@@ -58,28 +59,28 @@ function forgetContact() {
 function contactRow(mode: Mode) {
   const { steps, held, echoes } = results[mode];
   const ms = (value: number) => value.toFixed(value < 10 ? 1 : 0);
-  return [MODES[mode], `${steps} 格`, `${held.length} 次`,
-    held.length ? `${ms(Math.min(...held))}–${ms(Math.max(...held))} ms` : "–", held.length ? `${echoes} 次` : "–"];
+  return [MODES[mode], t`${steps} 格`, t`${held.length} 次`,
+    held.length ? `${ms(Math.min(...held))}–${ms(Math.max(...held))} ms` : "–", held.length ? t`${echoes} 次` : "–"];
 }
 
 /** The comparison as lines for the downloaded log */
 export const contactReport = () => MODE_KEYS.map((mode) => {
   const [name, steps, closed, time, echoes] = contactRow(mode);
-  return `${name}：算成 ${steps}，接點閉合 ${closed}，閉合時間 ${time}，放開時碰到另一邊 ${echoes}`;
+  return t`${name}：算成 ${steps}，接點閉合 ${closed}，閉合時間 ${time}，放開時碰到另一邊 ${echoes}`;
 });
 
 function chooseMode(mode: Mode) {
   // Pressing the chosen one again stops
   chosen = chosen === mode ? null : mode;
   if (chosen) results[mode] = newResult();
-  remark(chosen ? `── 開始：${MODES[mode]} ──` : "── 停止比較 ──");
+  remark(chosen ? t`── 開始：${MODES[mode]} ──` : t("── 停止比較 ──"));
   page.redraw();
 }
 
 const mod = (value: number, n: number) => (value % n + n) % n;
 
 export const knob: Test = {
-  name: "旋鈕",
+  name: t("旋鈕"),
   log: ["reset", "line", "step", "lost"],
   picture: (s) => [track(), pointer(mod(s.position, s.steps_per_turn) * (360 / s.steps_per_turn)),
     bigText(String(s.position)), ...leftAndRight(s.left, s.right)],
@@ -97,7 +98,7 @@ export const knob: Test = {
   },
   restarted: forgetContact,
   draw(s) {
-    $("counts").replaceChildren(...[["往右的格數", s.right], ["往左的格數", s.left], ["目前位置", s.position]].map(tableRow));
+    $("counts").replaceChildren(...[[t("往右的格數"), s.right], [t("往左的格數"), s.left], [t("目前位置"), s.position]].map(tableRow));
     choices("modes", MODES, chosen, chooseMode);
     $("contacts").replaceChildren(...MODE_KEYS.map((mode) => tableRow(contactRow(mode))));
   },

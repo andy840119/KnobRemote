@@ -96,7 +96,7 @@ function screen() {
     store.device.battery && selectField(t("使用電池時"), String(s.battery_timeout), [["-1", t("跟上面相同")], ...TIMEOUTS], (v) => { s.battery_timeout = Number(v); changed(); })];
 }
 
-function nameAndZone() {
+function nameAndLanguage() {
   const s = store.config.system, badName = h("p.bad.small", { id: "name-error" });
   const showName = () => { badName.textContent = s.name && !validHostName(s.name) ? ERRORS.name_invalid! : ""; };
   showName();
@@ -104,8 +104,9 @@ function nameAndZone() {
   name.addEventListener("input", showName);
   return [h("h3", {}, t("裝置名稱")), name, badName,
     h("p.muted.small", {}, t("後台的網址會多一個「名稱.local」，原本的網址仍然可以用。")),
-    h("h3", {}, t("時間")),
-    zoneField()];
+    h("h3", {}, t("語言與時間")),
+    selectField(t("語言"), s.language, [["zh-TW", "繁體中文"], ["zh-CN", "简体中文"], ["en", "English"]], (v) => { s.language = v; changed(); }), zoneField(),
+    h("p.muted.small", {}, t("語言同時用在裝置和後台，套用設定後才會改變。"))];
 }
 
 function backup() {
@@ -134,7 +135,7 @@ const GROUPS: { name: string; items: { id: SystemItem; name: string; content: ()
     { id: "operation", name: t("操作與回饋"), content: operation },
     { id: "screen", name: t("螢幕"), content: screen },
     { id: "sound", name: t("聲音"), content: sound },
-    { id: "name", name: t("名稱與時區"), content: nameAndZone },
+    { id: "name", name: t("名稱與語言"), content: nameAndLanguage },
     { id: "backup", name: t("備份"), content: backup },
     { id: "firmware", name: t("韌體與維護"), content: firmware }] },
 ];

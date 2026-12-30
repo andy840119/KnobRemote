@@ -1,5 +1,5 @@
 // The settings page of a KnobRemote device. Layout: spec/web/.
-import { t } from "../common/i18n";
+import { language, t, useLanguage } from "../common/i18n";
 import { DEMO } from "../common/demo";
 import { $, find, h } from "../common/dom";
 import { hideTests, setupTests, showTests } from "../hardware-test";
@@ -87,6 +87,7 @@ async function apply() {
       if (onDevice !== null) showShade(onDevice);  // new settings close it
     }
     refresh();
+    if (!isDirty() && useLanguage(store.config.system.language)) return;
     if (!isDirty()) setStatus(DEMO ? t("已套用（示範，沒有裝置）") : t("已套用"));
   } catch {
     refresh();
@@ -133,6 +134,8 @@ export async function startSettings() {
   try {
     const loaded = DEMO ? example() : await readConfig();
     store.config = complete(loaded);
+    if (DEMO) store.config.system.language = language;
+    else if (useLanguage(store.config.system.language)) return;
     store.saved = JSON.stringify(store.config);
     render();
   } catch {
