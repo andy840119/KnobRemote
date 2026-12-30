@@ -14,7 +14,7 @@ Include `config.yaml` and override only what you need. See [Usage](../README.md#
 
 | Board | Chip | Screen | Status |
 | --- | --- | --- | --- |
-| [JC3636F318](JC3636F318/README.md) | ESP32-S31 | 1.8" round, touch | Prototype: being tested on the board, see its README |
+| [JC3636F318](JC3636F318/README.md) | ESP32-S31 | 1.8" round, touch | In development: being tested on the board, see its README |
 
 A round touch screen and a knob are both required. See
 [doc/hardware.md](../doc/hardware.md) (Traditional Chinese).
@@ -28,7 +28,7 @@ at the top of the file.
 
 | Variable | Meaning |
 | --- | --- |
-| `enable_sound` | Use the speaker. The web page then has the volume and the sounds |
+| `enable_sound` | Use the speaker. The web page can then turn sound on or off |
 | `enable_vibration` | Use the vibration motor. The web page can then turn vibration on or off |
 | `enable_battery` | Use the battery. The web page can then set the sleep and wake behaviour |
 
