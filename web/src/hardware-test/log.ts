@@ -1,3 +1,4 @@
+import { t } from "../common/i18n";
 import type { DeviceEvent, Direction } from "./api";
 import { page } from "./page";
 
@@ -10,24 +11,24 @@ interface Entry {
 
 const MAX_ENTRIES = 2000;
 const entries: Entry[] = [];
-const DIRECTIONS: Record<Direction, string> = { left: "左", right: "右", up: "上", down: "下" };
+const DIRECTIONS: Record<Direction, string> = { left: t("common.left"), right: t("common.right"), up: t("common.up"), down: t("common.down") };
 
 /** One line of the log. The device only sends keys and numbers. */
 function describe([, , kind, detail, value]: DeviceEvent): string {
   const pin = page.state?.lines[value]?.pin, direction = DIRECTIONS[detail as Direction];
   const texts: Record<string, () => string> = {
-    reset: () => "── 重新計數 ──",
-    line: () => `訊號  GPIO${pin} ${detail === "low" ? "↓ 低" : "↑ 高"}`,
-    step: () => `旋鈕  往${value > 0 ? "右" : "左"} ${Math.abs(value)} 格`,
-    touch: () => (detail === "down" ? "觸控  碰到螢幕" : "觸控  離開螢幕"),
-    tap: () => "手勢  短碰",
-    hold: () => "手勢  按住",
-    hold_release: () => "手勢  按住後放開",
-    swipe: () => `手勢  往${direction}滑`,
-    press_swipe: () => `手勢  按住往${direction}滑`,
-    vibrate: () => `震動  ${detail === "long" ? "長" : "短"}`,
-    sound: () => "聲音  播放測試音",
-    lost: () => "訊號太多，有一部分沒有記錄到",
+    reset: () => t("hardware_test.log.reset"),
+    line: () => t("hardware_test.log.line", { pin, level: detail === "low" ? t("hardware_test.log.low") : t("hardware_test.log.high") }),
+    step: () => t("hardware_test.log.step", { direction: value > 0 ? t("common.right") : t("common.left"), count: Math.abs(value) }),
+    touch: () => (detail === "down" ? t("hardware_test.log.touch_down") : t("hardware_test.log.touch_up")),
+    tap: () => t("hardware_test.log.tap"),
+    hold: () => t("hardware_test.log.hold"),
+    hold_release: () => t("hardware_test.log.hold_release"),
+    swipe: () => t("hardware_test.log.swipe", { direction }),
+    press_swipe: () => t("hardware_test.log.press_swipe", { direction }),
+    vibrate: () => t("hardware_test.log.vibration", { length: detail === "long" ? t("hardware_test.log.long") : t("hardware_test.log.short") }),
+    sound: () => t("hardware_test.log.sound"),
+    lost: () => t("hardware_test.log.too_many_signals"),
   };
   return texts[kind]?.() ?? kind;
 }

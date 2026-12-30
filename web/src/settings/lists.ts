@@ -29,7 +29,7 @@ export function sortable<T extends Item>(row: HTMLElement, list: T[], item: T, h
   // Drag does not exist on a keyboard, and hardly on a phone
   handle.tabIndex = 0;
   handle.setAttribute("role", "button");
-  handle.title = t("拖曳排序，或用鍵盤的上、下鍵");
+  handle.title = t("common.drag_to_sort");
   handle.addEventListener("keydown", (e) => {
     const step = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0, from = list.indexOf(item);
     if (!step || !list[from + step]) return;
@@ -43,7 +43,7 @@ export function sortable<T extends Item>(row: HTMLElement, list: T[], item: T, h
   row.prepend(handle);
   return row;
 }
-export const grip = () => h("span.handle", { "aria-label": t("排序") }, "☰");
+export const grip = () => h("span.handle", { "aria-label": t("common.sort") }, "☰");
 
 const box = () => $<HTMLDialogElement>("dialog");
 export function dialog(title: string, ...content: Children[]) {
@@ -52,7 +52,7 @@ export function dialog(title: string, ...content: Children[]) {
 }
 export const closeDialog = () => box().close();
 export function confirmDelete(name: string, action: () => void) {
-  dialog(t`刪除「${name}」？`, h("p.muted", {}, t("套用設定之前，裝置上的內容不會改變。")),
-    h("div.actions", {}, h("button", { onclick: closeDialog }, t("取消")),
-      h("button.danger", { onclick: () => { closeDialog(); action(); admin.render(); } }, t("刪除"))));
+  dialog(t("common.confirm_delete", { name }), h("p.muted", {}, t("common.not_applied_yet")),
+    h("div.actions", {}, h("button", { onclick: closeDialog }, t("common.cancel")),
+      h("button.danger", { onclick: () => { closeDialog(); action(); admin.render(); } }, t("common.delete"))));
 }
