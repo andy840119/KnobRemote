@@ -6,9 +6,11 @@ import { hideTests, setupTests, showTests } from "../hardware-test";
 import { closeLibrary, isLibraryActive, openLibrary } from "../ui-library";
 import { MAX_CONFIG_BYTES, readConfig, readStatus, sendConfig, showShade } from "./api";
 import { drawBattery } from "./battery";
-import { batteryError, ERRORS, shadeError, validHostName } from "./checks";
+import { batteryError, ERRORS, shadeError, stepsError, validHostName } from "./checks";
+import { missingInConfig } from "./glyphs";
 import { example } from "./example";
 import { drawShadePreview, shadeRows, shadeView } from "./shade";
+import { drawSteps, selectStep } from "./steps";
 import "./style.css";
 import { admin, isDirty, shadeItem, store } from "./store";
 import { complete, systemView } from "./system";
@@ -26,6 +28,11 @@ function refresh() {
     drawShadePreview();
   }
   drawBattery();
+  const steps = find("timer-steps");
+  if (steps) drawSteps(steps);
+  const missing = missingInConfig(store.config);
+  $("missing").hidden = !missing.length;
+  $("missing").textContent = t("apply.missing_characters") + missing.map((m) => `${m.characters.join(" ")} (${m.where})`).join(t("common.list_separator"));
   const dirty = isDirty(), refused = store.deviceErrors.length > 0 && !store.config.shade.some(shadeError);
   applyButton().disabled = !dirty;
   setStatus(refused ? t("apply.refused") + store.deviceErrors.map((e) => ERRORS[e.code] ?? e.code).join(t("common.list_separator"))
@@ -77,6 +84,14 @@ async function apply() {
   const badItem = store.config.shade.find(shadeError);
   if (badItem) {
     store.view = { tab: "shade", shade: badItem.id };
+    render();
+    setStatus(t("apply.has_errors"));
+    return;
+  }
+  const badStep = stepsError();
+  if (badStep) {
+    store.view = { tab: "system", system: "timer" };
+    selectStep(badStep.index);
     render();
     setStatus(t("apply.has_errors"));
     return;

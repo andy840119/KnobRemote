@@ -29,7 +29,8 @@ RingPointer::RingPointer(ContainerOverlay &container, Glide::Show on_move)
       gap_(full_arc(container, container.look().pointer_w + container.look().pointer_gap_w, style::bg())),
       pointer_(full_arc(container, container.look().pointer_w, style::text())),
       on_move_(std::move(on_move)),
-      glide_([this](float level) { this->show_(level); }) {
+      glide_([this](float level) { this->show_(level); }),
+      before_glide_([this](float level) { this->place_(this->before_, this->angle_(level), style::BEFORE_DEG / 2.0f); }) {
   lv_obj_set_hidden(this->before_, true);
   this->show_(0);
 }
@@ -46,9 +47,14 @@ void RingPointer::place_(lv_obj_t *arc, float middle, float half) {
 }
 
 void RingPointer::set(float level, float before) {
-  lv_obj_set_hidden(this->before_, std::isnan(before));
-  if (!std::isnan(before))
-    this->place_(this->before_, this->angle_(before), style::BEFORE_DEG / 2.0f);
+  if (std::isnan(before)) {
+    lv_obj_set_hidden(this->before_, true);
+  } else if (lv_obj_is_hidden(this->before_)) {
+    lv_obj_set_hidden(this->before_, false);
+    this->before_glide_.jump(before);
+  } else {
+    this->before_glide_.to(before);
+  }
   // From one end to the other, such as from 23 to 0 o'clock, it does not run over all the others
   if (std::fabs(level - this->glide_.at()) > 0.5f) {
     this->glide_.jump(level);
@@ -63,6 +69,50 @@ void RingPointer::show_(float level) {
   this->place_(this->gap_, middle, half + this->container_.look().pointer_gap_deg);
   if (this->on_move_)
     this->on_move_(level);
+}
+
+void RingPointer::push_over() {
+  if (this->front_pointer_ == nullptr) {
+    // The button is above the ring
+    const Look &look = this->container_.look();
+    auto arc = [&](int width, lv_color_t color) {
+      return this->container_.canvas().arc(this->container_.front(), 0, 1, look.arc_r, width, color);
+    };
+    this->front_gap_ = arc(look.pointer_w + look.pointer_gap_w, style::bg());
+    this->front_pointer_ = arc(look.pointer_w, style::text());
+  }
+  this->push_from_ = this->push_;
+  push_step(this, 0);
+  this->show_pushed_(true);
+  animate(this, push_step, 0, style::PUSH_MS, style::PUSH_MS, lv_anim_path_linear);
+}
+
+void RingPointer::push_step(void *pointer, int32_t ms) {
+  auto *self = static_cast<RingPointer *>(pointer);
+  const float out = static_cast<float>(ms) / style::PUSH_OUT_MS;
+  const float back = static_cast<float>(style::PUSH_MS - ms) / (style::PUSH_MS - style::PUSH_OUT_MS);
+  self->push_ = out < 1 ? self->push_from_ + (style::PUSH_DEG - self->push_from_) * out : style::PUSH_DEG * back * back;
+  const float half = style::POINTER_DEG / 2.0f, middle = self->angle_(1) + self->push_;
+  self->place_(self->front_pointer_, middle, half);
+  self->place_(self->front_gap_, middle, half + self->container_.look().pointer_gap_deg);
+  if (ms >= static_cast<int32_t>(style::PUSH_MS))
+    self->show_pushed_(false);
+}
+
+void RingPointer::show_pushed_(bool pushed) {
+  for (lv_obj_t *obj : {this->front_gap_, this->front_pointer_})
+    lv_obj_set_hidden(obj, !pushed);
+  for (lv_obj_t *obj : {this->gap_, this->pointer_})
+    lv_obj_set_hidden(obj, pushed);
+}
+
+void RingPointer::stop_push() {
+  if (this->front_pointer_ == nullptr)
+    return;
+  lv_anim_delete(this, push_step);
+  this->show_pushed_(false);
+  this->front_gap_ = this->front_pointer_ = nullptr;  // the layer in front is removed first
+  this->push_ = 0;
 }
 
 // ---------------- Level, progress and spectrum ----------------

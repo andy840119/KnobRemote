@@ -10,7 +10,7 @@ import { type Browser, chromium, type Page } from "playwright";
 import type { Command, Debug, Measured } from "../src/debug/api";
 import type { Custom, State, Tab, Vibrations } from "../src/hardware-test/api";
 import type { DeviceError, Status } from "../src/settings/api";
-import type { Config } from "../src/settings/model";
+import type { Config, Timer } from "../src/settings/model";
 import type { Command as LibraryCommand, Library } from "../src/ui-library/api";
 
 const PAGE = new URL("../../components/knob_remote/web/index.html", import.meta.url);
@@ -31,7 +31,8 @@ const newState = (): State => ({
 const newConfig = (): Config => ({
   version: 1, system: { ux: "normal", brightness: 80, screen_timeout: 60, vibration: true, language: "zh-TW" } as Config["system"], theme: {},  // from an older version
   pages: [{ id: "p1", name: "臥室燈" }],  // from a version that can show them
-  shade: [{ id: "s1", type: "brightness" }, { id: "s2", type: "vibration" }, { id: "s3", type: "settings" }],
+  shade: [{ id: "s1", type: "brightness" }, { id: "s2", type: "timer", name: "", icon: "", hue: null, seconds: null }, { id: "s3", type: "settings" }],
+  timer: { steps: [[180, 15], [300, 30], [600, 60], [1200, 300], [1800, 600], [3600, 900], [7200, 1800], [14400, 3600], [43200, 7200]].map(([until, step]) => ({ until: until!, step: step! })) },
 });
 
 const newLibrary = (): Library => ({
@@ -179,19 +180,18 @@ test("settings: apply, and what the device refuses", async () => {
   await has("#link.on", "已連上裝置");
   assert.deepEqual(await page.locator("#tabs button").allTextContents(), ["下拉欄", "System"]);
   assert.ok(await page.locator("#apply").isDisabled());
-  await page.locator("#shade-list").getByRole("button", { name: "震動" }).click();
-  await page.locator('[data-handle="s2"]').press("ArrowDown");
+  await page.locator("#shade-list").getByRole("button", { name: "倒數計時" }).click();
+  await field("名稱").fill("泡麵");
   await has("#status", "有未套用的修改");
   refused = [{ where: "s2", code: "type_unknown" }];
   await page.click("#apply");
   await page.locator("#shade-list .bad").waitFor();
-  assert.equal(config.shade[1].id, "s2");
+  assert.equal((config.shade[1] as Timer).name, "");
   refused = [];
-  await button("刪除").click();
-  await page.locator("dialog").getByRole("button", { name: "刪除" }).click();
+  await field("名稱").fill("麵");
   await page.click("#apply");
   await has("#status", "已套用");
-  assert.deepEqual(config.shade.map(({ id }) => id), ["s1", "s3"]);
+  assert.equal((config.shade[1] as Timer).name, "麵");
   assert.deepEqual(config.pages, newConfig().pages);  // what this version does not know stays
   assert.deepEqual(errors, []);
 });
@@ -216,12 +216,13 @@ test("settings: the System page", async () => {
   await page.reload();
   await button("System").click();
   assert.deepEqual(await page.locator("#system-list h3, #system-list button").allTextContents(),
-    ["設定", "操作與回饋", "螢幕", "聲音", "電池", "名稱與語言", "備份", "韌體與維護", "工程測試", "硬體測試", "UI library"]);
+    ["設定", "操作與回饋", "螢幕", "聲音", "電池", "名稱與語言", "備份", "韌體與維護", "應用程式", "倒數計時", "工程測試", "硬體測試", "UI library"]);
   await button("聲音").click();
   await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#main input[type=range]")?.value === "40", null, { timeout: 8000 });
+  await field("時間到的音效").selectOption("bell");
   await field("音量").fill("55");
   await button("在裝置上試聽").click();
-  await sent("sound chime 55");
+  await sent("sound bell 55");
   await button("螢幕").click();
   await page.getByLabel("夜間使用另一個亮度").check();
   await field("夜間開始").fill("23:30");
@@ -238,7 +239,7 @@ test("settings: the System page", async () => {
   await page.click("#apply");
   await saved(({ system }) => system.time_zone?.standard === -8 * 3600);
   assert.deepEqual(config.system, { ux: "normal", brightness: 80, night: true, night_from: "23:30", night_to: "07:00", night_brightness: 20, screen_timeout: 60,
-    battery_timeout: 15, vibration: true, volume: 55, name: "bedroom", language: "zh-TW", time_zone: { id: "Asia/Taipei", standard: -28800 } });
+    battery_timeout: 15, vibration: true, volume: 55, timer_sound: "bell", name: "bedroom", language: "zh-TW", time_zone: { id: "Asia/Taipei", standard: -28800 } });
   await zone.selectOption("Europe/Berlin");
   await page.click("#apply");
   await saved(({ system }) => system.time_zone?.id === "Europe/Berlin");
@@ -315,45 +316,92 @@ test("settings: the pull-down shade", async () => {
   await button("+ 新增項目").click();
   assert.equal(await page.locator("dialog .choice", { hasText: "音量" }).count(), 0);  // the device has no speaker
   assert.equal(await page.locator("dialog .choice", { hasText: "亮度" }).count(), 0);  // it is already there
-  await choose("關閉螢幕");
-  await has("#shade-list .selected", "關閉螢幕");
-  await has(".preview text", "1 分鐘");
+  await choose("固定時間的倒數計時");
+  await has("#shade-list .selected", "倒數計時");
+  await field("名稱").fill("泡麵");
+  await field("分").fill("0");
+  await field("秒").fill("0");
+  await has("#notes", "時間要大於 0");
+  await page.click("#apply");
+  await has("#status", "還有需要修正的地方");
+  await field("分").fill("4");
+  await field("秒").fill("30");
+  await button("noodles").click();
+  await field("配色").selectOption("hue");
+  await has(".preview text", "泡麵");
+  await has("#shade-list .selected", "04:30");
   await page.locator("#shade-list [data-handle]").last().press("ArrowUp");
   await page.click("#apply");
   await saved(({ shade }) => shade.length === 4);
-  assert.deepEqual(config.shade.map(({ type }) => type), ["brightness", "vibration", "screen_off", "settings"]);
+  const { id: _, ...noodles } = config.shade[2] as Timer;
+  assert.deepEqual(noodles, { type: "timer", name: "泡麵", icon: "noodles", hue: 45, seconds: 270 });
+  assert.deepEqual(config.shade.map(({ type }) => type), ["brightness", "timer", "timer", "settings"]);
 
   // The neighbour in the preview is selected with a click
   await page.locator(".preview .part").last().click({ position: { x: 90, y: 90 } });
   await has("#shade-list .selected", "設定");
   await button("刪除").click();
   await page.locator("dialog").getByRole("button", { name: "刪除" }).click();
-  await page.locator("#shade-list .row").nth(3).waitFor({ state: "detached" });
+  await field("時間").waitFor({ state: "detached" });
   await button("+ 新增項目").click();
-  await choose("後台網址");
-  await has(".preview text", "後台網址");
-  await page.locator("#shade-list").getByRole("button", { name: "關閉螢幕" }).click();
+  await choose("關閉螢幕");
+  await has(".preview text", "1 分鐘");
   status.screen_timeout = 300;  // changed on the device in the meantime
   await page.locator(".preview text", { hasText: "5 分鐘" }).waitFor({ timeout: 8000 });
   assert.equal(await page.locator("#shade-list .row").count(), 4);
   await page.click("#apply");
-  await saved(({ shade, system }) => shade[3]?.type === "address" && system.screen_timeout === 300);
-  await sent(`shade ${config.shade[2].id}`);
+  await saved(({ shade, system }) => shade[3]?.type === "screen_off" && system.screen_timeout === 300);
+  await sent(`shade ${config.shade[3].id}`);
   commands.length = 0;
   await button("System").click();
   await sent("shade close");
   assert.deepEqual(errors, []);
 });
 
+test("settings: how much one step of the knob adds to a timer", async () => {
+  await button("System").click();
+  await button("倒數計時").click();
+  const parts = page.locator("#timer-steps .step"), texts = () => parts.locator("b").allTextContents();
+  assert.deepEqual(await texts(), ["15 秒", "30 秒", "1 分鐘", "5 分鐘", "10 分鐘", "15 分鐘", "30 分鐘", "1 小時", "2 小時"]);
+  await has("#timer-example", "轉 10 格到 1 小時");
+  await parts.nth(2).click();
+  await button("刪除這一段").click();
+  assert.equal(await parts.count(), 8);
+  await has("#timer-steps .selected", "20 分鐘");  // the next one takes its place
+  await button("切成兩段").click();
+  await has("#timer-steps .selected", "15 分鐘");
+  await field("到").first().fill("4");
+  await has("#timer-example", "要比前一段長");
+  await button("螢幕").click();
+  await page.click("#apply");  // opens the item with the mistake
+  await has("#status", "還有需要修正的地方");
+  await field("到").first().fill("8");
+  await field("每格").first().fill("20");
+  await page.getByLabel("每格的單位").selectOption("1");
+  await button("+ 在最後加一段").click();
+  await has("#timer-steps .selected", "14 小時");
+  await page.click("#apply");
+  await saved(({ timer }) => timer?.steps.length === 10);
+  assert.deepEqual(config.timer.steps.slice(1, 4), [{ until: 300, step: 30 }, { until: 480, step: 20 }, { until: 1200, step: 300 }]);
+  await button("恢復預設").click();
+  assert.equal(await parts.count(), 9);
+  assert.deepEqual(errors, []);
+});
+
 test("settings: a device from before the shade could be changed", async () => {
   delete (config as Partial<Config>).shade;
+  delete (config as Partial<Config>).timer;
   await page.reload();
   await button("下拉欄").click();
-  assert.deepEqual(await page.locator("#shade-list .name").allTextContents(), ["亮度", "設定"]);
+  assert.deepEqual(await page.locator("#shade-list .name").allTextContents(), ["亮度", "倒數計時", "設定"]);
   assert.ok(await page.locator("#apply").isDisabled());
 });
 
 test("settings: the languages of the page", async () => {
+  await button("System").click();
+  await button("名稱與語言").click();
+  (config.shade[1] as Timer).name = "泡麵";
+  await page.reload();
   await button("System").click();
   await button("名稱與語言").click();
   await field("語言").selectOption("en");
@@ -363,10 +411,11 @@ test("settings: the languages of the page", async () => {
   assert.equal(await page.locator("#apply").textContent(), "Apply settings");
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
   await has("#status", "The device has the same settings");
-  // No Chinese is left in the pages, other than the names of the languages
-  for (const tab of ["System", "Screen", "Name and language", "Backup", "Firmware and maintenance", "Hardware test", "UI library", "Shade"]) {
+  await page.locator("#shade-list").getByText("泡麵").waitFor();  // a name from the user stays
+  // No Chinese is left in the pages, other than names and the languages
+  for (const tab of ["System", "Screen", "Name and language", "Backup", "Firmware and maintenance", "Countdown", "Hardware test", "UI library", "Shade"]) {
     await button(tab).click();
-    const text = (await page.locator("body").innerText()).replace(/繁體中文|简体中文/g, "");
+    const text = (await page.locator("body").innerText()).replace(/繁體中文|简体中文|泡麵/g, "");
     assert.doesNotMatch(text, /[\u4e00-\u9fff]/);
   }
   await button("System").click();
@@ -379,6 +428,13 @@ test("settings: the languages of the page", async () => {
   config.system.language = "zh-TW";
   await page.reload();
   await button("下拉欄").waitFor();
+});
+
+test("settings: characters that the device does not have", async () => {
+  assert.equal(await page.locator("#missing").isVisible(), false);
+  (config.shade[1] as Timer).name = "喆的房间 é ℃";
+  await page.reload();
+  await has("#missing", "喆 é ℃ (喆的房间 é ℃)");
 });
 
 test("tests: start, stop, leave the tab, and ended by the device", async () => {

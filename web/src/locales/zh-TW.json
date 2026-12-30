@@ -13,6 +13,8 @@
     "use_defaults": "恢復預設",
     "implausible": "讀數異常",
     "measuring": "量測中",
+    "choose_color": "選擇顏色",
+    "no_color": "無色",
     "hue": "色相",
     "icon": "圖示",
     "list_separator": "、",
@@ -33,9 +35,12 @@
     "muted": "靜音",
     "name": "名稱",
     "time": "時間",
+    "seconds": "秒",
+    "default": "預設",
     "colon": "：",
     "duration_seconds": "{count} 秒",
     "duration_minutes": "{count} 分鐘",
+    "duration_hours": "{count} 小時",
     "screen": "螢幕",
     "battery": "電池",
     "knob": "旋鈕",
@@ -49,6 +54,7 @@
   },
   "apply": {
     "applying": "正在套用…",
+    "missing_characters": "裝置的字型沒有這些字，會顯示不出來：",
     "refused": "裝置沒有接受設定：",
     "changed": "有未套用的修改",
     "unchanged": "設定和裝置相同",
@@ -63,8 +69,10 @@
     "description": "在裝置上往下滑會出現。順序就是轉旋鈕切換的順序，打開時先顯示第 1 個。",
     "follows_device": "打開這個分頁時，裝置也會打開下拉欄，並跟著顯示選到的項目，可以直接在裝置上試。修改後要先套用。",
     "not_supported": "這個裝置沒有這個功能，不會顯示",
+    "max_items": "最多 10 個項目",
     "add_item_button": "+ 新增項目",
     "add_item": "新增項目",
+    "tools": "小工具",
     "empty": "清單是空的時候，裝置只顯示「設定」。",
     "items": {
       "settings": {
@@ -85,6 +93,13 @@
       "address": {
         "name": "後台網址",
         "description": "顯示這個網頁的網址"
+      },
+      "timer_fixed": {
+        "name": "固定時間的倒數計時",
+        "description": "例如泡麵 5 分鐘，點一下就開始"
+      },
+      "timer": {
+        "description": "每次在裝置上轉旋鈕選時間"
       }
     },
     "preview": {
@@ -92,8 +107,16 @@
       "title": "下拉欄的預覽"
     },
     "timer": {
+      "name_optional": "可以留空",
+      "name_length": "下拉欄放得下 4 個中文字，太長會顯示成「…」。",
+      "fixed_time": "固定時間",
+      "choose_on_device": "在裝置上選",
       "hours": "時",
-      "minutes": "分"
+      "minutes": "分",
+      "choose_description": "點進去後轉旋鈕選時間，再點中間開始。轉一格是多少時間，在 System 分頁設定。",
+      "fixed_description": "點一下就開始倒數。要取消時，先暫停再點「取消」。",
+      "color": "配色",
+      "name_description": "有名稱的計時，開始前顯示名稱，開始後顯示剩下的時間。"
     }
   },
   "system": {
@@ -109,6 +132,21 @@
       "now_level": "現在 {percent}%",
       "use_highest": "填入最高紀錄 {volts} V",
       "use_lowest": "填入最低紀錄 {volts} V"
+    },
+    "timer": {
+      "unit_minutes": "分鐘",
+      "unit_hours": "小時",
+      "description": "在裝置上選時間時，轉一格增加或減少多少。所有的計時器都一樣。線是時間，中間是每格的時間，點一段就能修改。",
+      "until": "到",
+      "step": "每格",
+      "split": "切成兩段",
+      "delete_part": "刪除這一段",
+      "add_part": "+ 在最後加一段",
+      "unit_of": "{name}的單位",
+      "longest": "最長 {time}。",
+      "example": "從 {from}開始，轉 {count} 格到 {to}。最長 {longest}。",
+      "part_from": "從 {from}開始的這一段",
+      "part": "{from}到 {to}，每格 {step}"
     },
     "screen": {
       "after_15_seconds": "15 秒後",
@@ -180,12 +218,14 @@
     "sound": {
       "not_enabled": "這個裝置沒有啟用喇叭",
       "volume_description": "0 是靜音。在裝置的下拉欄也能調整。",
+      "timer_sound": "時間到的音效",
       "is_muted": "現在是靜音，先調高音量",
       "try": "在裝置上試聽",
-      "title": "聲音",
-      "try_description": "試聽用的是這裡選的音量，不用先套用。"
+      "try_description": "試聽用的是這裡選的音量和音效，不用先套用。所有的倒數計時都用這個音效。",
+      "title": "聲音"
     },
     "groups": {
+      "apps": "應用程式",
       "developer_tools": "工程測試"
     }
   },
@@ -193,10 +233,20 @@
     "type_unknown": "這個版本不支援這種元件",
     "too_many_shade_items": "下拉欄最多 10 個項目",
     "battery_invalid": "電壓要在 2.5 到 4.4 V 之間，而且 100% 至少比 0% 高 0.1 V",
+    "time_missing": "時間要大於 0",
+    "timer_steps_invalid": "每一段的時間要比前一段長，而且每格不能比這一段長。最長 24 小時",
     "json_invalid": "設定檔的格式不對",
     "name_invalid": "裝置名稱只能用小寫英文、數字和連字號，而且不能用連字號開頭或結尾",
     "save_failed": "裝置儲存失敗，可能是空間不足",
     "too_big": "設定太大，裝置放不下"
+  },
+  "sounds": {
+    "chime": "叮咚",
+    "bell": "鈴聲",
+    "marimba": "木琴",
+    "music_box": "音樂盒",
+    "beep": "嗶嗶聲",
+    "alarm": "警報"
   },
   "hardware_test": {
     "ended_by_device": "裝置已經結束測試",

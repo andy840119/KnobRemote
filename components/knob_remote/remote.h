@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -9,6 +10,7 @@
 #include "backlight.h"
 #include "battery.h"
 #include "config.h"
+#include "countdown.h"
 #include "gesture.h"
 #include "screens.h"
 #include "sounds.h"
@@ -22,7 +24,7 @@
 
 namespace esphome::knob_remote {
 
-/// The remote control: Home, which is still empty, and the settings in the pull-down shade. It decides what a
+/// The remote control: Home, which is still empty, and the settings and tools in the pull-down shade. It decides what a
 /// gesture or a turn of the knob does, as described in spec/device/interaction.md and spec/device/settings.md. Screens
 /// shows it.
 class Remote final : public GestureListener {
@@ -57,11 +59,11 @@ class Remote final : public GestureListener {
   void hide_shade();
   /// Also one that is not in the settings yet
   void try_sound(int sound, int volume) {
-    if (this->on_sound_)
+    if (this->on_sound_ && this->overlay_ != Overlay::TIME_IS_UP)
       this->on_sound_(volume == 0 ? NO_SOUND : sound, volume);
   }
 
-  /// A test or the preview has the screen and the input until resume().
+  /// A test or the preview has the screen and the input until resume(). The timers go on.
   void pause();
   void resume();
 
@@ -71,10 +73,10 @@ class Remote final : public GestureListener {
 
   // GestureListener
   void on_tap(int x, int y) override;
+  void on_hold(int x, int y) override;
+  void on_hold_release() override;
   void on_swipe(Direction direction) override;
-  // Nothing on these screens is changed by holding, or by dragging while pressed
-  void on_hold(int x, int y) override {}
-  void on_hold_release() override {}
+  // Nothing on these screens is changed by dragging while pressed
   void on_press_swipe(Direction direction) override {}
   bool can_press_swipe() override { return false; }
   bool on_drag_start(Direction direction) override;
@@ -84,8 +86,10 @@ class Remote final : public GestureListener {
  protected:
   enum class Overlay : uint8_t {
     NONE,
-    OPEN,     ///< a setting, see overlay_control_
-    ADDRESS,  ///< of the web page
+    OPEN,  ///< a setting, see overlay_control_
+    COUNTDOWN,
+    ADDRESS,     ///< of the web page
+    TIME_IS_UP,  ///< until any input
   };
 
   /// What follows the finger
@@ -103,7 +107,7 @@ class Remote final : public GestureListener {
   void vibrate_(bool strong);
   bool at_limit_(int steps);
 
-  // Settings
+  // Settings and tools
   using Kind = ShadeItem::Kind;
   void find_shade_items_();
   /// The device has what this setting is for
@@ -113,6 +117,8 @@ class Remote final : public GestureListener {
   Shade shade_state_() const;
   void show_drag_(float moved);
   void open_shade_();
+  /// Down on a full-screen UI: closes it like Back, for the shade
+  bool can_leave_for_shade_() const;
   void close_shade_();
   bool change_shade_item_(int steps);
   void enter_shade_item_();
@@ -141,6 +147,19 @@ class Remote final : public GestureListener {
   void play_sound_();
   void change_volume_();
   void save_volume_();
+  void loop_timers_(uint32_t now);
+  void enter_timer_(const ShadeItem &item);
+  void show_timer_(bool enter);
+  void refresh_timer_(uint32_t now);
+  void toggle_timer_();
+  void hold_time_(TimeField field);
+  /// Back while the time is chosen, otherwise to Home. The timer goes on.
+  void leave_timer_();
+  /// The one that ends first, or one that is paused. nullptr without any.
+  const ShadeItem *first_timer_() const;
+  void show_timer_left_(uint32_t now);
+  Countdown &countdown_() { return this->timers_[this->timer_->id].countdown; }
+  void stop_alert_();
 
   // Screen on and off
   bool wake_();
@@ -188,6 +207,16 @@ class Remote final : public GestureListener {
   std::vector<Kind> menu_;      ///< its options
   int menu_row_{0};
   bool from_menu_{false};       ///< the full-screen UI is the list of settings, or was opened from it
+  struct Timer {
+    Countdown countdown;
+    uint32_t shown{0};  ///< seconds left on the screen
+  };
+  std::map<std::string, Timer> timers_;  ///< by the id of their item
+  const ShadeItem *timer_{nullptr};      ///< the one on the screen, or the one whose time is up
+  TimeField time_field_{TimeField::NONE};  ///< the number that the finger holds
+  int added_{0};  ///< seconds that the last turn added to the timer, shown for a moment, or 0
+  uint32_t added_at_{0};
+  uint32_t alerted_at_{0}, sounded_at_{0};
 
   uint32_t last_turn_{0};
   uint32_t last_input_{0};

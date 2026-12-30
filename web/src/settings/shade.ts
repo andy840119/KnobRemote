@@ -1,12 +1,14 @@
-// The pull-down shade of the device: which settings it has
+// The pull-down shade of the device: its settings and tools
 import { $, h, svg, type Children } from "../common/dom";
 import { DEMO } from "../common/demo";
 import { arc, C, text } from "../common/drawing";
 import { t } from "../common/i18n";
 import { ERRORS, shadeError } from "./checks";
 import { look, optionColor, palette } from "./colors";
+import { hueField, iconPicker, numberField, selectField, textField } from "./fields";
+import { SHADE_ICONS } from "./icons";
 import { closeDialog, confirmDelete, dialog, grip, sortable } from "./lists";
-import { newId, type ShadeItem, type ShadeType } from "./model";
+import { MAX_SHADE_ITEMS, newId, newTimer, type ShadeItem, type ShadeType, type Timer } from "./model";
 import { fit, glyph } from "./preview";
 import { admin, shadeItem, store } from "./store";
 
@@ -18,15 +20,18 @@ const LOOKS: Record<ShadeType, [name: string, hint: string, icon: string, hue: n
   vibration: [t("common.vibration"), t("shade.items.vibration.description"), "vibrate", 320],
   sound: [t("common.volume"), t("shade.items.volume.description"), "volume-high", 175],
   address: [t("shade.items.address.name"), t("shade.items.address.description"), "web", 130],
+  timer: [t("common.countdown"), "", "timer-outline", 210],
 };
-const nameOf = (item: ShadeItem) => LOOKS[item.type]?.[0] || item.type;
-const iconOf = (item: ShadeItem) => LOOKS[item.type]?.[2];
-const hueOf = (item: ShadeItem) => LOOKS[item.type]?.[3] ?? -1;
+/** Without the ones of the settings */
+const TIMER_ICONS = Object.fromEntries(Object.entries(SHADE_ICONS).filter(([name]) => name === LOOKS.timer[2] || !Object.values(LOOKS).some((look) => look[2] === name)));
+
+const two = (number: number) => String(number).padStart(2, "0");
+const clock = (seconds: number) => (seconds < 3600 ? two(Math.floor(seconds / 60)) : `${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}`) + `:${two(seconds % 60)}`;
+const nameOf = (item: ShadeItem) => (item.type === "timer" && item.name) || LOOKS[item.type]?.[0] || item.type;
+const iconOf = (item: ShadeItem) => (item.type === "timer" && SHADE_ICONS[item.icon] ? item.icon : LOOKS[item.type]?.[2]);
+const hueOf = (item: ShadeItem) => (item.type === "timer" ? item.hue : null) ?? LOOKS[item.type]?.[3] ?? -1;
 /** The device leaves out what it has no part for */
 const isMissing = (type: ShadeType) => (type === "sound" && !store.device.speaker) || (type === "vibration" && !store.device.vibration);
-
-/** A setting twice would only be confusing */
-const unused = () => (Object.keys(LOOKS) as ShadeType[]).filter((type) => !isMissing(type) && !store.config.shade.some((item) => item.type === type));
 
 /** What is below the icon on the device */
 function valueOf(item: ShadeItem) {
@@ -36,6 +41,7 @@ function valueOf(item: ShadeItem) {
     case "screen_off": return !seconds ? t("shade.preview.never") : seconds % 60 ? t("common.duration_seconds", { count: seconds }) : t("common.duration_minutes", { count: seconds / 60 });
     case "vibration": return system.vibration ? t("common.on") : t("common.off");
     case "sound": return system.volume ? `${system.volume}%` : t("common.muted");
+    case "timer": return item.name || clock(item.seconds ?? 300);
     default: return nameOf(item);
   }
 }
@@ -47,33 +53,52 @@ export function shadeView() {
 }
 
 export function shadeRows(): HTMLElement[] {
-  const { shade } = store.config;
+  const { shade } = store.config, full = shade.length >= MAX_SHADE_ITEMS;
   return [...shade.map((item, i) => {
-    const error = shadeError(item);
+    const error = shadeError(item), detail = item.type === "timer" && item.seconds !== null ? clock(item.seconds) : "";
     return sortable(h("div.row.item" + (item === shadeItem() ? ".selected" : ""), {}, h("span.number", {}, String(i + 1)),
-      h("button.name", { onclick: () => { store.view.shade = item.id; admin.render(); } }, nameOf(item)),
+      h("button.name", { onclick: () => { store.view.shade = item.id; admin.render(); } }, nameOf(item)), h("span.muted.small", {}, detail),
       error ? h("span.bad", { title: ERRORS[error] ?? error }, "!") : isMissing(item.type) && h("span.warned", { title: t("shade.not_supported") }, "!")),
     shade, item, grip());
-  }), h("button", { disabled: !unused().length, onclick: addItem }, t("shade.add_item_button"))];
+  }), h("button", { disabled: full, onclick: addItem }, full ? t("shade.max_items") : t("shade.add_item_button"))];
 }
 
 function addItem() {
   const { shade } = store.config;
-  const choice = (type: ShadeType) => h("button.choice", { onclick: () => {
-    const added: ShadeItem = { id: newId("s"), type };
+  const choice = (name: string, hint: string, item: () => ShadeItem) => h("button.choice", { onclick: () => {
+    const added = item();
     shade.push(added);
     store.view.shade = added.id;
     closeDialog();
     admin.render();
-  } }, h("b", {}, LOOKS[type][0]), h("br", {}), h("span.muted.small", {}, LOOKS[type][1]));
-  dialog(t("shade.add_item"), h("div.choices", {}, unused().map(choice)),
+  } }, h("b", {}, name), h("br", {}), h("span.muted.small", {}, hint));
+  // A setting twice would only be confusing
+  const left = (Object.keys(LOOKS) as ShadeType[]).filter((type) => type !== "timer" && !isMissing(type) && !shade.some((item) => item.type === type)) as Exclude<ShadeType, "timer">[];
+  dialog(t("shade.add_item"), h("div.choices", {}, h("h3", {}, t("shade.tools")),
+      choice(t("shade.items.timer_fixed.name"), t("shade.items.timer_fixed.description"), () => newTimer(newId("s"), 300)),
+      choice(t("common.countdown"), t("shade.items.timer.description"), () => newTimer(newId("s"))),
+      left.length > 0 && h("h3", {}, t("common.settings")), left.map((type) => choice(LOOKS[type][0], LOOKS[type][1], () => ({ id: newId("s"), type })))),
     h("div.actions", {}, h("button", { onclick: closeDialog }, t("common.cancel"))));
+}
+
+function timerFields(timer: Timer): Children[] {
+  // Three fields for one number
+  const part = (unit: number, count: number) => ({
+    get value() { return Math.floor((timer.seconds ?? 0) / unit) % count; },
+    set value(value) { timer.seconds = (timer.seconds ?? 0) + (value - this.value) * unit; },
+  });
+  return [textField(t("common.name"), timer, "name", { placeholder: t("shade.timer.name_optional"), maxLength: 20 }),
+    h("p.muted.small", {}, t("shade.timer.name_length")),
+    selectField(t("common.time"), timer.seconds === null ? "free" : "fixed", [["fixed", t("shade.timer.fixed_time")], ["free", t("shade.timer.choose_on_device")]], (value) => { timer.seconds = value === "free" ? null : 300; admin.render(); }),
+    timer.seconds !== null && [numberField(t("shade.timer.hours"), part(3600, 24), "value", { min: 0, max: 23, step: 1 }), numberField(t("shade.timer.minutes"), part(60, 60), "value", { min: 0, max: 59, step: 1 }), numberField(t("common.seconds"), part(1, 60), "value", { min: 0, max: 59, step: 1 })],
+    h("p.muted.small", {}, timer.seconds === null ? t("shade.timer.choose_description") : t("shade.timer.fixed_description")),
+    h("h3", {}, t("common.icon")), iconPicker(timer, TIMER_ICONS), h("h3", {}, "Theme"), hueField(t("shade.timer.color"), timer, t("common.default"))];
 }
 
 function properties(): Children[] {
   const item = shadeItem(), { shade } = store.config;
   if (!item) return [h("p.muted", {}, t("shade.empty"))];
-  return [h("h3", {}, LOOKS[item.type]?.[0] ?? item.type), h("p.muted.small", {}, LOOKS[item.type]?.[1]),
+  return [h("h3", {}, LOOKS[item.type]?.[0] ?? item.type), item.type === "timer" ? timerFields(item) : h("p.muted.small", {}, LOOKS[item.type]?.[1]),
     h("div.actions", {}, h("button.danger", { onclick: () => confirmDelete(nameOf(item), () => {
       store.view.shade = shade[shade.indexOf(item) + 1]?.id;
       shade.splice(shade.indexOf(item), 1);
@@ -116,5 +141,6 @@ export function drawShadePreview() {
   $("preview").replaceChildren(picture);
   if (error) notes.push(h("p.message.error", {}, `${nameOf(chosen)}${t("common.colon")}${ERRORS[error] ?? error}`));
   else if (chosen && isMissing(chosen.type)) notes.push(h("p.message", {}, t("shade.not_supported")));
+  else notes.push(h("p.muted.small", {}, t("shade.timer.name_description")));
   $("notes").replaceChildren(...notes);
 }

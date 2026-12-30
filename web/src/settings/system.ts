@@ -7,6 +7,8 @@ import { ERRORS, validHostName } from "./checks";
 import { changed, field, selectField, textField } from "./fields";
 import { closeDialog, dialog } from "./lists";
 import { EMPTY, type System } from "./model";
+import { SOUNDS } from "./sounds";
+import { timerSettings } from "./steps";
 import { admin, isDirty, store, type SystemItem } from "./store";
 import { findTimeZone } from "./time-zone";
 
@@ -83,7 +85,8 @@ function sound() {
   const volume = field(t("common.volume"), h("div.with-value", {}, h("input", { type: "range", min: 0, max: 100, step: 5, value: s.volume,
     oninput: (e: Event) => { s.volume = Number((e.target as HTMLInputElement).value); show(); changed(); } }), shown));
   return [volume, h("p.muted.small", {}, t("system.sound.volume_description")),
-    h("button", { onclick: async () => { note.textContent = !s.volume ? t("system.sound.is_muted") : await playSound("chime", s.volume) ? "" : t("common.disconnected"); } }, t("system.sound.try")), note,
+    h("h3", {}, t("common.countdown")), selectField(t("system.sound.timer_sound"), s.timer_sound, SOUNDS, (id) => { s.timer_sound = id; changed(); }),
+    h("button", { onclick: async () => { note.textContent = !s.volume ? t("system.sound.is_muted") : await playSound(s.timer_sound, s.volume) ? "" : t("common.disconnected"); } }, t("system.sound.try")), note,
     h("p.muted.small", {}, t("system.sound.try_description"))];
 }
 
@@ -131,7 +134,7 @@ function firmware() {
     h("h3", {}, t("system.firmware.maintenance")), h("button", { onclick: askToRestart }, t("system.firmware.restart")), h("button.danger", { onclick: askToClear }, t("system.firmware.clear_settings"))];
 }
 
-/** The list at the left */
+/** The list at the left. Every app with settings of its own gets an entry in the second group. */
 const GROUPS: { name: string; items: { id: SystemItem; name: string; content?: () => Children; hidden?: () => boolean }[] }[] = [
   { name: t("common.settings"), items: [
     { id: "operation", name: t("system.operation.title"), content: operation },
@@ -141,6 +144,8 @@ const GROUPS: { name: string; items: { id: SystemItem; name: string; content?: (
     { id: "name", name: t("system.name.title"), content: nameAndLanguage },
     { id: "backup", name: t("system.backup.title"), content: backup },
     { id: "firmware", name: t("system.firmware.title"), content: firmware }] },
+  { name: t("system.groups.apps"), items: [
+    { id: "timer", name: t("common.countdown"), content: timerSettings }] },
   // These have their own part of index.html, shown by index.ts
   { name: t("system.groups.developer_tools"), items: [
     { id: "test", name: t("hardware_test.title") },

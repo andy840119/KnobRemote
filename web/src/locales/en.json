@@ -13,6 +13,8 @@
     "use_defaults": "Use the defaults",
     "implausible": "Implausible value",
     "measuring": "Measuring",
+    "choose_color": "Choose a colour",
+    "no_color": "No colour",
     "hue": "Hue",
     "icon": "Icon",
     "list_separator": ", ",
@@ -33,9 +35,12 @@
     "muted": "Muted",
     "name": "Name",
     "time": "Time",
+    "seconds": "second",
+    "default": "Default",
     "colon": ": ",
     "duration_seconds": "{count} s",
     "duration_minutes": "{count} min",
+    "duration_hours": "{count} h",
     "screen": "Screen",
     "battery": "Battery",
     "knob": "Knob",
@@ -49,6 +54,7 @@
   },
   "apply": {
     "applying": "Applying…",
+    "missing_characters": "The fonts of the device do not have these characters, so they are not shown: ",
     "refused": "The device refused the settings: ",
     "changed": "There are changes that are not applied",
     "unchanged": "The device has the same settings",
@@ -63,8 +69,10 @@
     "description": "Swipe down on the device to see it. The knob goes through the items in this order, starting with the first.",
     "follows_device": "While this tab is open, the device has its shade open too, at the item that is selected here, so you can try it there. Apply your changes first.",
     "not_supported": "This device does not have this, so it is not shown",
+    "max_items": "No more than 10 items",
     "add_item_button": "+ New item",
     "add_item": "New item",
+    "tools": "Tools",
     "empty": "While the list is empty, the device only shows “Settings”.",
     "items": {
       "settings": {
@@ -85,6 +93,13 @@
       "address": {
         "name": "Web page",
         "description": "Shows the address of this page"
+      },
+      "timer_fixed": {
+        "name": "Timer with a fixed time",
+        "description": "For example 5 minutes for noodles. A tap starts it"
+      },
+      "timer": {
+        "description": "The time is chosen with the knob each time"
       }
     },
     "preview": {
@@ -92,8 +107,16 @@
       "title": "Preview of the pull-down shade"
     },
     "timer": {
+      "name_optional": "Can stay empty",
+      "name_length": "About 8 letters fit in the shade. A longer name ends in “…”.",
+      "fixed_time": "Fixed",
+      "choose_on_device": "Chosen on the device",
       "hours": "hour",
-      "minutes": "minute"
+      "minutes": "minute",
+      "choose_description": "Open it, turn the knob to choose the time, and tap the middle to start. The System tab has the time of each step.",
+      "fixed_description": "A tap starts it. To cancel it, pause it and tap “Cancel”.",
+      "color": "Colour",
+      "name_description": "A timer with a name shows the name first, and the time that is left once it runs."
     }
   },
   "system": {
@@ -109,6 +132,21 @@
       "now_level": "Now {percent}%",
       "use_highest": "Use the highest so far, {volts} V",
       "use_lowest": "Use the lowest so far, {volts} V"
+    },
+    "timer": {
+      "unit_minutes": "min",
+      "unit_hours": "h",
+      "description": "How much one step of the knob adds or takes away while the time is chosen on the device. It is the same for all timers. The lines are times, and between them is the time of each step. Click a part to change it.",
+      "until": "Until",
+      "step": "Each step",
+      "split": "Split into two",
+      "delete_part": "Delete this part",
+      "add_part": "+ Add a part at the end",
+      "unit_of": "Unit of “{name}”",
+      "longest": "Up to {time}.",
+      "example": "It starts at {from}. {count} steps go to {to}. Up to {longest}.",
+      "part_from": "The part from {from}",
+      "part": "{from} to {to}, {step} for each step"
     },
     "screen": {
       "after_15_seconds": "After 15 seconds",
@@ -180,12 +218,14 @@
     "sound": {
       "not_enabled": "This device has no speaker in use",
       "volume_description": "0 is mute. The pull-down shade of the device can also change it.",
+      "timer_sound": "When the time is up",
       "is_muted": "It is muted. Turn the volume up first",
       "try": "Play it on the device",
-      "title": "Sound",
-      "try_description": "This uses the volume that is chosen here, also before you apply it."
+      "try_description": "This plays what is chosen here, also before you apply it. All timers use this sound.",
+      "title": "Sound"
     },
     "groups": {
+      "apps": "Apps",
       "developer_tools": "Developer tools"
     }
   },
@@ -193,10 +233,20 @@
     "type_unknown": "This version does not know this control",
     "too_many_shade_items": "The pull-down shade has no more than 10 items",
     "battery_invalid": "The voltages have to be from 2.5 to 4.4 V, and the one for 100% at least 0.1 V above the one for 0%",
+    "time_missing": "The time has to be above 0",
+    "timer_steps_invalid": "Every part has to end after the one before it, and a step cannot be longer than its part. 24 hours at most",
     "json_invalid": "The settings have a wrong format",
     "name_invalid": "The device name can only have small letters, digits and hyphens, and no hyphen at the start or end",
     "save_failed": "The device could not save the settings, maybe there is no room left",
     "too_big": "The settings are too large for the device"
+  },
+  "sounds": {
+    "chime": "Chime",
+    "bell": "Bell",
+    "marimba": "Marimba",
+    "music_box": "Music box",
+    "beep": "Beeps",
+    "alarm": "Alarm"
   },
   "hardware_test": {
     "ended_by_device": "The device has ended the test",
