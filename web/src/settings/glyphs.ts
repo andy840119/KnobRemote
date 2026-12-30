@@ -41,5 +41,6 @@ export function missingInConfig(config: Config): { where: string; characters: st
       panel.controls.forEach(checkControl);
     }
   }
+  for (const item of config.shade) if (item.type === "timer") check(item.name, item.name);
   return found;
 }

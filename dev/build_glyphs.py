@@ -4,7 +4,7 @@
     python dev/build_glyphs.py NotoSansTC.ttf
 
 The font file is only read to leave out characters that it does not have.
-Run it again after changing components/knob_remote/icons.json.
+Run it again after changing components/knob_remote/icons.json or shade-icons.json.
 """
 
 import json
@@ -54,10 +54,11 @@ def chinese(font_path):
 
 
 def icons():
-    table = json.loads((ROOT / "components" / "knob_remote" / "icons.json").read_text())
-    lines = ["# The icons of components/knob_remote/icons.json. Made by dev/build_glyphs.py"]
-    lines += [f'- "\\U{int(icon["code"], 16):08X}"  # {name}' for name, icon in table.items()]
-    (OUT / "glyphs-icons.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    for name in ("icons", "shade-icons"):
+        table = json.loads((ROOT / "components" / "knob_remote" / f"{name}.json").read_text())
+        lines = [f"# The icons of components/knob_remote/{name}.json. Made by dev/build_glyphs.py"]
+        lines += [f'- "\\U{int(icon["code"], 16):08X}"  # {icon_name}' for icon_name, icon in table.items()]
+        (OUT / f"glyphs-{name}.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -33,6 +33,21 @@ inline constexpr Phrase ADD_PAGE{"請到後台新增頁面", "请到后台新增
 inline constexpr Phrase CONNECTING{"連線中", "连接中", "Connecting"};
 inline constexpr Phrase WAIT_FOR_HA{"等待 HA 連線", "等待 HA 连接", "Waiting for HA"};
 inline constexpr Phrase BRIGHTNESS{"螢幕亮度", "屏幕亮度", "Screen"};
+inline constexpr Phrase SETTINGS{"設定", "设置", "Settings"};
+inline constexpr Phrase WEB_PAGE{"後台網址", "后台网址", "Web page"};
+inline constexpr Phrase NO_ADDRESS{"沒有網路", "没有网络", "No network"};
+// In the list of settings, in front of the value
+inline constexpr Phrase MENU_BRIGHTNESS{"亮度 ", "亮度 ", "Screen "};
+inline constexpr Phrase MENU_SCREEN_OFF{"關螢幕 ", "关屏幕 ", "Sleep "};
+inline constexpr Phrase MENU_VIBRATION{"震動 ", "震动 ", "Vibration "};
+inline constexpr Phrase MENU_VOLUME{"音量 ", "音量 ", "Volume "};
+inline constexpr Phrase VOLUME{"音量", "音量", "Volume"};
+inline constexpr Phrase MUTED{"靜音", "静音", "Muted"};
+inline constexpr Phrase NEVER{"永不", "永不", "Never"};
+inline constexpr Phrase SECONDS_UNIT{" 秒", " 秒", " s"};
+inline constexpr Phrase MINUTES_UNIT{" 分鐘", " 分钟", " min"};
+
+inline constexpr Phrase CANCEL{"取消", "取消", "Cancel"};
 inline constexpr Phrase COUNTDOWN{"倒數計時", "倒计时", "Timer"};
 inline constexpr Phrase COUNTDOWN_RUNNING{"倒數中", "倒计时中", "Running"};
 inline constexpr Phrase COUNTDOWN_PAUSED{"已暫停", "已暂停", "Paused"};

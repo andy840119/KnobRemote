@@ -29,15 +29,26 @@ void MiddleFields::stop() {
   lv_anim_delete(this, turned_step);
 }
 
-void MiddleFields::set(const std::string &title, const std::vector<Row> &rows, int selected) {
+void MiddleFields::set(const std::string &title, const std::vector<Row> &rows, int selected, bool lit) {
   lv_label_set_text(this->title_, title.c_str());
+  lv_obj_set_style_text_color(this->title_, lit ? this->palette_.line : style::text(), 0);
   this->canvas_.move_label(this->title_, this->canvas_.text_s, C, rows.size() > 1 ? 66 : 84);
+  if (const bool selecting = selected != NOTHING; selecting != this->selecting_) {
+    this->selecting_ = selecting;
+    this->stop();
+    lv_obj_set_hidden(this->selected_, !selecting);
+    this->show_arrows_(selecting ? BOTH : HIDDEN);
+    if (selecting)
+      animate_forever(this, blink_step, 2, 2 * style::ARROW_BLINK_MS);
+  }
   size_t index = 0;
   for (const Row &row : rows) {
-    const Font &font = this->canvas_.number_font(row.size);
+    const Font &font = row.size == 96   ? this->canvas_.number_xl
+                       : row.size == 64 ? this->canvas_.number_l
+                                        : this->canvas_.number_font(row.size);
     auto is_number = [](const std::string &part) { return part != "/" && part != ":"; };
     auto width = [&](const std::string &part) {
-      return this->canvas_.text_width(part.c_str(), font) + 2 * row.size * (is_number(part) ? 0.13f : 0.08f);
+      return this->canvas_.text_width(part.c_str(), font) + 2 * row.size * row.space * (is_number(part) ? 0.13f : 0.08f);
     };
     float x = 0;
     for (const auto &part : row.parts)
@@ -54,6 +65,7 @@ void MiddleFields::set(const std::string &title, const std::vector<Row> &rows, i
       field.y = row.y;
       field.number = is_number(part);
       x += field.width;
+      this->canvas_.set_font(field.label, font);
       lv_label_set_text(field.label, part.c_str());
       this->canvas_.move_label(field.label, font, field.x, field.y);
       lv_obj_set_style_text_color(field.label,
@@ -69,6 +81,8 @@ void MiddleFields::set(const std::string &title, const std::vector<Row> &rows, i
       place(this->arrows_[1], field.y + field.height / 2 + 16);
     }
   }
+  for (; this->fields_.size() > index; this->fields_.pop_back())
+    lv_obj_delete(this->fields_.back().label);
 }
 
 void MiddleFields::show_arrows_(Arrows arrows) {
@@ -83,6 +97,8 @@ void MiddleFields::blink_step(void *fields, int32_t half) {
 }
 
 void MiddleFields::turned(bool up) {
+  if (!this->selecting_)
+    return;
   this->turned_up_ = up;
   lv_anim_delete(this, blink_step);
   animate(this, turned_step, 1, 0, style::ARROW_TURNED_MS, lv_anim_path_step, [](lv_anim_t *anim) {

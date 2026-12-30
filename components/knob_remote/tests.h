@@ -57,8 +57,9 @@ class Tests final : public GestureListener {
   }
 #ifdef USE_SENSOR
   /// A sensor that measures now and then is asked more often while its test is shown
-  template<typename T> void set_battery_voltage(T *sensor) {
+  template<typename T> void set_battery_voltage(T *sensor, float empty, float full) {
     this->battery_voltage_ = sensor;
+    this->battery_.set_default_range({.empty = empty, .full = full});
     if constexpr (std::is_base_of_v<PollingComponent, T>)
       this->measure_battery_ = [sensor]() { sensor->update(); };
     this->has_battery_ = true;
@@ -67,8 +68,14 @@ class Tests final : public GestureListener {
 #ifdef USE_SPEAKER
   /// `amplifier` can be nullptr. Without `use`, the amplifier only stays off.
   bool has_sound() const { return this->has_sound_; }
-  /// The chime, also without a test
-  void play_sound() { this->sound_->play(millis()); }
+  /// One of SOUNDS, or NO_SOUND to stop. Also without a test.
+  void play_sound(int sound, int volume) {
+    if (sound == NO_SOUND) {
+      this->sound_->stop(millis());
+    } else {
+      this->sound_->play(sound, volume, millis());
+    }
+  }
   void set_speaker(speaker::Speaker *speaker, GPIOPin *amplifier, bool use) {
     this->sound_ = std::make_unique<Sound>(speaker);
     this->sound_->set_amplifier(amplifier);
@@ -102,7 +109,7 @@ class Tests final : public GestureListener {
   bool is_active() const { return this->device_.is_active(); }
   /// The page no longer asks for news
   bool is_timed_out(uint32_t now) const { return this->device_.is_timed_out(now); }
-  const Battery &battery() const { return this->battery_; }
+  Battery &battery() { return this->battery_; }
   /// Returns true when there is a new answer for the web page, only while a page is open
   bool loop(uint32_t now);
   /// The answer for the web page

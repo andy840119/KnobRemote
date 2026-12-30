@@ -35,4 +35,9 @@ export function palette(hue: number) {
     level: light ? readable(hue, 0.8, 0.6, 0.005, parse(text), 5) : readable(hue, 0.8, 0.4, -1 / 300, parse(text), 5),
   };
 }
+/** The background of an item in the shade. As Palette::option(). */
+export function optionColor(hue: number, share: number) {
+  const { bg, muted } = look(), back = parse(bg), front = parse(hue < 0 ? muted : palette(hue).active);
+  return hex(front.map((v, i) => back[i] + (v - back[i]) * share));
+}
 export const hueOf = (p: Page, c?: Control) => c?.hue ?? p.hue ?? store.config.theme.hue ?? -1;

@@ -4,10 +4,10 @@
 control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
 and is set up from a web page on the device itself.
 
-> **Status: prototype.** Every control works: buttons, switches, sliders, selects, colours, dates and what can only be read, such as
-> sensors and the weather. The firmware runs on the
-> first board and is being tested there. The web page can also show every part of the [UI library](components/knob_ui/README.md)
-> on the device. The configuration below may still change.
+> **Status: in development.** The firmware runs on the first board. Every control works: buttons, switches, sliders, selects,
+> colours, dates and what can only be read, such as sensors and the weather. There is also the pull-down shade with timers and
+> settings, a web page to set everything up, a test for each part of the hardware, and a preview of the
+> [UI library](components/knob_ui/README.md). The configuration below may still change.
 
 To try it without a knob, see [`dev/`](dev/README.md).
 
@@ -32,7 +32,7 @@ These are design drawings, not photos of a device. The screens are shown in Trad
 
 Every screen is explained in [`design/device/`](design/device/README.md).
 
-Pages, controls and colours are set up in the browser. This is a sketch of the finished page editor:
+Pages, controls and colours are set up in the browser. This is a sketch of the page editor:
 
 <img src="spec/web/images/control-panels.svg" width="700" alt="Page editor: the list of panels and controls, a round preview, and the properties of the selected control">
 
@@ -54,7 +54,8 @@ packages:                         # ESPHome built-in: include YAML files from ou
           enable_vibration: false     # override: turn vibration off (default: true)
 ```
 
-Pages, controls and colours are not part of the YAML. You set them up on the device's web page.
+Pages, controls, colours, and what the pull-down shade has are not part of the YAML. You set them up on the
+device's web page. For now that is the shade, its timers and the settings of the device.
 
 ### Override something that is not a variable
 
@@ -68,6 +69,7 @@ esp32:                            # ESPHome built-in. The preset already fills i
 
 For an entry in a list, use ESPHome's
 [`!extend` and `!remove`](https://esphome.io/components/packages/#extend) with its `id`.
+`!remove` also takes out a whole block, such as `adc_battery_calculator: !remove` for a knob without a battery.
 
 Full example: [`examples/JC3636F318.yaml`](examples/JC3636F318.yaml)
 
@@ -80,7 +82,7 @@ See [`knobs/`](knobs/README.md). The first board is the JC3636F318.
 | Folder | Content |
 | --- | --- |
 | [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
-| [`components/`](components/) | The `knob_remote` ESPHome component (screens, web page, Home Assistant connection and hardware test), `es8389` for the audio chip, and `esp32s31_adc` for voltages |
+| [`components/`](components/) | The `knob_remote` ESPHome component (screens, web page, Home Assistant connection and hardware test), `es8389` for the audio chip, `esp32s31_adc` for voltages, and `adc_battery_calculator` for the battery level |
 | [`examples/`](examples/) | Complete device configurations |
 | [`design/device/`](design/device/README.md) | Drawings of every device screen and the shared UI components (SVG, Traditional Chinese) |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |

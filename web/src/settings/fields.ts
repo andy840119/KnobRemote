@@ -30,17 +30,17 @@ export function hueField(label: string, object: { hue: Hue }, inherit?: string):
   type Mode = "inherit" | "none" | "hue";
   const mode: Mode = object.hue === null || object.hue === undefined ? "inherit" : object.hue < 0 ? "none" : "hue";
   return [
-    selectField<Mode>(label, mode, [...(inherit ? [["inherit", inherit] as [Mode, string]] : []), ["hue", t("選擇顏色")], ["none", t("無色")]], (next) => {
+    selectField<Mode>(label, mode, [...(inherit ? [["inherit", inherit] as [Mode, string]] : []), ["hue", t("common.choose_color")], ["none", t("common.no_color")]], (next) => {
       object.hue = { inherit: null, none: -1, hue: 45 }[next];
       store.deviceErrors = [];
       admin.render();
     }),
-    mode === "hue" && h("input.hue", { type: "range", min: 0, max: 360, value: object.hue, "aria-label": t("色相"),
+    mode === "hue" && h("input.hue", { type: "range", min: 0, max: 360, value: object.hue, "aria-label": t("common.hue"),
       oninput: (e: Event) => { object.hue = Number(valueOf(e)); changed(); } }),
   ];
 }
 export function actionFields(title: string, action: Action, onlyOne = false): Children[] {
-  const data = h("input", { type: "text", value: Object.entries(action.data || {}).map(([k, v]) => `${k}: ${v}`).join("; "), placeholder: t("可以留空"),
+  const data = h("input", { type: "text", value: Object.entries(action.data || {}).map(([k, v]) => `${k}: ${v}`).join("; "), placeholder: t("control.action.optional"),
     spellcheck: false, oninput: (e: Event) => {
       action.data = Object.fromEntries(valueOf(e).split(";").map((part) => part.split(/:(.*)/s).slice(0, 2).map((s) => s.trim())).filter(([k, v]) => k && v));
       changed();
@@ -48,7 +48,7 @@ export function actionFields(title: string, action: Action, onlyOne = false): Ch
   return [
     h("h3", {}, title),
     textField("Entity ID", action, "entity", { placeholder: onlyOne ? "script.movie_mode" : "remote.bedroom" }),
-    textField("HA action", action, "name", { placeholder: onlyOne ? t("script、button 可以留空") : "remote.send_command" }),
-    field(t("參數"), data),
+    textField("HA action", action, "name", { placeholder: onlyOne ? t("control.action.name_optional") : "remote.send_command" }),
+    field(t("control.action.data"), data),
   ];
 }

@@ -7,7 +7,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | [`config.yaml`](config.yaml) | The preset (ESPHome package) for this board |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
-**Status:** prototype, being tested on the board. The **測試** (test) tab of the web page has a test for each part.
+**Status:** [Tested](../README.md#status). Most parts of the board are set up in the preset and were tested on it.
 
 ## Installing over USB
 
@@ -59,7 +59,7 @@ This information comes from a hardware test configuration for this board.
 
 ## Not confirmed yet
 
-The **測試** tab of the web page shows every change of the two knob lines, the steps made from them, and the touch
+**System > 硬體測試** on the web page shows every change of the two knob lines, the steps made from them, and the touch
 gestures.
 
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
@@ -92,6 +92,10 @@ signal, try `from_bottom: false`.
 
 Swipe down on Home or on a panel. It holds the screen brightness and a countdown.
 
-- **Time:** comes from Home Assistant, so it is empty until the first connection.
-- **Battery:** only shown while the device runs on it. With USB plugged in, its level cannot be read.
-- **Sound:** not in the shade yet.
+- **Time:** no clock chip is known on this board. The time comes from Home Assistant, so it is empty after every start
+  until the first connection.
+- **Battery:** no chip that measures the level is known on this board, so
+  [`adc_battery_calculator`](../README.md#battery) calculates it from the voltage of the ADC. 4.13 V, the
+  highest voltage measured on this board, is 100 %. 3.30 V is 0 %, a usual value for a lithium battery that is not
+  measured on this board yet. With USB plugged in the voltage is that of USB, so the battery is only
+  shown while the device runs on it.

@@ -29,7 +29,10 @@ struct Shade {
   int battery{-1};   ///< %, or -1 while nothing is known about it
 };
 
-/// Minutes and seconds, rounded up: "05:00"
+/// One of the numbers of a countdown
+enum class TimeField : uint8_t { NONE, HOURS, MINUTES, SECONDS };
+
+/// Rounded up: "05:00", or "1:05:00" from one hour on
 std::string format_time(uint32_t ms);
 
 /// Shows Home, the panels, the shade and the full-screen UIs with the parts of the UI library, and nothing else. Remote
@@ -73,10 +76,25 @@ class Screens {
   // --- Full-screen UI ---
   /// held: a finger holds the control, so the knob can run a Button
   void show_overlay(const Control &control, int hue, bool held);
-  /// enter: the ring comes in from the edge. Without it, the screen only changes its state.
-  void show_countdown(const Countdown &countdown, uint32_t now, bool enter);
-  void refresh_countdown(const Countdown &countdown, uint32_t now);
-  void show_time_is_up();
+  /// enter: the ring comes in from the edge. Without it, the screen only changes its state. `name` can be empty.
+  /// held: the finger is on this number, and the knob changes only that one. The ring then shows this number.
+  void show_countdown(const Countdown &countdown, const TimeSteps &steps, const std::string &name, int hue,
+                      TimeField held, uint32_t now, bool enter);
+  /// `held` has to be the same. added: seconds that the knob just added or took away, shown instead of the name, or 0
+  void refresh_countdown(const Countdown &countdown, const TimeSteps &steps, TimeField held, int added, uint32_t now);
+  /// The number of the countdown at this px
+  TimeField time_field_at(int x, int y) const;
+  /// On Home, at the top: how much time a timer has left. Hidden without a text.
+  void show_timer_left(const std::string &text, int hue);
+  bool is_on_timer_left(int x, int y) const;
+  /// The timer got more time than it ever had
+  void push_over() {
+    if (this->view_.level != nullptr)
+      this->view_.level->push_over();
+  }
+  void show_time_is_up(const std::string &name);
+  /// Where to find the web page. `ip` is empty without a network.
+  void show_address(const std::string &name, const std::string &ip, int hue);
   void hide_overlay();
   void refresh_overlay();
   /// The ring lights up: the action was sent
@@ -144,6 +162,11 @@ class Screens {
   knob_ui::ContainerShade shade_;
   int shade_current_{0};
 
+  // The time that is left, over the cards of Home
+  lv_obj_t *timer_layer_{nullptr}, *timer_arc_, *timer_text_;
+  std::string timer_left_;
+  int timer_hue_{0};
+
   ReadingCard reading_;
 
   // The parts of the full-screen UI. They belong to it; the ones that it does not have are nullptr.
@@ -154,7 +177,6 @@ class Screens {
     bool held{false};
     knob_ui::RingLevel *level{nullptr};
     knob_ui::RingSpectrum *spectrum{nullptr};
-    knob_ui::RingProgress *progress{nullptr};
     knob_ui::RingSpinDirection *spin{nullptr};
     knob_ui::RingTrigger *trigger{nullptr};
     knob_ui::RingTicks *ticks{nullptr};
@@ -164,6 +186,7 @@ class Screens {
     knob_ui::MiddleFields *fields{nullptr};
     knob_ui::MiddleColor *color{nullptr};
     knob_ui::MiddleValue *value{nullptr};
+    lv_obj_t *action{nullptr};  ///< what a tap in the middle does
     knob_ui::MiddleIcon *icon{nullptr};
     knob_ui::MiddleCheck *check{nullptr};
     std::string title;

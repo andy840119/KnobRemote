@@ -24,12 +24,12 @@ function receive(state: State) {
   page.message = "";
   if (state.events[state.events.length - 1][0] < seen) {
     // The device counts from 1 again
-    remark(t("── 裝置重新啟動 ──"));
+    remark(t("hardware_test.log.restarted"));
     seen = 0;
     for (const test of tests) test.restarted?.();
   }
   const news = state.events.filter(([id]) => id > seen);
-  if (seen && news.length && news[0][0] > seen + 1) remark(t("… 有一部分沒有收到 …"));
+  if (seen && news.length && news[0][0] > seen + 1) remark(t("hardware_test.log.events_missing"));
   for (const event of news) {
     addEvent(event);
     seen = event[0];
@@ -45,12 +45,12 @@ async function poll(id: number) {
     const state = await readState();
     if (!running || id !== run) return;
     if (!state.active) {
-      end(t("裝置已經結束測試"));
+      end(t("hardware_test.ended_by_device"));
       return;
     }
     receive(state);
   } catch {
-    page.message = t("連不上裝置，正在重試");
+    page.message = t("common.reconnecting");
   }
   draw();
   setTimeout(() => poll(id), isMeasuring() ? MEASURING_POLL_MS : POLL_MS);
@@ -69,7 +69,7 @@ async function start() {
     await sendCommand("start");
     poll(id);
   } catch {
-    if (id === run) end(t("連不上裝置"));
+    if (id === run) end(t("common.disconnected"));
   }
 }
 
@@ -86,7 +86,7 @@ function stop() {
 }
 
 function drawScreen(s: State | null) {
-  return svg("svg", { viewBox: "-6 -6 372 372", class: "screen", role: "img", "aria-label": t("裝置的畫面") },
+  return svg("svg", { viewBox: "-6 -6 372 372", class: "screen", role: "img", "aria-label": t("common.device_screen") },
     svg("circle", { cx: C, cy: C, r: 184, fill: "#000", stroke: "#6b737d", "stroke-width": 2 }),
     ...(s ? [...TESTS[s.tab].picture(s), s.tab !== "display" && text(C, 82, 24, GREY, TESTS[s.tab].name)] : []));
 }
@@ -97,7 +97,7 @@ function drawLog(tab: Tab) {
   $("log-note").hidden = tab !== "knob";
   if (!kinds) return;
   const log = $("log"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  log.textContent = logText(kinds) || t("還沒有紀錄。");
+  log.textContent = logText(kinds) || t("hardware_test.log.empty");
   if (atEnd) log.scrollTop = log.scrollHeight;
 }
 
@@ -120,7 +120,7 @@ function draw() {
 
 function report() {
   const s = page.state;
-  return [s ? t`右 ${s.right}，左 ${s.left}` : "", ...contactReport(), logText()].join("\n") + "\n";
+  return [s ? t("hardware_test.log.report_counts", { right: s.right, left: s.left }) : "", ...contactReport(), logText()].join("\n") + "\n";
 }
 
 /** Once, before the others */
@@ -134,7 +134,7 @@ export function setupTests() {
   const button = $<HTMLButtonElement>("test-start");
   button.onclick = start;
   button.disabled = DEMO;
-  if (DEMO) button.textContent = t("示範模式沒有裝置可以測試");
+  if (DEMO) button.textContent = t("hardware_test.no_device");
 }
 
 /** Shows the start button. The device keeps its own screen until the user presses it. */

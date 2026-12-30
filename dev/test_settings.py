@@ -84,7 +84,7 @@ async def run(program, shots):
     await shot("settings-info-card-off")
 
     # ---- System
-    for name, bad in {"name_invalid": {"name": "Knob 1"}}.items():
+    for name, bad in {"name_invalid": {"name": "Knob 1"}, "battery_invalid": {"battery_empty": 4000, "battery_full": 3500}}.items():
         status, body = await web("/api/config", settings(bad))
         check(f"refused: {name}", (status, json.loads(body)["errors"]), (422, [{"where": "", "code": name}]))
     now = datetime.datetime.now(datetime.UTC)
@@ -102,7 +102,21 @@ async def run(program, shots):
     saved = json.loads((await web("/api/config"))[1])["system"]
     check("only the brightness of the night changes", (saved["brightness"], saved["night_brightness"] > 15), (80, True))
     status = json.loads((await web("/api/status"))[1])
-    check("what the device has", (status["battery"], "speaker" in status, bool(status["built"])), (True, False, True))
+    check("what the device has", (status["has_battery"], status["use_adc_battery_calculator"], status["speaker"], bool(status["built"])), (True, True, True, True))
+
+    # ---- Battery: the simulator has 3.87 V
+    check("the battery", (status["battery_state"], status["battery_mv"], status["battery_percent"]), ("battery", 3870, 60))
+    await web("/api/config", settings({"battery_empty": 3850, "battery_full": 4180}))
+    await asyncio.sleep(1.2)
+    check("the highest and lowest voltage so far", [json.loads((await web("/api/status"))[1])[f"battery_{end}_mv"] for end in ("lowest", "highest")], [3870, 3870])
+    check("with a range of its own", json.loads((await web("/api/status"))[1])["battery_percent"], 1)
+    await flick(0, 100)
+    await shot("settings-shade-battery-low")
+    await flick(0, -100)
+    await web("/api/config", settings())
+    await asyncio.sleep(1.2)
+    status = json.loads((await web("/api/status"))[1])
+    check("without it, the range of the YAML", [status[f"battery_{name}"] for name in ("percent", "default_empty_mv", "default_full_mv")], [60, 3300, 4180])
 
     # ---- Theme
     ha.states[LAMP, ""], ha.states[LAMP, "brightness"] = "on", "166"

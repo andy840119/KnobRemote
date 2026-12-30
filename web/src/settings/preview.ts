@@ -9,8 +9,8 @@ import type { Control, InfoItem, Page, Panel, Property, Slider } from "./model";
 import { controlsOf, DEFAULT_ICONS, isReadOnly, mainControl, newId, TYPES } from "./model";
 import { control, store } from "./store";
 
-function glyph(name: string, x: number, y: number, size: number, fill: string) {
-  return svg("path", { class: "glyph", d: ICONS[name], fill, transform: `translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})` });
+export function glyph(name: string, x: number, y: number, size: number, fill: string, icons = ICONS) {
+  return svg("path", { class: "glyph", d: icons[name], fill, transform: `translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})` });
 }
 /** The preview shows switches as on and sliders at 60 %. */
 const iconOf = (c: Control) => (c.type === "switch" && ICONS[c.icon + "-on"] ? c.icon + "-on" : c.icon) || DEFAULT_ICONS[c.type];
@@ -18,16 +18,16 @@ const iconOf = (c: Control) => (c.type === "switch" && ICONS[c.icon + "-on"] ? c
 function sampleState(c: Control, short = false): string {
   switch (c.type) {
     case "slider": return sample(c, short);
-    case "switch": return t("開啟");
-    case "select": return t("選項");
-    case "text_select": return c.options[0] ?? t("文字");
+    case "switch": return t("common.on");
+    case "select": return t("preview.option");
+    case "text_select": return c.options[0] ?? t("info_card.text");
     case "date": return "12/31";
     case "time": return "07:45";
     case "datetime": return short ? "12/31" : "12/31 07:45";
     case "sensor": return c.unit === "" || c.unit === undefined ? "123" : "58" + (c.unit === "%" ? "%" : c.unit.startsWith("°") ? "°" : "");
-    case "binary_sensor": return t("關閉");
-    case "event": return short ? t("3 分") : t("按一下");
-    case "device_tracker": return t("在家");
+    case "binary_sensor": return t("common.off");
+    case "event": return short ? t("preview.minutes") : t("preview.press");
+    case "device_tracker": return t("preview.at_home");
     case "weather": return "28°";
     default: return titleOf(c);
   }
@@ -47,7 +47,7 @@ export const showState = (c: Control) => c.type !== "button" && c.type !== "plus
 export const titleOf = (c: Control) => c.name || ("entity" in c && c.entity) || TYPES[c.type];
 /** Chinese characters are square, the others a bit more than half of that */
 const textWidth = (s: string, size: number) => [...s].reduce((sum, char) => sum + (char > "\u2e80" ? 1 : 0.6) * size, 0);
-function fit(s: string, size: number, width: number) {
+export function fit(s: string, size: number, width: number) {
   if (textWidth(s, size) <= width) return s;
   while (s && textWidth(s + "…", size) > width) s = [...s].slice(0, -1).join("");
   return s + "…";
@@ -55,7 +55,7 @@ function fit(s: string, size: number, width: number) {
 const cut = (s: string, n: number) => ([...s].length > n ? [...s].slice(0, n - 1).join("") + "…" : s);
 
 export function drawPanel(p: Page, pan: Panel) {
-  const root = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t`${pan.name} 的預覽` },
+  const root = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t("preview.panel", { name: pan.name }) },
     svg("circle", { cx: C, cy: C, r: 184, fill: look().bg, stroke: "#6b737d", "stroke-width": 2 }));
   const problems = overlapping(pan);
   for (const c of pan.controls) {
@@ -143,7 +143,7 @@ export function automaticItems(p: Page): InfoItem[] {
 }
 const sampleOf = (item: InfoItem) => {
   const domain = item.entity.split(".")[0], unit = item.unit || (item.attribute === "brightness" ? "%" : "");
-  return ["switch", "binary_sensor", "input_boolean"].includes(domain) || (["light", "fan"].includes(domain) && !item.attribute) ? { text: t("開啟"), unit: "" } : { text: "60", unit };
+  return ["switch", "binary_sensor", "input_boolean"].includes(domain) || (["light", "fan"].includes(domain) && !item.attribute) ? { text: t("common.on"), unit: "" } : { text: "60", unit };
 };
 function drawItem(p: Page, item: InfoItem) {
   const color = palette(item.hue ?? hueOf(p)).line, selected = item.id === store.view.item, { x, y, size } = item;
@@ -177,7 +177,7 @@ function drawItem(p: Page, item: InfoItem) {
 }
 
 export function drawInfoCard(p: Page) {
-  const root = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t("Info card 的預覽") },
+  const root = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t("preview.info_card") },
     svg("circle", { cx: C, cy: C, r: 184, fill: look().bg, stroke: "#6b737d", "stroke-width": 2 }),
     svg("circle", { cx: C, cy: C, r: 180, fill: palette(hueOf(p)).inactive }));
   const c = infoControl(p);

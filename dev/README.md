@@ -6,13 +6,15 @@
 | `test_simulator.py` | Operates the simulator from the outside and checks it. Plays the part of Home Assistant |
 | `test_controls.py` | The same for every type of control |
 | `test_settings.py` | The same for the info card, the System page and the theme |
+| `test_shade.py` | The same for the pull-down shade: its items, timers and the settings on the device |
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
 | `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
+| `test_sounds.cpp` | Checks the sounds of the device. With a folder, it also writes them as WAV files to listen to |
 | `test_states.cpp` | Checks how the states, lists and dates of Home Assistant are read |
 | `test_texts.py` | Checks that the fonts have every character of the texts |
-| `test_battery.cpp` | Checks what a supply voltage means |
+| `test_battery.cpp` | Checks what a supply voltage means, and the battery level calculated from it |
 | `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 | `build_glyphs.py` | Creates `knobs/common/glyphs-*.yaml`, the characters and icons in the fonts |
@@ -54,7 +56,8 @@ does not need Node. Do not edit it by hand.
 | Folder in `web/src/` | Content |
 | --- | --- |
 | `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
-| `settings/` | Pages, panels, controls and system settings, with the types of its own API (`/api/config`, `/api/status`) |
+| `locales/` | The texts, one file for each language with the same keys. `common/i18n.ts` explains how to use them |
+| `settings/` | Pages, panels, controls, the pull-down shade and system settings, with the types of its own API (`/api/config`, `/api/status`) |
 | `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
 | `ui-library/` | The preview of the [UI library](../components/knob_ui/README.md) (`/api/library`) |
 | `debug/` | The **Debug** menu, for every part of the page (`/api/debug`): the speed on the screen of the device, a recording of it as JSON, and a copy of the picture |
@@ -77,7 +80,7 @@ When `components/knob_remote/web/index.html` has a merge conflict, merge the fil
 
 ## Preview of the UI library
 
-**UI library** on the web page shows the parts of [`components/knob_ui/`](../components/knob_ui/README.md) on the
+**System > UI library** on the web page shows the parts of [`components/knob_ui/`](../components/knob_ui/README.md) on the
 device. The knob and the touches work, and nothing is sent to Home Assistant. Use it to look at a part before a screen
 needs it, and to compare styles on the real screen, which looks different from a computer.
 

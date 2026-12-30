@@ -15,12 +15,19 @@ namespace esphome::knob_remote {
 using namespace knob_ui;
 using style::C;
 
+static constexpr int MAX_TIME_TICKS = 60;
+static constexpr int TIMER_LEFT_H = 36, TIMER_LEFT_DEG = 32;  ///< the time on Home
+
 // ---------------- Text of a value ----------------
 
 std::string format_time(uint32_t ms) {
   const unsigned seconds = (ms + 999) / 1000;
-  char text[16];
-  snprintf(text, sizeof(text), "%02u:%02u", seconds / 60, seconds % 60);
+  char text[24];
+  if (seconds < 3600) {
+    snprintf(text, sizeof(text), "%02u:%02u", seconds / 60, seconds % 60);
+  } else {
+    snprintf(text, sizeof(text), "%u:%02u:%02u", seconds / 3600, seconds / 60 % 60, seconds % 60);
+  }
   return text;
 }
 
@@ -72,7 +79,9 @@ static std::vector<MiddleOptions::Option> options_of(const Control &control) {
   for (size_t i = 0; i < control.options.size(); i++) {
     const bool off = is_off_option(control.options[i]);
     options.push_back({.text = option_text(control, i),
-                       .hue = off ? HUE_NONE : OPTION_HUES[colored++ % std::size(OPTION_HUES)]});
+                       .hue = !control.hues.empty() ? control.hues[i]
+                              : off                 ? HUE_NONE
+                                                    : OPTION_HUES[colored++ % std::size(OPTION_HUES)]});
   }
   return options;
 }
@@ -166,6 +175,10 @@ void Screens::setup(lv_obj_t *screen) {
   this->root_ = this->canvas_.layer(screen);
   this->below_ = this->canvas_.layer(this->root_);
   this->base_ = this->canvas_.layer(this->below_);
+  this->timer_layer_ = this->canvas_.layer(this->below_);
+  this->timer_arc_ = this->canvas_.arc(this->timer_layer_, -TIMER_LEFT_DEG, TIMER_LEFT_DEG, style::CANVAS / 2, TIMER_LEFT_H, style::bg());
+  this->timer_text_ = this->canvas_.label(this->timer_layer_, this->canvas_.text_s, "", style::text(), C, 20);
+  lv_obj_set_hidden(this->timer_layer_, true);
   this->shade_.setup(this->below_);
   this->reading_.setup(this->root_);
   this->overlay_.setup(this->root_);
@@ -173,6 +186,7 @@ void Screens::setup(lv_obj_t *screen) {
 }
 
 void Screens::use_theme(bool light) {
+  this->timer_hue_ = HUE_INHERIT;  // the colours are new
   style::light = light;
   lv_obj_set_style_bg_color(this->screen_, style::bg(), 0);  // in the gaps of a full-screen UI
 }
@@ -568,7 +582,7 @@ void Screens::show_overlay(const Control &control, int hue, bool held) {
     default:
       break;
   }
-  if (control.needs_apply())
+  if (control.needs_apply() && !control.menu)
     view.check = this->overlay_.add<MiddleCheck>(control.type == ControlType::COLOR);
   this->refresh_overlay();
   this->overlay_.enter();
@@ -611,6 +625,10 @@ void Screens::refresh_overlay() {
     view.color->set(control.title(), std::isnan(control.shown()) ? style::surface() : color_of_hue(control.shown()));
   if (view.fields != nullptr)
     this->refresh_date_(control);
+  if (view.options != nullptr && control.menu) {
+    for (size_t i = 0; i < control.options.size(); i++)
+      view.options->set_text(i, control.options[i]);
+  }
   if (view.options != nullptr && !std::isnan(control.shown()) && std::lround(control.shown()) != view.option) {
     view.option = std::lround(control.shown());
     view.options->move_to(view.option);
@@ -660,7 +678,7 @@ void Screens::refresh_date_(const Control &control) {
 }
 
 int Screens::field_at(int x, int y) const {
-  if (this->view_.fields == nullptr)
+  if (this->view_.fields == nullptr || this->view_.control == nullptr)
     return -1;
   const Control &control = *this->view_.control;
   const int part = this->view_.fields->field_at(x, y);
@@ -739,22 +757,31 @@ void Screens::flash_limit() {
 
 // ---------------- Countdown ----------------
 
-void Screens::show_countdown(const Countdown &countdown, uint32_t now, bool enter) {
+void Screens::show_countdown(const Countdown &countdown, const TimeSteps &steps, const std::string &name, int own_hue,
+                             TimeField held, uint32_t now, bool enter) {
   const bool set = countdown.state() == Countdown::State::SET, running = countdown.state() == Countdown::State::RUNNING;
-  const int hue = set || running ? style::HUE_SYSTEM : style::HUE_LIGHT;
+  const int hue = set || running ? own_hue : style::HUE_LIGHT;
   this->open_overlay_(false);
   this->overlay_.set_tone({.hue = hue});
-  // While it runs there is no pointer, because the knob does not change it
-  if (set) {
-    this->view_.level = this->overlay_.add<RingLevel>(hue);
+  // One tick for each time that can be chosen, while there is room for them
+  if (held != TimeField::NONE || (set && steps.count() <= MAX_TIME_TICKS)) {
+    this->view_.ticks = this->overlay_.add<RingTicks>(hue);
   } else {
-    this->view_.progress = this->overlay_.add<RingProgress>(hue);
+    this->view_.level = this->overlay_.add<RingLevel>(hue);
   }
-  this->view_.value = this->overlay_.add<MiddleValue>();
-  this->view_.title = set ? tr(texts::COUNTDOWN) : running ? tr(texts::COUNTDOWN_RUNNING) : tr(texts::COUNTDOWN_PAUSED);
-  this->overlay_.add<RingBottomButton>()->set({.icon = this->canvas_.glyph(running ? "pause" : "play"),
-                                               .filled_hue = running ? RingBottomButton::NOT_FILLED : hue});
-  this->refresh_countdown(countdown, now);
+  this->view_.fields = this->overlay_.add<MiddleFields>(hue);
+  this->view_.title = !set && !running ? tr(texts::COUNTDOWN_PAUSED)
+                      : !name.empty()  ? name
+                                       : tr(set ? texts::COUNTDOWN : texts::COUNTDOWN_RUNNING);
+  this->view_.action = this->canvas_.icon(this->overlay_.middle(), 56, this->canvas_.glyph(running ? "pause" : "play"),
+                                          Palette(hue).line, C, 250);
+  auto *button = this->overlay_.add<RingBottomButton>();
+  if (running) {
+    button->set({.icon = this->canvas_.glyph("home-variant"), .icon_size = 36});
+  } else {
+    button->set({.text = tr(set ? texts::BACK : texts::CANCEL)});
+  }
+  this->refresh_countdown(countdown, steps, held, 0, now);
   if (enter) {
     this->overlay_.enter();
   } else {
@@ -762,21 +789,123 @@ void Screens::show_countdown(const Countdown &countdown, uint32_t now, bool ente
   }
 }
 
-void Screens::refresh_countdown(const Countdown &countdown, uint32_t now) {
-  if (this->view_.level != nullptr)
-    this->view_.level->set(countdown.level(now));
-  if (this->view_.progress != nullptr)
-    this->view_.progress->set(countdown.level(now));
-  if (this->view_.value != nullptr)
-    this->view_.value->set({.title = this->view_.title, .value = format_time(countdown.left_ms(now))});
+/// The numbers of a time, from its text. The last two are always minutes and seconds.
+static std::vector<std::string> time_parts(const std::string &text) {
+  std::vector<std::string> parts;
+  size_t from = 0;
+  for (size_t at; (at = text.find(':', from)) != std::string::npos; from = at + 1) {
+    parts.push_back(text.substr(from, at - from));
+    parts.push_back(":");
+  }
+  parts.push_back(text.substr(from));
+  return parts;
 }
 
-void Screens::show_time_is_up() {
+/// "+1 min", or "+1:15" when it is not a whole number of minutes
+static std::string format_added(int seconds) {
+  const int size = std::abs(seconds);
+  char number[16];
+  if (size % 60 != 0 && size > 60) {
+    snprintf(number, sizeof(number), "%d:%02d", size / 60, size % 60);
+  } else {
+    snprintf(number, sizeof(number), "%d", size < 60 ? size : size / 60);
+  }
+  const char *unit = size < 60 ? tr(texts::SECONDS_UNIT) : size % 60 == 0 ? tr(texts::MINUTES_UNIT) : "";
+  return std::string(seconds > 0 ? "+" : "-") + number + unit;
+}
+
+void Screens::refresh_countdown(const Countdown &countdown, const TimeSteps &steps, TimeField held, int added,
+                                uint32_t now) {
+  if (this->view_.fields == nullptr)
+    return;
+  const uint32_t left = countdown.left_ms(now);
+  const bool set = countdown.state() == Countdown::State::SET;
+  const int index = set ? steps.index(left / 1000) : 0, count = set ? steps.count() : 0;
+  if (held != TimeField::NONE) {
+    // The ring of a control for a time
+    const int seconds = (left + 999) / 1000;
+    if (held == TimeField::HOURS) {
+      this->view_.ticks->set(24, std::min(seconds / 3600, 23), 6);
+    } else {
+      this->view_.ticks->set(60, (held == TimeField::MINUTES ? seconds / 60 : seconds) % 60, 5);
+    }
+  } else if (this->view_.ticks != nullptr) {
+    this->view_.ticks->set(count, index, 5);
+  }
+  if (this->view_.level != nullptr) {
+    // While the knob changes it, the gap shows how far that is from the time before
+    const float before = countdown.before_level();
+    this->view_.level->set(set ? static_cast<float>(index) / std::max(count - 1, 1) : countdown.level(now),
+                           before < 1 ? before : NAN);
+  }
+  const std::string text = format_time(left);
+  const std::vector<std::string> parts = time_parts(text);
+  // While a finger is on a number, its arrows need the place of the title and the icon
+  const bool holds = held != TimeField::NONE;
+  int selected = MiddleFields::NOTHING;
+  if (holds)
+    selected = std::max(static_cast<int>(parts.size()) - 1 - 2 * (static_cast<int>(TimeField::SECONDS) - static_cast<int>(held)), 0);
+  const int size = parts.size() < 5 ? 96 : text.size() < 8 ? 68 : 48;  // the pointer passes beside them
+  const bool shows_added = added != 0 && !holds;
+  this->view_.fields->set(holds         ? ""
+                          : shows_added ? format_added(added)
+                                        : this->view_.title,
+                          {{.y = 170, .size = size, .parts = parts, .space = parts.size() < 5 ? 0.12f : 0.3f}}, selected,
+                          shows_added);
+  lv_obj_set_hidden(this->view_.action, holds);
+}
+
+TimeField Screens::time_field_at(int x, int y) const {
+  if (this->view_.fields == nullptr || this->view_.action == nullptr)
+    return TimeField::NONE;
+  const int part = this->view_.fields->field_at(x, y);
+  if (part == MiddleFields::NOTHING)
+    return TimeField::NONE;
+  return static_cast<TimeField>(static_cast<int>(TimeField::SECONDS) - (this->view_.fields->count() - 1 - part) / 2);
+}
+
+// ---- What is left, on Home
+
+void Screens::show_timer_left(const std::string &text, int hue) {
+  if (text == this->timer_left_ && hue == this->timer_hue_)
+    return;
+  if (hue != this->timer_hue_) {
+    lv_obj_set_style_arc_color(this->timer_arc_, Palette(hue).active, LV_PART_MAIN);
+    lv_obj_set_style_text_color(this->timer_text_, Palette(hue).ink, 0);
+  }
+  this->timer_left_ = text;
+  this->timer_hue_ = hue;
+  lv_obj_set_hidden(this->timer_layer_, text.empty());
+  this->canvas_.set_text(this->timer_text_, this->canvas_.text_s, text, C, 20);
+}
+
+/// Larger than it looks, because it is at the edge
+bool Screens::is_on_timer_left(int x, int y) const {
+  float dx, dy;
+  this->canvas_.to_design(x, y, dx, dy);
+  return !this->timer_left_.empty() && dy < 64 && std::fabs(dx - C) < 100;
+}
+
+void Screens::show_time_is_up(const std::string &name) {
   this->open_overlay_(true);
   this->overlay_.set_tone({.hue = style::HUE_DANGER});
   this->overlay_.add<RingAlert>(style::HUE_DANGER);
   this->overlay_.add<MiddleStatus>()->set(
-      {.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("bell-ring"), .text = tr(texts::TIME_IS_UP)});
+      {.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("bell-ring"), .text = name.empty() ? tr(texts::TIME_IS_UP) : name});
+  this->overlay_.enter();
+}
+
+void Screens::show_address(const std::string &name, const std::string &ip, int hue) {
+  this->open_overlay_(true);
+  this->overlay_.set_tone({.hue = hue});
+  // The IP address is the larger one, because not every phone finds a name that ends in .local
+  Canvas &canvas = this->canvas_;
+  lv_obj_t *middle = this->overlay_.middle();
+  canvas.icon(middle, 56, canvas.glyph("monitor-dashboard"), Palette(hue).line, C, 74);
+  canvas.label(middle, canvas.text_s, tr(texts::WEB_PAGE), style::muted(), C, 124);
+  canvas.label(middle, canvas.text_m, ip.empty() ? tr(texts::NO_ADDRESS) : ip.c_str(), style::text(), C, 172, 320);
+  canvas.label(middle, canvas.text_s, ip.empty() ? "" : name.c_str(), style::text(), C, 222, 300);
+  this->overlay_.add<RingBottomButton>()->set({.text = style::TEXT_OK});
   this->overlay_.enter();
 }
 

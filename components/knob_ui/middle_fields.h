@@ -15,19 +15,22 @@ class MiddleFields final : public Part {
  public:
   struct Row {
     float y;
-    int size;  ///< of the text
+    int size;  ///< of the text. 64 and 96 have only digits and ":".
     std::vector<std::string> parts;  ///< the numbers, and what is between them: "/" or ":"
+    float space{1};  ///< around the numbers. Large ones need less to fit.
   };
   static constexpr int NOTHING = -1;
 
   MiddleFields(ContainerOverlay &container, int hue);
   void stop() override;
-  /// `selected` counts the parts of all rows
-  void set(const std::string &title, const std::vector<Row> &rows, int selected);
+  /// `selected` counts the parts of all rows. With NOTHING, all of them look the same.
+  /// `lit`: the title is in the colour of the control, for something that is only there for a moment.
+  void set(const std::string &title, const std::vector<Row> &rows, int selected, bool lit = false);
   /// The knob has turned: the arrow of this side is white for a moment
   void turned(bool up);
   /// The number at this px of the screen, or NOTHING
   int field_at(int x, int y) const;
+  int count() const { return this->fields_.size(); }  ///< of the parts of all rows
 
  protected:
   enum Arrows : uint8_t { HIDDEN, BOTH, UP, DOWN };
@@ -47,6 +50,7 @@ class MiddleFields final : public Part {
   };
   std::vector<Field> fields_;
   bool turned_up_{false};
+  bool selecting_{true};
 };
 
 }  // namespace esphome::knob_ui

@@ -253,7 +253,9 @@ async def run(program, shots):
     await tap(180, 180)
     await tap(180, 180)
     await settle()
-    await drag((120, 180), (180, 180), (230, 180))  # from the month to the day and the hour
+    # From the month to the day and the hour. The first step comes after 28 px or later, the next ones after 40 px each,
+    # so with 100 px there are always two, also on a slow computer.
+    await drag((120, 180), (170, 180), (220, 180))
     await release()
     await turn(-1)
     await shot("controls-datetime-knob-ux")

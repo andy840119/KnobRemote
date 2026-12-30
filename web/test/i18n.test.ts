@@ -1,35 +1,42 @@
-// Every text of the page has a translation.
+// The languages have the same keys and values, and the page uses them all. That a key in the sources exists is checked by TypeScript.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ENGLISH } from "../src/common/english.ts";
-import { toSimplified } from "../src/common/simplified.ts";
 
-const CHINESE = /[\u4e00-\u9fff]/;
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const texts = new Set<string>();
-for (const file of readdirSync(new URL("../src", import.meta.url), { recursive: true }) as string[]) {
-  if (!file.endsWith(".ts") || /english|simplified|i18n/.test(file)) continue;
-  const source = read(`src/${file}`);
-  for (const [, text] of source.matchAll(/\bt\(("(?:[^"\\]|\\.)*")/g)) texts.add(JSON.parse(text));
-  for (const [, text] of source.matchAll(/\bt`([^`]*)`/g)) texts.add(text.replace(/\$\{[^}]*\}/g, "{}"));
-}
-const html = read("index.html").replace(/<!--[\s\S]*?-->|<(script|style)[\s\S]*?<\/\1>/g, "");
-for (const [, text] of html.matchAll(/>([^<]+)</g)) if (CHINESE.test(text)) texts.add(text.trim());
-for (const [, text] of html.matchAll(/(?:title|aria-label|placeholder)="([^"]+)"/g)) if (CHINESE.test(text)) texts.add(text);
+type Texts = { [key: string]: string | Texts };
+const flat = (texts: Texts, prefix = ""): [string, string][] => Object.entries(texts).flatMap(([key, value]) =>
+  typeof value === "string" ? [[prefix + key, value] as [string, string]] : flat(value, `${prefix}${key}.`));
+const load = (language: string) => new Map(flat(JSON.parse(read(`src/locales/${language}.json`))));
+const main = load("zh-TW"), others = { "zh-CN": load("zh-CN"), en: load("en") };
+const CHINESE = /[\u4e00-\u9fff]/;
+const values = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => name).sort();
 
-test("every text has an English one", () => {
-  assert.ok(texts.size > 400);
-  assert.deepEqual([...texts].filter((text) => !(text in ENGLISH)), []);
-  assert.deepEqual(Object.keys(ENGLISH).filter((text) => !texts.has(text)), [], "not used any more");
-  for (const [text, english] of Object.entries(ENGLISH))
-    assert.equal(english.split("{}").length, text.split("{}").length, text);
+test("every language has the same keys, with the same values in them", () => {
+  assert.ok(main.size > 250);
+  for (const [language, texts] of Object.entries(others)) {
+    assert.deepEqual([...texts.keys()], [...main.keys()], language);
+    for (const [key, text] of main) assert.deepEqual(values(texts.get(key)!), values(text), `${language}: ${key}`);
+  }
 });
 
-test("simplified Chinese has no traditional characters left", () => {
+test("the names of the keys are English, in snake_case", () => {
+  assert.deepEqual([...main.keys()].filter((key) => !/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/.test(key)), []);
+});
+
+test("every key is used, and index.html has no others", () => {
+  const html = read("index.html");
+  const sources = (readdirSync(new URL("../src", import.meta.url), { recursive: true }) as string[])
+    .filter((file) => file.endsWith(".ts")).map((file) => read(`src/${file}`)).join("\n") + html;
+  assert.deepEqual([...main.keys()].filter((key) => !sources.includes(`"${key}"`)), [], "not used any more");
+  assert.deepEqual([...html.matchAll(/data-i18n(?:-aria-label)?="([^"]*)"/g)].map(([, key]) => key).filter((key) => !main.has(key)), []);
+  assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->/g, ""), CHINESE, "a text without a key");
+});
+
+test("no language has characters of another one", () => {
+  assert.deepEqual([...others.en.values()].filter((text) => CHINESE.test(text)), []);
   // GB 2312 has the simplified characters only
   const known = new Set(new TextDecoder("gb18030").decode(new Uint8Array(
     Array.from({ length: 72 * 94 }, (_, i) => [0xb0 + Math.floor(i / 94), 0xa1 + i % 94]).flat())));
-  const left = new Set([...toSimplified([...texts].join(""))].filter((c) => CHINESE.test(c) && !known.has(c)));
-  assert.deepEqual([...left], []);
+  assert.deepEqual([...new Set([...others["zh-CN"].values()].join(""))].filter((c) => CHINESE.test(c) && !known.has(c)), []);
 });

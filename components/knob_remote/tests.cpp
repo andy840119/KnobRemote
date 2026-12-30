@@ -11,6 +11,9 @@ namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote.tests";
 static constexpr uint32_t DISPLAY_ANSWER_MS = 100;
+#ifdef USE_SPEAKER
+static constexpr int TEST_VOLUME = 70;  ///< %, whatever the settings are
+#endif
 
 // ---------------- Setup and loop ----------------
 
@@ -272,7 +275,7 @@ void Tests::on_command(const std::string &command) {
 #ifdef USE_SPEAKER
   } else if (command == "sound" && this->has_sound_ && this->tab_ == Tab::SPEAKER) {
     // Not in the test of the microphones, because they use the same bus
-    this->sound_->play(millis());
+    this->sound_->play(0, TEST_VOLUME, millis());
     this->device_.event("sound");
     this->ui_.set_message(Tab::SPEAKER, style::TEXT_PLAYING);
 #endif

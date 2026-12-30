@@ -117,8 +117,14 @@ export interface System {
   screen_timeout: number;
   /** Instead of screen_timeout while running on the battery. -1: the same */
   battery_timeout?: number;
+  /** mV at 0 % and at 100 %. Both, or none: then those in the YAML of the board */
+  battery_empty?: number;
+  battery_full?: number;
   vibration: boolean;
-  sound?: boolean;
+  /** %, 0 for no sound */
+  volume: number;
+  /** One of SOUNDS, when the time of a timer is up */
+  timer_sound: string;
   /** Another address of the web page: <name>.local */
   name?: string;
   language: Language;
@@ -132,12 +138,39 @@ export interface Theme {
   /** What belongs to Home and not to a page */
   home_hue?: Hue;
 }
+export type ShadeType = "settings" | "brightness" | "screen_off" | "vibration" | "sound" | "address" | "timer";
+/** In the pull-down shade of the device */
+export type ShadeItem = { id: string; type: Exclude<ShadeType, "timer"> } | Timer;
+export interface Timer {
+  id: string;
+  type: "timer";
+  name: string;
+  /** Empty for the usual one */
+  icon: string;
+  hue: Hue;
+  /** null: the user chooses the time on the device */
+  seconds: number | null;
+}
+/** From the end of the one before it until this time, one step of the knob adds this much. Seconds */
+export interface TimerStep {
+  until: number;
+  step: number;
+}
 export interface Config {
   version: number;
   system: System;
   theme: Theme;
   pages: Page[];
+  shade: ShadeItem[];
+  /** Of all timers */
+  timer: { steps: TimerStep[] };
 }
+export const MAX_SHADE_ITEMS = 10;
+export const MAX_STEPS = 12;
+export const MAX_TIMER_SECONDS = 24 * 3600;
+/** The same as in time_steps.h */
+export const usualSteps = (): TimerStep[] => [[180, 15], [300, 30], [600, 60], [1200, 300], [1800, 600], [3600, 900], [7200, 1800], [14400, 3600], [43200, 7200]]
+  .map(([until, step]) => ({ until: until!, step: step! }));
 
 export const TYPES: Record<ControlType, string> = {
   slider: "Slider", switch: "Switch", button: "Button", plus_minus: "Plus / Minus Slider",
@@ -149,21 +182,21 @@ export const isReadOnly = (c: Control): c is Reading => READ_ONLY.includes(c.typ
 /** The knob cannot do anything with a panel that has none of these */
 export const mainControl = (p?: Panel) => p?.controls.find((c) => !isReadOnly(c));
 export const TYPE_HINTS: Record<ControlType, string> = {
-  slider: t("調整一個數值，例如亮度或目標溫度"),
-  switch: t("開或關"),
-  button: t("執行一個動作，例如 script 或情境"),
-  plus_minus: t("往左、往右各執行一個動作，適合紅外線遙控器"),
-  select: t("從 HA 提供的選項選一個，例如冷氣的模式"),
-  text_select: t("從你預先輸入的文字選一個，送到 text"),
-  color: t("調整燈光的色相"),
-  date: t("調整日期"),
-  time: t("調整時間，例如鬧鐘"),
-  datetime: t("調整日期和時間"),
-  sensor: t("顯示數值或文字，例如濕度"),
-  binary_sensor: t("顯示兩種狀態，例如窗戶是開還是關"),
-  event: t("顯示最近發生的事件，例如按了哪個按鍵"),
-  device_tracker: t("顯示在哪裡、是否在家"),
-  weather: t("顯示天氣和預報"),
+  slider: t("control.types.slider"),
+  switch: t("control.types.switch"),
+  button: t("control.types.button"),
+  plus_minus: t("control.types.plus_minus"),
+  select: t("control.types.select"),
+  text_select: t("control.types.text_select"),
+  color: t("control.types.color"),
+  date: t("control.types.date"),
+  time: t("control.types.time"),
+  datetime: t("control.types.datetime"),
+  sensor: t("control.types.sensor"),
+  binary_sensor: t("control.types.binary_sensor"),
+  event: t("control.types.event"),
+  device_tracker: t("control.types.device_tracker"),
+  weather: t("control.types.weather"),
 };
 export const DEFAULT_ICONS: Record<ControlType, string> = {
   slider: "brightness-6", switch: "power", button: "gesture-tap-button", plus_minus: "plus", select: "format-list-bulleted",
@@ -172,23 +205,23 @@ export const DEFAULT_ICONS: Record<ControlType, string> = {
 };
 type PropertyRow = [name: string, domains: string[], min: number, max: number, step: number, unit: string];
 export const PROPERTIES: Record<Property, PropertyRow> = {
-  brightness: [t("燈光的亮度"), ["light"], 0, 100, 5, "%"],
-  saturation: [t("燈光的飽和度"), ["light"], 0, 100, 5, "%"],
-  color_temp: [t("燈光的色溫"), ["light"], 2200, 6500, 100, "K"],
-  temperature: [t("空調的目標溫度"), ["climate"], 16, 30, 1, "°C"],
-  percentage: [t("風扇的風速"), ["fan"], 0, 100, 10, "%"],
-  position: [t("窗簾的位置"), ["cover"], 0, 100, 5, "%"],
-  value: [t("number 的數值"), ["number", "input_number"], 0, 100, 1, ""],
+  brightness: [t("control.properties.brightness"), ["light"], 0, 100, 5, "%"],
+  saturation: [t("control.properties.saturation"), ["light"], 0, 100, 5, "%"],
+  color_temp: [t("control.properties.color_temperature"), ["light"], 2200, 6500, 100, "K"],
+  temperature: [t("control.properties.temperature"), ["climate"], 16, 30, 1, "°C"],
+  percentage: [t("control.properties.fan_speed"), ["fan"], 0, 100, 10, "%"],
+  position: [t("control.properties.cover_position"), ["cover"], 0, 100, 5, "%"],
+  value: [t("control.properties.number"), ["number", "input_number"], 0, 100, 1, ""],
 };
 export const SOURCES: Record<Source, [name: string, domains: string[]]> = {
-  option: [t("select 的選項"), ["select", "input_select"]],
-  hvac_mode: [t("空調的模式"), ["climate"]],
-  fan_mode: [t("空調的風速"), ["climate"]],
-  swing_mode: [t("空調的擺動"), ["climate"]],
-  preset_mode: [t("空調、風扇的預設模式"), ["climate", "fan"]],
-  mode: [t("除濕機、加濕器的模式"), ["humidifier"]],
-  effect: [t("燈光的特效"), ["light"]],
-  source: [t("播放器的來源"), ["media_player"]],
+  option: [t("control.sources.select"), ["select", "input_select"]],
+  hvac_mode: [t("control.sources.climate_mode"), ["climate"]],
+  fan_mode: [t("control.sources.climate_fan"), ["climate"]],
+  swing_mode: [t("control.sources.climate_swing"), ["climate"]],
+  preset_mode: [t("control.sources.preset"), ["climate", "fan"]],
+  mode: [t("control.sources.humidifier_mode"), ["humidifier"]],
+  effect: [t("control.sources.light_effect"), ["light"]],
+  source: [t("control.sources.media_source"), ["media_player"]],
 };
 /** What the entity ID can start with. Slider and Select have a list for each property. */
 const DOMAINS: Partial<Record<ControlType, string[]>> = {
@@ -202,10 +235,14 @@ export const domainsOf = (c: Control): string[] =>
 export const RUNNABLE = ["button", "input_button", "script", "scene", "automation"]; // these need no action name
 export const BACK = { angle: 180, width: 60 };
 
+export const newTimer = (id: string, seconds: number | null = null): Timer => ({ id, type: "timer", name: "", icon: "", hue: null, seconds });
+
 export const EMPTY = (): Config => ({ version: 1, pages: [],
   system: { ux: "normal", brightness: 80, night: false, night_from: "22:00", night_to: "07:00", night_brightness: 20, screen_timeout: 60, battery_timeout: -1,
-    vibration: true, sound: true, name: "", language: "zh-TW", time_zone: null },
-  theme: { hue: 210, light: false, home_hue: -1 } });
+    vibration: true, volume: 70, timer_sound: "chime", name: "", language: "zh-TW", time_zone: null },
+  theme: { hue: 210, light: false, home_hue: -1 },
+  shade: [{ id: "s1", type: "brightness" }, newTimer("s2"), { id: "s3", type: "settings" }],
+  timer: { steps: usualSteps() } });
 
 export const controlsOf = (p: Page) => [...p.panels.flatMap((x) => x.controls), ...(p.info_own ? [p.info_own] : [])];
 /** Between two angles, 0 to 180 */
@@ -240,11 +277,11 @@ export function newControl(type: ControlType, p: Panel): Control {
   const base = { id: newId("c"), name: "", icon: "", hue: null, layout: freePlace(type, p) };
   if (type === "slider") {
     const [, , min, max, step, unit] = PROPERTIES.brightness;
-    return { ...base, type, name: t("亮度"), icon: "brightness-6", entity: "", property: "brightness", min, max, step, unit, immediate: true };
+    return { ...base, type, name: t("common.brightness"), icon: "brightness-6", entity: "", property: "brightness", min, max, step, unit, immediate: true };
   }
   if (type === "switch") return { ...base, type, icon: "lightbulb", entity: "" };
-  if (type === "button") return { ...base, type, name: t("新按鈕"), icon: "gesture-tap-button", action: newAction() };
-  if (type === "plus_minus") return { ...base, type, name: t("增減"), icon: "brightness-6", up: newAction(), down: newAction() };
+  if (type === "button") return { ...base, type, name: t("control.new_button"), icon: "gesture-tap-button", action: newAction() };
+  if (type === "plus_minus") return { ...base, type, name: t("control.new_plus_minus"), icon: "brightness-6", up: newAction(), down: newAction() };
   if (type === "select") return { ...base, type, entity: "", source: "option", immediate: true };
   if (type === "text_select") return { ...base, type, entity: "", options: [], immediate: true };
   if (type === "color") return { ...base, type, entity: "", immediate: true };

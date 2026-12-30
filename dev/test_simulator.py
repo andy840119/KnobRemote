@@ -408,6 +408,10 @@ async def run(program, shots):
     await settle()
     check("press-swipe without waiting first", ha.take(), [])  # the colour temperature waits for Apply
     await shot("slider-apply-knob-ux")
+    await flick(0, 100)
+    await settle()
+    await shot("shade-over-slider")
+    check("the shade opens and nothing is applied", ha.take(), [])
     await flick(0, -100)
     await flick(0, -100)  # a quick swipe still leaves the panel
     await settle()

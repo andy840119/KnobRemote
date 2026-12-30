@@ -140,7 +140,7 @@ font:
     id: knob_icons_44
     size: 44
     bpp: 4
-    glyphs: &shade_icons ["\U000F00DF", "\U000F057E", "\U000F051B"]  # brightness-6, volume-high, timer-outline
+    glyphs: &shade_icons !include glyphs-shade-icons.yaml
   - file: *mdi
     id: knob_icons_48
     size: 48

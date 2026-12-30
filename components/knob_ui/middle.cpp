@@ -152,7 +152,7 @@ MiddleStatus::MiddleStatus(Canvas &canvas, lv_obj_t *parent, int radius) {
   canvas.circle(parent, C, C, radius + style::SEAM_W, style::bg());
   this->circle_ = canvas.circle(parent, C, C, radius, style::bg());
   this->icon_ = canvas.icon(parent, 72, "", style::black(), C, 146);
-  this->text_ = canvas.label(parent, canvas.text_m, "", style::black(), C, 216);
+  this->text_ = canvas.label(parent, canvas.text_m, "", style::black(), C, 216, 200);
 }
 
 void MiddleStatus::set(const Value &value) {

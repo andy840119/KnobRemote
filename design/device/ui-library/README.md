@@ -44,7 +44,7 @@
 | 唯讀元件 | `container-card` | 沒有 | `middle-reading` | 沒有 |
 | [天氣](../control/weather/README.md) | `container-card` 加 `carousel-slide` | `ring-page`，在卡片裡 | `middle-reading` | 沒有 |
 | [設定與小工具](../settings/README.md) | `container-shade` | `ring-page`，在上方 | `middle-options`，左右排列 | 沒有。有電池時，上方加上 `indicator-battery` |
-| [倒數計時](../apps/countdown/README.md) | `container-overlay` | `ring-level`、`ring-progress` | `middle-value` | 開始、暫停 |
+| [倒數計時](../apps/countdown/README.md) | `container-overlay` | `ring-ticks`、`ring-level` | `middle-fields` | 返回、回到 Home、取消 |
 | [時間到](../apps/countdown/README.md) | `container-overlay` | `ring-alert` | `middle-status` | 沒有 |
 | [連線中](../system/connecting/README.md) | `container-overlay` | `ring-waiting` | `middle-status` | 沒有 |
 | [尚未設定](../system/not-configured/README.md) | `container-overlay` | 沒有 | `middle-status`，下面加網址 | 沒有 |
