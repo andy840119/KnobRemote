@@ -90,7 +90,7 @@ signal, try `from_bottom: false`.
 
 ## Pull-down shade
 
-Swipe down on nearly every screen. What it has is chosen on the web page.
+Swipe down on nearly every screen. Its settings and timers are chosen on the web page.
 
 - **Time:** no clock chip is known on this board. The time comes from Home Assistant, so it is empty after every start
   until the first connection.

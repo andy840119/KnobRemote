@@ -31,9 +31,11 @@ static constexpr uint32_t TURN_GAP_MS = 500;
 /// When the screen can turn off. The web page has the same choices. 0: never
 static constexpr uint32_t TIMEOUTS_S[] = {15, 30, 60, 300, 0};
 static constexpr uint32_t WAKE_IGNORE_MS = 400;
+static constexpr uint32_t ADDED_MS = 1000;  ///< how long the time that was added to a timer is shown
+static constexpr uint32_t ALERT_PAUSE_MS = 800;  ///< before the sound is repeated, with the time that the speaker needs
 static constexpr uint32_t TRY_VOLUME_MS = 300;  ///< without a turn, until the new volume can be heard
 
-/// How a setting looks in the shade
+/// How a setting or a tool looks in the shade
 struct ShadeLook {
   const char *icon;
   int hue;
@@ -50,10 +52,13 @@ static ShadeLook look_of(ShadeItem::Kind kind) {
       return {"volume-high", 175};
     case ShadeItem::Kind::ADDRESS:
       return {"web", 130};
+    case ShadeItem::Kind::TIMER:
+      return {"timer-outline", style::HUE_SYSTEM};
     default:
       return {"cog", HUE_NONE};
   }
 }
+static int hue_of(const ShadeItem &item) { return item.hue == HUE_INHERIT ? look_of(item.kind).hue : item.hue; }
 
 static std::string timeout_text(uint32_t seconds) {
   if (seconds == 0)
@@ -112,6 +117,7 @@ void Remote::setup(lv_obj_t *screen) {
 
 void Remote::loop(uint32_t now) {
   this->gestures_.loop(now);
+  this->loop_timers_(now);
   if (this->try_volume_ && now - this->volume_changed_at_ >= TRY_VOLUME_MS) {
     this->try_volume_ = false;
     this->play_sound_();
@@ -178,6 +184,7 @@ void Remote::use_config_(std::unique_ptr<Config> config) {
     this->battery_->set_range(range);
   }
   this->close_shade_();
+  this->timer_ = nullptr;
   this->find_shade_items_();
   this->use_time_zone_();
   this->is_night_ = this->find_night_();
@@ -200,9 +207,17 @@ void Remote::close_overlay_() {
   if (this->overlay_ == Overlay::NONE)
     return;
   Control *control = this->overlay_control_;
+  if (this->overlay_ == Overlay::TIME_IS_UP && this->on_sound_)
+    this->on_sound_(NO_SOUND, 0);
   this->overlay_ = Overlay::NONE;
   this->overlay_control_ = nullptr;
   this->from_menu_ = false;
+  this->time_field_ = TimeField::NONE;
+  if (this->timer_ != nullptr) {
+    this->countdown_().settle();
+    if (!this->countdown_().is_active())
+      this->countdown_().reset();  // a time that was not started is forgotten
+  }
   this->screens_.hide_overlay();
   if (control == &this->brightness_control_)
     this->save_brightness_();
@@ -258,20 +273,27 @@ bool Remote::at_limit_(int steps) {
   return true;
 }
 
-// ---------------- Pull-down shade ----------------
+// ---------------- Settings and tools ----------------
 
 Shade Remote::shade_state_() const {
   Shade shade;
   shade.current = this->shade_row_;
   for (const ShadeItem *item : this->shade_items_) {
     const ShadeLook look = look_of(item->kind);
-    std::string text = this->setting_text_(item->kind);
-    if (item->kind == Kind::SETTINGS) {
+    std::string text = this->setting_text_(item->kind), icon = this->screens_.glyph(item->icon.c_str());
+    if (item->kind == Kind::TIMER) {
+      // The name tells more than the time, until the time runs
+      const Countdown &countdown = this->timers_.at(item->id).countdown;
+      const bool named = countdown.state() == Countdown::State::SET && !item->name.empty();
+      text = named ? item->name : format_time(countdown.left_ms(millis()));
+    } else if (item->kind == Kind::SETTINGS) {
       text = tr(texts::SETTINGS);
     } else if (item->kind == Kind::ADDRESS) {
       text = tr(texts::WEB_PAGE);
     }
-    shade.items.push_back({.text = std::move(text), .hue = look.hue, .icon = this->screens_.glyph(look.icon)});
+    shade.items.push_back({.text = std::move(text),
+                           .hue = hue_of(*item),
+                           .icon = icon.empty() ? this->screens_.glyph(look.icon) : std::move(icon)});
   }
 #ifdef USE_TIME
   if (this->time_ != nullptr) {
@@ -292,9 +314,17 @@ Shade Remote::shade_state_() const {
 void Remote::open_shade_() {
   this->shade_open_ = true;
   this->shade_shown_at_ = millis();
-  this->shade_row_ = 0;
+  // A timer that runs is what the user wants to see
+  const auto timer = std::find(this->shade_items_.begin(), this->shade_items_.end(), this->first_timer_());
+  this->shade_row_ = timer == this->shade_items_.end() ? 0 : timer - this->shade_items_.begin();
   this->limit_ = 0;
   this->screens_.open_shade(this->shade_state_());
+}
+
+/// Not while a finger holds a number, and not over the alert
+bool Remote::can_leave_for_shade_() const {
+  return this->overlay_ == Overlay::OPEN || this->overlay_ == Overlay::ADDRESS ||
+         (this->overlay_ == Overlay::COUNTDOWN && this->time_field_ == TimeField::NONE);
 }
 
 void Remote::close_shade_() {
@@ -303,6 +333,8 @@ void Remote::close_shade_() {
 }
 
 void Remote::show_shade(const std::string &item_id) {
+  if (this->overlay_ == Overlay::TIME_IS_UP)
+    return;  // the user has to see it
   this->wake_();
   this->gestures_.ignore_until_release();
   this->close_overlay_();
@@ -338,6 +370,15 @@ bool Remote::change_shade_item_(int steps) {
   this->shade_row_ = target;
   this->screens_.refresh_shade(this->shade_state_());
   return true;
+}
+
+void Remote::enter_shade_item_() {
+  const ShadeItem &item = *this->shade_items_[this->shade_row_];
+  if (item.kind == Kind::TIMER) {
+    this->enter_timer_(item);
+  } else {
+    this->enter_setting_(item.kind);
+  }
 }
 
 void Remote::enter_setting_(Kind kind) {
@@ -376,6 +417,8 @@ void Remote::enter_setting_(Kind kind) {
     case Kind::ADDRESS:
       this->show_address_();
       break;
+    case Kind::TIMER:
+      break;
   }
 }
 
@@ -384,10 +427,17 @@ void Remote::enter_setting_(Kind kind) {
 void Remote::find_shade_items_() {
   static const ShadeItem SETTINGS{};  // the way to all of them, when nothing else is left
   this->shade_items_.clear();
+  std::map<std::string, Timer> timers;
   for (const ShadeItem &item : this->config_->shade) {
-    if (this->has_setting_(item.kind))
-      this->shade_items_.push_back(&item);
+    if (!this->has_setting_(item.kind))
+      continue;
+    this->shade_items_.push_back(&item);
+    if (item.kind == Kind::TIMER) {
+      Timer &timer = timers[item.id] = this->timers_[item.id];  // one that runs goes on
+      timer.countdown.set_fixed(item.seconds);
+    }
   }
+  this->timers_ = std::move(timers);
   if (this->shade_items_.empty())
     this->shade_items_.push_back(&SETTINGS);
   this->shade_row_ = 0;
@@ -507,11 +557,6 @@ void Remote::change_volume_() {
   this->try_volume_ = true;
 }
 
-void Remote::play_sound_() {
-  if (this->on_sound_)
-    this->on_sound_(this->config_->volume == 0 ? NO_SOUND : 0, this->config_->volume);
-}
-
 void Remote::save_volume_() {
   this->screens_.refresh_shade(this->shade_state_());
   this->save_(with_system(this->json_, "volume", this->config_->volume));
@@ -590,6 +635,146 @@ void Remote::save_(const std::string &json) {
   this->on_config_(json);
 }
 
+// ---- Timers
+
+/// A fixed time starts at once
+void Remote::enter_timer_(const ShadeItem &item) {
+  this->overlay_ = Overlay::COUNTDOWN;
+  this->overlay_control_ = nullptr;
+  this->timer_ = &item;
+  this->limit_ = 0;
+  Countdown &countdown = this->countdown_();
+  if (countdown.is_fixed() && countdown.state() == Countdown::State::SET) {
+    countdown.toggle(millis());
+    this->vibrate_(false);
+  }
+  this->show_timer_(true);
+}
+
+void Remote::show_timer_(bool enter) {
+  this->added_ = 0;
+  this->countdown_().settle();
+  this->screens_.show_countdown(this->countdown_(), this->config_->timer_steps, this->timer_->name,
+                                hue_of(*this->timer_), this->time_field_, millis(), enter);
+}
+
+void Remote::refresh_timer_(uint32_t now) {
+  this->screens_.refresh_countdown(this->countdown_(), this->config_->timer_steps, this->time_field_,
+                                   this->added_, now);
+}
+
+void Remote::leave_timer_() {
+  const bool active = this->countdown_().is_active();
+  this->leave_overlay_();
+  if (!active)
+    return;
+  this->close_shade_();
+}
+
+const ShadeItem *Remote::first_timer_() const {
+  const uint32_t now = millis();
+  const ShadeItem *first = nullptr;
+  // A paused one counts as later than all that run
+  uint64_t earliest = UINT64_MAX;
+  for (const ShadeItem *item : this->shade_items_) {
+    if (item->kind != Kind::TIMER)
+      continue;
+    const Countdown &countdown = this->timers_.at(item->id).countdown;
+    if (!countdown.is_active())
+      continue;
+    const uint64_t end = countdown.left_ms(now) + (countdown.state() == Countdown::State::PAUSED ? 1ULL << 32 : 0);
+    if (end < earliest) {
+      earliest = end;
+      first = item;
+    }
+  }
+  return first;
+}
+
+void Remote::show_timer_left_(uint32_t now) {
+  const ShadeItem *item = this->first_timer_();
+  if (item == nullptr) {
+    this->screens_.show_timer_left("", HUE_NONE);
+    return;
+  }
+  const Countdown &countdown = this->timers_.at(item->id).countdown;
+  const bool runs = countdown.state() == Countdown::State::RUNNING;
+  this->screens_.show_timer_left(format_time(countdown.left_ms(now)), runs ? hue_of(*item) : style::HUE_LIGHT);
+}
+
+void Remote::toggle_timer_() {
+  this->countdown_().toggle(millis());
+  this->vibrate_(false);
+  this->show_timer_(false);
+}
+
+void Remote::play_sound_() {
+  if (this->on_sound_)
+    this->on_sound_(this->config_->volume == 0 ? NO_SOUND : this->config_->timer_sound, this->config_->volume);
+}
+
+void Remote::loop_timers_(uint32_t now) {
+  if (this->overlay_ == Overlay::TIME_IS_UP) {
+    this->last_input_ = now;  // the screen stays on
+    if (now - this->alerted_at_ >= 2 * style::ALERT_FLASH_MS) {
+      this->alerted_at_ = now;
+      this->vibrate_(true);
+    }
+    if (now - this->sounded_at_ >= duration_ms(this->config_->timer_sound) + ALERT_PAUSE_MS) {
+      this->sounded_at_ = now;
+      this->play_sound_();
+    }
+    return;  // another one waits until this one is stopped
+  }
+  bool changed = false;
+  for (const ShadeItem *item : this->shade_items_) {
+    if (item->kind != Kind::TIMER)
+      continue;
+    Timer &timer = this->timers_[item->id];
+    if (timer.countdown.state() != Countdown::State::RUNNING)
+      continue;
+    if (timer.countdown.is_over(now)) {
+      if (this->paused_)
+        continue;  // after the test
+      this->close_overlay_();
+      timer.countdown.cancel();
+      this->gestures_.ignore_until_release();
+      this->wake_();
+      this->overlay_ = Overlay::TIME_IS_UP;
+      this->timer_ = item;
+      this->alerted_at_ = this->sounded_at_ = now;
+      this->vibrate_(true);
+      this->play_sound_();
+      this->screens_.show_time_is_up(item->name);
+      return;
+    }
+    const uint32_t seconds = (timer.countdown.left_ms(now) + 999) / 1000;
+    if (seconds == timer.shown)
+      continue;
+    timer.shown = seconds;
+    changed = true;
+    if (this->overlay_ == Overlay::COUNTDOWN && this->timer_ == item)
+      this->refresh_timer_(now);
+  }
+  if (this->overlay_ == Overlay::COUNTDOWN && this->countdown_().is_changing() && now - this->added_at_ >= ADDED_MS) {
+    this->added_ = 0;
+    this->countdown_().settle();
+    this->refresh_timer_(now);
+  }
+  this->show_timer_left_(now);
+  if (changed && this->shade_open_)
+    this->screens_.refresh_shade(this->shade_state_());
+}
+
+/// To choose the time again, with the one that has just ended
+void Remote::stop_alert_() {
+  if (this->on_sound_)
+    this->on_sound_(NO_SOUND, 0);
+  this->overlay_ = Overlay::COUNTDOWN;
+  this->limit_ = 0;
+  this->show_timer_(true);
+}
+
 // ---------------- Input ----------------
 
 /// Returns true when the screen was off: that input only turns it on
@@ -614,6 +799,30 @@ void Remote::turned(int steps) {
   if (new_turn)
     this->limit_ = 0;
 
+  if (this->overlay_ == Overlay::TIME_IS_UP)
+    return;
+  if (this->overlay_ == Overlay::COUNTDOWN) {
+    Countdown &countdown = this->countdown_();
+    static constexpr int UNITS[] = {0, 3600, 60, 1};  // as TimeField
+    const int unit = UNITS[static_cast<int>(this->time_field_)];
+    const uint32_t before = countdown.left_ms(now);
+    const uint32_t total = countdown.total_ms();
+    const bool changed =
+        unit != 0 ? countdown.add(steps * unit, now) : countdown.change(steps, this->config_->timer_steps, now);
+    if (changed) {
+      this->limit_ = 0;
+      this->added_at_ = now;
+      if (unit == 0 && countdown.is_active())
+        this->added_ = (static_cast<int>(countdown.left_ms(now)) - static_cast<int>(before)) / 1000;
+      this->refresh_timer_(now);
+      if (countdown.is_active() && countdown.total_ms() > total)
+        this->screens_.push_over();
+      this->screens_.turned_field(steps > 0);
+    } else if (this->at_limit_(steps)) {
+      this->screens_.flash_limit();
+    }
+    return;
+  }
   if (this->overlay_ == Overlay::OPEN) {
     this->adjust_(this->overlay_control_, steps);
   } else if (this->overlay_ == Overlay::NONE && this->shade_open_) {
@@ -626,9 +835,29 @@ void Remote::touched(int x, int y, uint32_t now) {
   this->gestures_.touch(x, y, now);
   if (woke)
     this->gestures_.ignore_until_release();
+  if (this->overlay_ == Overlay::COUNTDOWN && this->time_field_ != TimeField::NONE)
+    this->hold_time_(this->screens_.time_field_at(x, y));  // the finger slides to another number
 }
 
 void Remote::on_tap(int x, int y) {
+  if (this->overlay_ == Overlay::TIME_IS_UP) {
+    this->stop_alert_();
+    return;
+  }
+  if (this->overlay_ == Overlay::COUNTDOWN) {
+    // Also in Knob UX: there is no other way to cancel, and nobody does that without looking
+    if (this->screens_.overlay_part_at(x, y) != OverlayPart::BUTTON) {
+      this->toggle_timer_();
+    } else if (this->countdown_().state() == Countdown::State::PAUSED) {
+      // Back to choosing the time, where the next tap on the button leaves
+      this->countdown_().cancel();
+      this->vibrate_(false);
+      this->show_timer_(false);
+    } else {
+      this->leave_timer_();
+    }
+    return;
+  }
   if (this->overlay_ == Overlay::ADDRESS) {
     this->leave_overlay_();
     return;
@@ -648,23 +877,57 @@ void Remote::on_tap(int x, int y) {
     this->leave_overlay_();
     return;
   }
-  if (!this->shade_open_)
+  if (this->shade_open_) {
+    const ShadePart part = this->config_->knob_ux ? ShadePart::CURRENT : this->screens_.shade().part_at(x, y);
+    if (part == ShadePart::OUTSIDE) {
+      this->close_shade_();
+    } else if (part == ShadePart::CURRENT) {
+      this->enter_shade_item_();
+    } else {
+      this->change_shade_item_(part == ShadePart::NEXT ? 1 : -1);
+    }
     return;
-  const ShadePart part = this->config_->knob_ux ? ShadePart::CURRENT : this->screens_.shade().part_at(x, y);
-  if (part == ShadePart::OUTSIDE) {
-    this->close_shade_();
-  } else if (part == ShadePart::CURRENT) {
-    this->enter_setting_(this->shade_items_[this->shade_row_]->kind);
-  } else {
-    this->change_shade_item_(part == ShadePart::NEXT ? 1 : -1);
   }
+  if (this->screens_.is_on_timer_left(x, y))
+    this->enter_timer_(*this->first_timer_());
+}
+
+void Remote::on_hold(int x, int y) {
+  if (this->overlay_ == Overlay::TIME_IS_UP) {
+    this->stop_alert_();
+    return;
+  }
+  if (this->overlay_ == Overlay::COUNTDOWN)
+    this->hold_time_(this->screens_.time_field_at(x, y));
+}
+
+/// The knob changes this number while the finger stays there
+void Remote::hold_time_(TimeField field) {
+  if (field == this->time_field_)
+    return;
+  this->time_field_ = field;
+  this->limit_ = 0;
+  if (field != TimeField::NONE)
+    this->vibrate_(false);
+  this->show_timer_(false);  // with another ring
+}
+
+void Remote::on_hold_release() {
+  if (this->overlay_ == Overlay::COUNTDOWN)
+    this->hold_time_(TimeField::NONE);
 }
 
 void Remote::on_swipe(Direction direction) {
+  if (this->overlay_ == Overlay::TIME_IS_UP) {
+    this->stop_alert_();
+    return;
+  }
   if (this->overlay_ != Overlay::NONE) {
-    if (direction == Direction::UP) {
+    if (direction == Direction::UP && this->overlay_ == Overlay::COUNTDOWN) {
+      this->leave_timer_();
+    } else if (direction == Direction::UP) {
       this->leave_overlay_();
-    } else if (direction == Direction::DOWN) {
+    } else if (direction == Direction::DOWN && this->can_leave_for_shade_()) {
       this->close_overlay_();
       if (!this->shade_open_)  // else it was opened from there
         this->open_shade_();
@@ -690,7 +953,7 @@ bool Remote::on_drag_start(Direction direction) {
     this->screens_.grab_overlay();
     return true;
   }
-  const bool leaves = direction == Direction::DOWN && !this->shade_open_;  // a full-screen UI, for the shade
+  const bool leaves = direction == Direction::DOWN && !this->shade_open_ && this->can_leave_for_shade_();
   if (this->overlay_ != Overlay::NONE && !leaves)
     return false;
   this->drag_opens_ = false;

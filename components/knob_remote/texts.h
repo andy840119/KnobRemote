@@ -41,6 +41,12 @@ inline constexpr Phrase NEVER{"永不", "永不", "Never"};
 inline constexpr Phrase SECONDS_UNIT{" 秒", " 秒", " s"};
 inline constexpr Phrase MINUTES_UNIT{" 分鐘", " 分钟", " min"};
 
+inline constexpr Phrase CANCEL{"取消", "取消", "Cancel"};
+inline constexpr Phrase COUNTDOWN{"倒數計時", "倒计时", "Timer"};
+inline constexpr Phrase COUNTDOWN_RUNNING{"倒數中", "倒计时中", "Running"};
+inline constexpr Phrase COUNTDOWN_PAUSED{"已暫停", "已暂停", "Paused"};
+inline constexpr Phrase TIME_IS_UP{"時間到", "时间到", "Time is up"};
+
 }  // namespace texts
 
 }  // namespace esphome::knob_remote

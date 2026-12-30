@@ -16,16 +16,28 @@ struct Note {
   uint16_t hz;  ///< 0: silence
   uint16_t ms;
 };
+enum class Timbre : uint8_t {
+  SOFT,   ///< fades out slowly
+  BELL,   ///< with the uneven overtones of metal
+  WOOD,   ///< fades out quickly
+  SHARP,  ///< stays loud until its end
+};
 struct SoundInfo {
   static constexpr int MAX_NOTES = 14;
-  const char *id;
+  const char *id;  ///< in the settings. The web page has the names, in web/src/settings/sounds.ts.
+  Timbre timbre;
   Note notes[MAX_NOTES];  ///< up to one without a length
 };
 
 inline constexpr int NO_SOUND = -1;
-/// A small speaker is loudest between about 800 and 3000 Hz
+/// A small speaker is loudest between about 800 and 3000 Hz. The first one is the usual one.
 inline constexpr SoundInfo SOUNDS[] = {
-    {"chime", {{880, 180}, {1319, 420}}},
+    {"chime", Timbre::SOFT, {{880, 180}, {1319, 420}}},
+    {"bell", Timbre::BELL, {{1568, 500}, {1568, 900}}},
+    {"marimba", Timbre::WOOD, {{1047, 130}, {1319, 130}, {1568, 130}, {2093, 260}, {1568, 130}, {2093, 400}}},
+    {"music_box", Timbre::SOFT, {{1568, 170}, {2093, 170}, {2637, 170}, {2349, 340}, {1976, 170}, {2093, 600}}},
+    {"beeps", Timbre::SHARP, {{2093, 70}, {0, 60}, {2093, 70}, {0, 60}, {2093, 70}, {0, 60}, {2093, 70}, {0, 250}}},
+    {"alarm", Timbre::SHARP, {{1397, 140}, {1865, 140}, {1397, 140}, {1865, 140}, {1397, 140}, {1865, 140}, {1397, 140}, {1865, 140}}},
 };
 
 /// Its place in SOUNDS, or NO_SOUND
@@ -35,6 +47,13 @@ inline int find_sound(const char *id) {
       return i;
   }
   return NO_SOUND;
+}
+
+inline uint32_t duration_ms(int sound) {
+  uint32_t ms = 0;
+  for (const Note &note : SOUNDS[sound].notes)
+    ms += note.ms;
+  return ms;
 }
 
 /// Calculates a sound, one number after the other
@@ -74,7 +93,22 @@ class Synth {
     // Fades in and out, because a sudden start or end clicks
     const float rest = 1 - static_cast<float>(frame) / this->frames_;
     const float start = std::min(1.0f, frame / FADE_FRAMES), end = std::min(1.0f, (this->frames_ - frame) / FADE_FRAMES);
-    const float value = 0.9f * this->wave_(1) * rest * rest + 0.1f * this->wave_(2) * rest * rest * rest * rest;
+    const float slow = rest * rest, quick = slow * slow;
+    float value = 0;
+    switch (this->sound_->timbre) {
+      case Timbre::SOFT:
+        value = 0.9f * this->wave_(1) * slow + 0.1f * this->wave_(2) * quick;
+        break;
+      case Timbre::BELL:
+        value = 0.55f * this->wave_(1) * slow + 0.3f * this->wave_(2.76f) * quick + 0.15f * this->wave_(5.4f) * quick * slow;
+        break;
+      case Timbre::WOOD:
+        value = 0.8f * this->wave_(1) * quick + 0.2f * this->wave_(4) * quick * quick;
+        break;
+      case Timbre::SHARP:
+        value = 0.75f * this->wave_(1) + 0.25f * this->wave_(3);
+        break;
+    }
     return static_cast<int16_t>(this->amplitude_ * value * start * end);
   }
 

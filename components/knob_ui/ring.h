@@ -15,19 +15,28 @@ class RingPointer {
  public:
   /// `on_move` gets where the pointer is, for what moves together with it
   explicit RingPointer(ContainerOverlay &container, Glide::Show on_move = nullptr);
-  /// Both from 0 to 1. `before` is the value that is still in use, or NAN. The pointer glides to its new place.
+  /// Both from 0 to 1. `before` is the value that is still in use, or NAN. Both glide to their new place.
   void set(float level, float before = NAN);
   void flash_limit() { knob_ui::flash_limit(this->pointer_); }
+  /// It is pushed over the end of the ring, onto the button, and springs back
+  void push_over();
+  /// The screen closes
+  void stop_push();
+
 
  protected:
+  static void push_step(void *pointer, int32_t ms);
+  void show_pushed_(bool pushed);
   void show_(float level);
   float angle_(float level) const;
   void place_(lv_obj_t *arc, float middle, float half);
 
   ContainerOverlay &container_;
   lv_obj_t *before_, *gap_, *pointer_;
+  lv_obj_t *front_gap_{nullptr}, *front_pointer_{nullptr};  ///< shown while it is pushed, above the button
+  float push_{0}, push_from_{0};                            ///< degrees over the end
   Glide::Show on_move_;
-  Glide glide_;
+  Glide glide_, before_glide_;
 };
 
 /// ring-level: how much a value is. The knob changes it.
@@ -37,6 +46,9 @@ class RingLevel final : public Part {
   void set(float level, float before = NAN) { this->pointer_.set(level, before); }
   /// Turned past the end
   void flash_limit() { this->pointer_.flash_limit(); }
+  /// Turned past the end, and the end moved with it: the ring is still full, but the value is more
+  void push_over() { this->pointer_.push_over(); }
+  void stop() override { this->pointer_.stop_push(); }
 
  protected:
   Canvas &canvas_;

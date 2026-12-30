@@ -13,6 +13,8 @@
     "use_defaults": "恢复默认",
     "implausible": "读数异常",
     "measuring": "量测中",
+    "choose_color": "选择颜色",
+    "no_color": "无色",
     "hue": "色相",
     "icon": "图标",
     "list_separator": "、",
@@ -33,9 +35,12 @@
     "muted": "静音",
     "name": "名称",
     "time": "时间",
+    "seconds": "秒",
+    "default": "默认",
     "colon": "：",
     "duration_seconds": "{count} 秒",
     "duration_minutes": "{count} 分钟",
+    "duration_hours": "{count} 小时",
     "screen": "屏幕",
     "battery": "电池",
     "knob": "旋钮",
@@ -49,6 +54,7 @@
   },
   "apply": {
     "applying": "正在应用…",
+    "missing_characters": "设备的字型没有这些字，会显示不出来：",
     "refused": "设备没有接受设置：",
     "changed": "有未应用的修改",
     "unchanged": "设置和设备相同",
@@ -63,8 +69,10 @@
     "description": "在设备上往下滑会出现。顺序就是转旋钮切换的顺序，打开时先显示第 1 个。",
     "follows_device": "打开这个分页时，设备也会打开下拉栏，并跟着显示选到的项目，可以直接在设备上试。修改后要先应用。",
     "not_supported": "这个设备没有这个功能，不会显示",
+    "max_items": "最多 10 个项目",
     "add_item_button": "+ 添加项目",
     "add_item": "添加项目",
+    "tools": "小工具",
     "empty": "清单是空的时候，设备只显示「设置」。",
     "items": {
       "settings": {
@@ -85,6 +93,13 @@
       "address": {
         "name": "后台网址",
         "description": "显示这个网页的网址"
+      },
+      "timer_fixed": {
+        "name": "固定时间的倒数计时",
+        "description": "例如泡面 5 分钟，点一下就开始"
+      },
+      "timer": {
+        "description": "每次在设备上转旋钮选时间"
       }
     },
     "preview": {
@@ -92,8 +107,16 @@
       "title": "下拉栏的预览"
     },
     "timer": {
+      "name_optional": "可以留空",
+      "name_length": "下拉栏放得下 4 个中文字，太长会显示成「…」。",
+      "fixed_time": "固定时间",
+      "choose_on_device": "在设备上选",
       "hours": "时",
-      "minutes": "分"
+      "minutes": "分",
+      "choose_description": "点进去后转旋钮选时间，再点中间开始。转一格是多少时间，在 System 分页设置。",
+      "fixed_description": "点一下就开始倒数。要取消时，先暂停再点「取消」。",
+      "color": "配色",
+      "name_description": "有名称的计时，开始前显示名称，开始后显示剩下的时间。"
     }
   },
   "system": {
@@ -109,6 +132,21 @@
       "now_level": "现在 {percent}%",
       "use_highest": "填入最高纪录 {volts} V",
       "use_lowest": "填入最低纪录 {volts} V"
+    },
+    "timer": {
+      "unit_minutes": "分钟",
+      "unit_hours": "小时",
+      "description": "在设备上选时间时，转一格增加或减少多少。所有的计时器都一样。线是时间，中间是每格的时间，点一段就能修改。",
+      "until": "到",
+      "step": "每格",
+      "split": "切成两段",
+      "delete_part": "删除这一段",
+      "add_part": "+ 在最后加一段",
+      "unit_of": "{name}的单位",
+      "longest": "最长 {time}。",
+      "example": "从 {from}开始，转 {count} 格到 {to}。最长 {longest}。",
+      "part_from": "从 {from}开始的这一段",
+      "part": "{from}到 {to}，每格 {step}"
     },
     "screen": {
       "after_15_seconds": "15 秒后",
@@ -180,12 +218,14 @@
     "sound": {
       "not_enabled": "这个设备没有启用喇叭",
       "volume_description": "0 是静音。在设备的下拉栏也能调整。",
+      "timer_sound": "时间到的音效",
       "is_muted": "现在是静音，先调高音量",
       "try": "在设备上试听",
-      "title": "声音",
-      "try_description": "试听用的是这里选的音量，不用先应用。"
+      "try_description": "试听用的是这里选的音量和音效，不用先应用。所有的倒数计时都用这个音效。",
+      "title": "声音"
     },
     "groups": {
+      "apps": "应用程序",
       "developer_tools": "工程测试"
     }
   },
@@ -193,10 +233,20 @@
     "type_unknown": "这个版本不支持这种组件",
     "too_many_shade_items": "下拉栏最多 10 个项目",
     "battery_invalid": "电压要在 2.5 到 4.4 V 之间，而且 100% 至少比 0% 高 0.1 V",
+    "time_missing": "时间要大于 0",
+    "timer_steps_invalid": "每一段的时间要比前一段长，而且每格不能比这一段长。最长 24 小时",
     "json_invalid": "设置文件的格式不对",
     "name_invalid": "设备名称只能用小写英文、数字和连字号，而且不能用连字号开头或结尾",
     "save_failed": "设备保存失败，可能是空间不足",
     "too_big": "设置太大，设备放不下"
+  },
+  "sounds": {
+    "chime": "叮咚",
+    "bell": "铃声",
+    "marimba": "木琴",
+    "music_box": "音乐盒",
+    "beep": "哔哔声",
+    "alarm": "警报"
   },
   "hardware_test": {
     "ended_by_device": "设备已经结束测试",
