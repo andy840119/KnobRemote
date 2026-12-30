@@ -14,7 +14,7 @@ import { complete, systemView } from "./system";
 
 const applyButton = () => $<HTMLButtonElement>("apply");
 const setStatus = (text: string) => { $("status").textContent = text; };
-const TABS = { shade: t("下拉欄"), system: "System", test: t("測試"), library: "UI library" };
+const TABS = { shade: t("下拉欄"), system: "System" };
 const APPLYING = t("正在套用…");
 
 // ---------------------------------------------------------------- Drawing
@@ -44,14 +44,14 @@ const tabButton = (name: string, active: boolean, open: () => void) =>
 
 function render() {
   const { view } = store;
-  $("tabs").replaceChildren(...(Object.keys(TABS) as (keyof typeof TABS)[]).filter((tab) => tab !== "library" || !DEMO)
-    .map((tab) => tabButton(TABS[tab], view.tab === tab, () => { store.view = { tab }; })));
-  $("main").replaceChildren(...(view.tab === "shade" ? [shadeView()] : view.tab === "system" ? [systemView()] : []));
+  const tool = view.tab === "system" ? view.system : undefined;
+  $("tabs").replaceChildren(...(Object.keys(TABS) as (keyof typeof TABS)[]).map((tab) => tabButton(TABS[tab], view.tab === tab, () => { store.view = { tab }; })));
+  $("main").replaceChildren(view.tab === "shade" ? shadeView() : systemView());
   // First what ends, because only one of them can have the screen of the device
-  if (view.tab !== "test") hideTests();
-  if (view.tab !== "library") closeLibrary();
-  if (view.tab === "test") showTests();
-  if (view.tab === "library") openLibrary();
+  if (tool !== "test") hideTests();
+  if (tool !== "library") closeLibrary();
+  if (tool === "test") showTests();
+  if (tool === "library") openLibrary();
   followShade();
   refresh();
 }
@@ -115,7 +115,7 @@ async function pollStatus() {
     const first = !store.device.name;
     store.device = await readStatus();
     takeFromDevice();
-    if (first && (store.view.tab === "system" || store.view.tab === "shade")) render();  // now it is known what the device has
+    if (first) render();  // now it is known what the device has
     $("link").textContent = t("已連上裝置");
     $("link").classList.add("on");
   } catch {
@@ -146,6 +146,6 @@ export async function startSettings() {
   else {
     pollStatus();
     // Another page may have opened the preview
-    if (await isLibraryActive()) { store.view = { tab: "library" }; render(); }
+    if (await isLibraryActive()) { store.view = { tab: "system", system: "library" }; render(); }
   }
 }
