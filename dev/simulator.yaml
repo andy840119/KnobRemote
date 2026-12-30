@@ -61,11 +61,12 @@ sensor:
     lambda: return 3.87;
     update_interval: 1s
 
+adc_battery_calculator:
+  battery_voltage: battery_voltage
+
 knob_remote:
   steps_per_turn: 30
   time_id: local_clock
-  battery: true
-  battery_voltage: battery_voltage
   vibration: true
   complete_pictures:
     from_bottom: true

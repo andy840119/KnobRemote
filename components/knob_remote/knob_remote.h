@@ -36,8 +36,9 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
 #ifdef USE_SENSOR
   void set_knob(sensor::Sensor *knob) { this->knob_ = knob; }
-  template<typename T> void set_battery_voltage(T *sensor) {
-    this->tests_.set_battery_voltage(sensor);
+  /// Called by the component `adc_battery_calculator`. Without it, the device has no battery.
+  template<typename T> void set_battery_voltage(T *sensor, float empty, float full) {
+    this->tests_.set_battery_voltage(sensor, empty, full);
     this->remote_.set_battery(&this->tests_.battery());
   }
 #endif

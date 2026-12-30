@@ -1,17 +1,15 @@
 # JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
 #
-# PROTOTYPE: being tested on the board. The "測試" tab of the web page has a test for each part.
+# In development, being tested on the board. The web page has a test for each part: System > 硬體測試.
 # The pins and driver chips come from a hardware test config for this board.
 #
 # Variables:
 #   enable_sound       Use the speaker                (default: true)
 #   enable_vibration   Use the vibration motor        (default: true)
-#   enable_battery     Use the battery voltage        (default: true)
 
 defaults:
   enable_sound: true
   enable_vibration: true
-  enable_battery: true
 
 packages:
   ui: !include ../common/ui.yaml  # LVGL, fonts and icons
@@ -175,6 +173,13 @@ time:
   - platform: homeassistant       # The clock in the pull-down shade
     id: local_clock
 
+# This board has no sensor for the battery level, so it is calculated from the voltage of the ADC above.
+# Without a battery: `adc_battery_calculator: !remove` in your own file.
+adc_battery_calculator:           # Also in this repository
+  battery_voltage: battery_voltage
+  battery_empty_voltage: 3.30V    # 0 %. Both are usual values for a lithium battery, not measured on this board yet
+  battery_full_voltage: 4.18V     # 100 %
+
 # ---------------- KnobRemote ----------------
 
 knob_remote:                      # This component
@@ -188,8 +193,6 @@ knob_remote:                      # This component
   light_ring: light_ring
   light_ring_top: 6               # The first LED is at the bottom
   vibration: ${enable_vibration}
-  battery: ${enable_battery}
-  battery_voltage: battery_voltage
   time_id: local_clock
   sd_card:                        # The chip has fixed pins for SD cards, and these are them
     clk_pin: GPIO24
