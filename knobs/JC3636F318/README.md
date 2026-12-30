@@ -8,7 +8,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | [`vibration.md`](vibration.md) | The effects of the vibration chip, and how to make your own (in Chinese) |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
-**Status:** in development, being tested on the board. The **測試** (test) tab of the web page has a test for each part.
+**Status:** in development, being tested on the board. **System > 硬體測試** (hardware test) on the web page has a test for each part.
 
 ## Installing over USB
 
@@ -60,7 +60,7 @@ This information comes from a hardware test configuration for this board.
 
 ## Not confirmed yet
 
-The **測試** tab of the web page shows every change of the two knob lines, the steps made from them, and the touch
+**System > 硬體測試** on the web page shows every change of the two knob lines, the steps made from them, and the touch
 gestures.
 
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.

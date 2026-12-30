@@ -1,4 +1,4 @@
-#debug { position: relative; margin-left: auto; }
+#debug { position: relative; }
 #debug-open.active { border-color: var(--warn); background: var(--warn-soft); color: var(--warn); font-weight: 700; }
 #debug-menu { position: absolute; z-index: 10; top: calc(100% + 8px); right: 0; width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 70px); overflow: auto; box-shadow: 0 8px 28px #0005; }
 #debug-menu > h3:first-of-type { margin-top: 0; }

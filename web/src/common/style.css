@@ -12,32 +12,33 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
-button, select { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; border: 1px solid var(--line); padding: 6px 12px; border-radius: 8px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 6px 10px; border-radius: 8px; }
 button:hover { background: var(--accent-soft); }
 button:disabled { opacity: .45; cursor: default; background: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* On the settings page, only the buttons that do something important have an edge */
+:where(.test, #ui-library, #debug) button:not(.primary) { border: 1px solid var(--line); padding: 6px 12px; }
+:where(.test, #ui-library, #debug) button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.primary { background: var(--accent); color: var(--card); font-weight: 600; padding: 9px 20px; }
+.primary:hover { background: var(--accent); filter: brightness(1.1); }
+.primary:disabled { background: var(--accent); }
+.danger { color: var(--danger); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
-.bad { color: var(--danger); font-weight: 700; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
-#parts { display: flex; }
-#parts button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 11px 12px 8px; }
-#parts button[aria-pressed=true] { background: none; border-color: var(--accent); color: var(--accent); }
-h1 { font-size: 15px; margin: 0; padding: 12px 0; }
 h2 { font-size: 15px; margin: 0 0 8px; }
 h3 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); }
+h3:first-child { margin-top: 0; }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-label.field { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
-select { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .screen { display: block; width: 100%; max-width: 400px; margin: auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.bad { color: var(--danger); font-weight: 700; }
+label.field { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+:is(.test, #ui-library, #debug) .actions:not(.end) { flex-wrap: wrap; justify-content: flex-start; margin-top: 0; }
+input[type=text], input[type=number], textarea, select { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
 .screen text { font-weight: 600; font-family: Barlow, system-ui, "Noto Sans TC", sans-serif; text-anchor: middle; dominant-baseline: central; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
-th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
-th { font-size: 13px; color: var(--muted); }
-th + th, td + td { text-align: right; }
-button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
-input[type=range] { width: 100%; max-width: 400px; accent-color: var(--accent); }
-.end { justify-content: flex-end; margin-top: 16px; }
+.narrow { max-width: 720px; margin: auto; }
+.message { border-radius: 8px; padding: 8px 12px; margin: 10px 0; background: var(--warn-soft); color: var(--warn); }
+main { padding: 20px 20px 110px; max-width: 1240px; margin: auto; }

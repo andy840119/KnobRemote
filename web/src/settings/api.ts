@@ -1,0 +1,68 @@
+// What the device sends and takes, see components/knob_remote/web.h
+import type { Config } from "./model";
+
+export interface Status {
+  vibration: boolean;
+  name: string;
+  // These can also be changed on the device
+  brightness?: number;
+  night_brightness?: number;
+  screen_timeout?: number;
+  battery_timeout?: number;
+  volume?: number;
+  /** `vibration` says whether it has a motor */
+  vibration_on?: boolean;
+  /** It has a speaker, and measures a battery */
+  speaker?: boolean;
+  battery?: boolean;
+  /** It takes new firmware from this page */
+  update?: boolean;
+  /** When the firmware was compiled, and with which version */
+  built?: string;
+  esphome?: string;
+}
+export interface DeviceError {
+  where: string;  // id of the item in the shade, or empty
+  code: string;
+}
+
+export const MAX_CONFIG_BYTES = 128 * 1024;
+
+export async function readConfig(): Promise<Partial<Config>> {
+  return (await fetch("api/config")).json();
+}
+export async function readStatus(): Promise<Status> {
+  return (await fetch("api/status")).json();
+}
+/** Returns what is wrong with the settings. Without errors, the device uses them now. */
+export async function sendConfig(body: string): Promise<DeviceError[]> {
+  const answer = await fetch("api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+  if (answer.status === 422) return (await answer.json()).errors;
+  if (!answer.ok) throw new Error(String(answer.status));
+  return [];
+}
+let last: Promise<unknown> = Promise.resolve();
+/** Opens the pull-down shade on the device, at this item, or closes it. One after the other, so that the newest counts. */
+export function showShade(id: string | null) {
+  last = last.then(() => fetch("api/status", { method: "POST", body: `shade ${id ?? "close"}` })).catch(() => {});
+}
+/** The device plays it once. The settings stay as they are. Returns whether it has got it */
+export async function playSound(id: string, volume: number) {
+  try { return (await fetch("api/status", { method: "POST", body: `sound ${id} ${volume}` })).ok; } catch { return false; }
+}
+/** Returns whether the device has got it */
+export async function restartDevice() {
+  try { return (await fetch("api/status", { method: "POST", body: "restart" })).ok; } catch { return false; }
+}
+/** ESPHome's own update page. `progress` goes from 0 to 1. Returns whether the firmware was accepted. */
+export function sendFirmware(file: File, progress: (part: number) => void): Promise<boolean> {
+  const request = new XMLHttpRequest(), form = new FormData();
+  form.append("file", file);
+  request.upload.onprogress = (e) => { if (e.lengthComputable) progress(e.loaded / e.total); };
+  request.open("POST", "update");
+  return new Promise((done) => {
+    request.onload = () => done(request.status === 200 && !/fail/i.test(request.responseText));
+    request.onerror = () => done(false);
+    request.send(form);
+  });
+}
