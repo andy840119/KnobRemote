@@ -7,7 +7,7 @@ The design of every part is in [`design/device/ui-library/`](../../design/device
 
 ## Try it
 
-Open the web page of the device or of the [simulator](../../dev/README.md) and choose **UI library**. The device shows
+Open the web page of the device or of the [simulator](../../dev/README.md) and choose **System > UI library**. The device shows
 the parts and reacts to the knob and the touches, and the page changes their values. The code behind it
 is a complete example: [`gallery.cpp`](../knob_remote/gallery.cpp), and
 [`gallery_cards.cpp`](../knob_remote/gallery_cards.cpp) for Home, the shade and the cards.

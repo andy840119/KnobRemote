@@ -2,7 +2,7 @@
 #test-tabs { display: grid; gap: 4px; padding: 8px; }
 #test-tabs button { border: 0; padding: 10px 12px; text-align: left; white-space: nowrap; }
 #test-tabs button[aria-selected=true] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
-@media (max-width: 1000px) {
+@media (max-width: 1190px) {
   .test { grid-template-columns: 150px minmax(0, 1fr); }
   #test-panel { grid-column: 2; }
 }
