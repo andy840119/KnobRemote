@@ -58,8 +58,9 @@ class Tests final : public GestureListener {
   }
 #ifdef USE_SENSOR
   /// A sensor that measures now and then is asked more often while its test is shown
-  template<typename T> void set_battery_voltage(T *sensor) {
+  template<typename T> void set_battery_voltage(T *sensor, float empty, float full) {
     this->battery_voltage_ = sensor;
+    this->battery_.set_range(empty, full);
     if constexpr (std::is_base_of_v<PollingComponent, T>)
       this->measure_battery_ = [sensor]() { sensor->update(); };
     this->has_battery_ = true;

@@ -169,7 +169,8 @@ void KnobRemote::set_status_() {
 #elif defined(USE_HOST)
   doc["speaker"] = true;
 #endif
-  doc["battery"] = this->remote_.has_battery();
+  doc["has_battery"] = this->remote_.has_battery();  // its level is known
+  doc["use_adc_battery_calculator"] = this->use_adc_battery_calculator_;  // from its voltage, not from a sensor for the level
 #if defined(USE_ESP32) && defined(USE_WEBSERVER_OTA)
   doc["update"] = true;  // the page can send new firmware to /update
 #endif

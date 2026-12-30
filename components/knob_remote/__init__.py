@@ -34,8 +34,6 @@ def AUTO_LOAD():
 
 CONF_AMPLIFIER_PIN = "amplifier_pin"
 CONF_BACKLIGHT = "backlight"
-CONF_BATTERY = "battery"
-CONF_BATTERY_VOLTAGE = "battery_voltage"
 CONF_CMD_PIN = "cmd_pin"
 CONF_COMPLETE_PICTURES = "complete_pictures"
 CONF_FONTS = "fonts"
@@ -156,9 +154,6 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_LIGHT_RING): cv.All(cv.only_on_esp32, cv.use_id(light.AddressableLightState)),
             # The LED at the top of the ring, counted from 0. The others follow clockwise.
             cv.Optional(CONF_LIGHT_RING_TOP, default=0): cv.int_range(min=0),
-            # The supply voltage of the device in V. `battery: false` leaves it alone, and the shade does not show it.
-            cv.Optional(CONF_BATTERY, default=False): cv.boolean,
-            cv.Optional(CONF_BATTERY_VOLTAGE): cv.use_id(sensor.Sensor),
             # The slot for an SD card, on the SDMMC interface. It is only used when its test runs.
             cv.Optional(CONF_SD_CARD): cv.All(
                 cv.only_on_esp32,
@@ -218,8 +213,6 @@ async def to_code(config):
         cg.add(var.set_speaker(await cg.get_variable(config[CONF_SPEAKER]), amplifier, config[CONF_SOUND]))
     if CONF_MICROPHONE in config:
         cg.add(var.set_microphone(await cg.get_variable(config[CONF_MICROPHONE])))
-    if config[CONF_BATTERY] and CONF_BATTERY_VOLTAGE in config:
-        cg.add(var.set_battery_voltage(await cg.get_variable(config[CONF_BATTERY_VOLTAGE])))
     if CONF_BACKLIGHT in config:
         cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT])))
     if CONF_LIGHT_RING in config:

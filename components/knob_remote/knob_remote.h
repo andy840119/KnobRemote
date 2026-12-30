@@ -36,9 +36,11 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
 #ifdef USE_SENSOR
   void set_knob(sensor::Sensor *knob) { this->knob_ = knob; }
-  template<typename T> void set_battery_voltage(T *sensor) {
-    this->tests_.set_battery_voltage(sensor);
+  /// Called by the component `adc_battery_calculator`, which calculates the level from the voltage
+  template<typename T> void set_battery_voltage(T *sensor, float empty, float full) {
+    this->tests_.set_battery_voltage(sensor, empty, full);
     this->remote_.set_battery(&this->tests_.battery());
+    this->use_adc_battery_calculator_ = true;
   }
 #endif
 #ifdef USE_TIME
@@ -144,6 +146,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   int pulses_per_step_{1};
   float knob_position_{NAN};
   bool has_vibration_{false};
+  bool use_adc_battery_calculator_{false};
   std::unique_ptr<Motor> motor_;
   ESPPreferenceObject motor_preference_, waveforms_preference_;
   esphome::Trigger<bool> vibrate_trigger_;

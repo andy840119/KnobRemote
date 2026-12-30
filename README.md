@@ -69,6 +69,7 @@ esp32:                            # ESPHome built-in. The preset already fills i
 
 For an entry in a list, use ESPHome's
 [`!extend` and `!remove`](https://esphome.io/components/packages/#extend) with its `id`.
+`!remove` also takes out a whole block, such as `adc_battery_calculator: !remove` for a knob without a battery.
 
 Full example: [`examples/JC3636F318.yaml`](examples/JC3636F318.yaml)
 
@@ -81,7 +82,7 @@ See [`knobs/`](knobs/README.md). The first board is the JC3636F318.
 | Folder | Content |
 | --- | --- |
 | [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
-| [`components/`](components/) | The `knob_remote` ESPHome component (screens, web page and hardware test), `es8389` for the audio chip, and `esp32s31_adc` for voltages |
+| [`components/`](components/) | The `knob_remote` ESPHome component (screens, web page and hardware test), `es8389` for the audio chip, `esp32s31_adc` for voltages, and `adc_battery_calculator` for the battery level |
 | [`examples/`](examples/) | Complete device configurations |
 | [`design/device/`](design/device/README.md) | Drawings of every device screen and the shared UI components (SVG, Traditional Chinese) |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |

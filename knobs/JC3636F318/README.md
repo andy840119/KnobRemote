@@ -8,7 +8,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | [`vibration.md`](vibration.md) | The effects of the vibration chip, and how to make your own (in Chinese) |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
-**Status:** in development, being tested on the board. **System > 硬體測試** (hardware test) on the web page has a test for each part.
+**Status:** [Tested](../README.md#status). Most parts of the board are set up in the preset and were tested on it.
 
 ## Installing over USB
 
@@ -96,5 +96,8 @@ Swipe down on nearly every screen. What it has is chosen on the web page.
 
 - **Time:** no clock chip is known on this board. The time comes from Home Assistant, so it is empty after every start
   until the first connection.
-- **Battery:** no chip that measures the level is known on this board, so it is estimated from the voltage. With USB
-  plugged in that is the voltage of USB, so the battery is only shown while the device runs on it.
+- **Battery:** no chip that measures the level is known on this board, so
+  [`adc_battery_calculator`](../README.md#battery) calculates it from the voltage of the ADC. 4.13 V, the
+  highest voltage measured on this board, is 100 %. 3.30 V is 0 %, a usual value for a lithium battery that is not
+  measured on this board yet. With USB plugged in the voltage is that of USB, so the battery is only
+  shown while the device runs on it.

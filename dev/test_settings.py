@@ -52,7 +52,7 @@ async def run(program, shots):
     saved = json.loads((await web("/api/config"))[1])["system"]
     check("only the brightness of the night changes", (saved["brightness"], saved["night_brightness"] > 15), (80, True))
     status = json.loads((await web("/api/status"))[1])
-    check("what the device has", (status["battery"], status["speaker"], bool(status["built"])), (True, True, True))
+    check("what the device has", (status["has_battery"], status["use_adc_battery_calculator"], status["speaker"], bool(status["built"])), (True, True, True, True))
 
     # ---- Light theme
     check("light theme", (await web("/api/config", settings({"language": "zh-CN"}, {"light": True})))[0], 200)

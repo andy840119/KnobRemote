@@ -25,6 +25,21 @@ int main() {
   check(4.2f, Battery::State::BATTERY, 100);
   check(4.7f, Battery::State::USB, -1);
   check(7.7f, Battery::State::IMPLAUSIBLE, -1);
+  // A battery that is empty at 3.5 V and full at 4.1 V
+  auto check_range = [&](float voltage, int percent) {
+    Battery battery;
+    battery.set_range(3.5f, 4.1f);
+    battery.set_voltage(voltage);
+    if (battery.percent() == percent)
+      return;
+    printf("FAIL %.2f V in another range: %d %%\n", voltage, battery.percent());
+    failures++;
+  };
+  check_range(3.4f, 0);
+  check_range(3.5f, 0);
+  check_range(3.5f + (3.87f - 3.30f) / 0.88f * 0.6f, 60);
+  check_range(4.1f, 100);
+  check_range(4.2f, 100);
   int last = 0;
   for (float voltage = 3.0f; voltage < 4.3f; voltage += 0.005f) {
     Battery battery;
