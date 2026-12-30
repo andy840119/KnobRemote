@@ -38,8 +38,8 @@ class Remote final : public GestureListener {
   /// Called with the settings when they change, for the web page
   void set_on_config(std::function<void(const std::string &json)> callback) { this->on_config_ = std::move(callback); }
   /// Without it, the shade does not show the battery
-  void set_battery(const Battery *battery) { this->battery_ = battery; }
-  bool has_battery() const { return this->battery_ != nullptr; }
+  void set_battery(Battery *battery) { this->battery_ = battery; }
+  Battery *battery() const { return this->battery_; }
 #ifdef USE_TIME
   void set_time(time::RealTimeClock *time) { this->time_ = time; }
 #endif
@@ -151,7 +151,7 @@ class Remote final : public GestureListener {
   std::function<void(bool strong)> on_vibrate_;
   std::function<void(int sound, int volume)> on_sound_;
   std::function<void(const std::string &json)> on_config_;
-  const Battery *battery_{nullptr};
+  Battery *battery_{nullptr};
 #ifdef USE_TIME
   time::RealTimeClock *time_{nullptr};
 #endif

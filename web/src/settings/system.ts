@@ -2,6 +2,7 @@ import { t } from "../common/i18n";
 import { DEMO } from "../common/demo";
 import { h, saveFile, type Children } from "../common/dom";
 import { playSound, restartDevice, sendFirmware } from "./api";
+import { batterySettings } from "./battery";
 import { ERRORS, validHostName } from "./checks";
 import { changed, field, selectField, textField } from "./fields";
 import { closeDialog, dialog } from "./lists";
@@ -131,11 +132,12 @@ function firmware() {
 }
 
 /** The list at the left */
-const GROUPS: { name: string; items: { id: SystemItem; name: string; content?: () => Children }[] }[] = [
+const GROUPS: { name: string; items: { id: SystemItem; name: string; content?: () => Children; hidden?: () => boolean }[] }[] = [
   { name: t("common.settings"), items: [
     { id: "operation", name: t("system.operation.title"), content: operation },
     { id: "screen", name: t("common.screen"), content: screen },
     { id: "sound", name: t("system.sound.title"), content: sound },
+    { id: "battery", name: t("common.battery"), content: batterySettings, hidden: () => !store.device.has_battery },
     { id: "name", name: t("system.name.title"), content: nameAndLanguage },
     { id: "backup", name: t("system.backup.title"), content: backup },
     { id: "firmware", name: t("system.firmware.title"), content: firmware }] },
@@ -153,6 +155,6 @@ export function systemView() {
     document.querySelector<HTMLElement>("#system-list [aria-current=true]")?.focus();
   } }, name);
   return h("div.sections", { className: item.content ? "sections" : "sections only-list" },
-    h("div", { id: "system-list" }, GROUPS.map(({ name, items }) => h("div.card", { role: "group", "aria-label": name }, h("h3", {}, name), items.map(button)))),
+    h("div", { id: "system-list" }, GROUPS.map(({ name, items }) => h("div.card", { role: "group", "aria-label": name }, h("h3", {}, name), items.filter(({ hidden }) => !hidden?.()).map(button)))),
     item.content && h("section.card", { id: `system-${chosen}` }, h("h2", {}, item.name), item.content()));
 }

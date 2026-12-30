@@ -60,7 +60,7 @@ class Tests final : public GestureListener {
   /// A sensor that measures now and then is asked more often while its test is shown
   template<typename T> void set_battery_voltage(T *sensor, float empty, float full) {
     this->battery_voltage_ = sensor;
-    this->battery_.set_range(empty, full);
+    this->battery_.set_default_range({.empty = empty, .full = full});
     if constexpr (std::is_base_of_v<PollingComponent, T>)
       this->measure_battery_ = [sensor]() { sensor->update(); };
     this->has_battery_ = true;
@@ -110,7 +110,7 @@ class Tests final : public GestureListener {
   bool is_active() const { return this->device_.is_active(); }
   /// The page no longer asks for news
   bool is_timed_out(uint32_t now) const { return this->device_.is_timed_out(now); }
-  const Battery &battery() const { return this->battery_; }
+  Battery &battery() { return this->battery_; }
   /// Returns true when there is a new answer for the web page, only while a page is open
   bool loop(uint32_t now);
   /// The answer for the web page
