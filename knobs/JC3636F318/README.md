@@ -7,7 +7,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | [`config.yaml`](config.yaml) | The preset (ESPHome package) for this board |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
-**Status:** [Tested](../README.md#status). **System > 硬體測試** (hardware test) on the web page has a test for each part.
+**Status:** [Tested](../README.md#status). Most parts of the board are set up in the preset and were tested on it.
 
 ## Installing over USB
 

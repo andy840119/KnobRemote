@@ -1,6 +1,6 @@
 # JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
 #
-# Status: Tested (see knobs/README.md). The web page has a test for each part: System > 硬體測試.
+# Status: Tested. Most parts of the board are set up here and were tested on it.
 # The pins and driver chips come from a hardware test config for this board.
 #
 # Variables:

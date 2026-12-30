@@ -9,7 +9,6 @@ from esphome.components import sensor
 from esphome.components.knob_remote import KnobRemote
 import esphome.config_validation as cv
 
-CODEOWNERS = ["@andy840119"]
 DEPENDENCIES = ["knob_remote", "sensor"]
 
 CONF_BATTERY_EMPTY_VOLTAGE = "battery_empty_voltage"
