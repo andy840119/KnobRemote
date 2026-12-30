@@ -2,8 +2,7 @@
  * The characters that the fonts of the device have, by the same rule as
  * dev/build_glyphs.py: level 1 of Big5 and of GB 2312.
  */
-import type { Config, Control } from "./model";
-import { titleOf } from "./preview";
+import type { Config } from "./model";
 
 const OTHERS = "，。、：；！？（）「」～°—…²³µ·";
 
@@ -23,24 +22,13 @@ export function missingGlyphs(text: string): string[] {
   return [...new Set(text)].filter((c) => !(c >= " " && c <= "~") && !known!.has(c));
 }
 
-/** Where they are used, and which ones. Texts of Home Assistant are not known here. */
+/** Where they are used, and which ones */
 export function missingInConfig(config: Config): { where: string; characters: string[] }[] {
   const found: { where: string; characters: string[] }[] = [];
   const check = (where: string, ...texts: (string | undefined)[]) => {
     const characters = missingGlyphs(texts.join(""));
     if (characters.length) found.push({ where, characters });
   };
-  const checkControl = (c: Control) =>
-    check(titleOf(c), c.name, "unit" in c ? c.unit : "", ...(c.type === "text_select" ? c.options : []));
-  for (const page of config.pages) {
-    check(page.name, page.name);
-    for (const item of page.info_items ?? []) check(page.name, item.type === "text" ? item.text : "", item.type === "value" ? item.unit : "");
-    if (page.info_own) checkControl(page.info_own);
-    for (const panel of page.panels) {
-      check(panel.name, panel.name);
-      panel.controls.forEach(checkControl);
-    }
-  }
   for (const item of config.shade) if (item.type === "timer") check(item.name, item.name);
   return found;
 }

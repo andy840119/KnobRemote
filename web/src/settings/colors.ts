@@ -1,5 +1,4 @@
 // The same rules as knob_ui/theme.h
-import type { Control, Page } from "./model";
 import { store } from "./store";
 
 type Rgb = number[];  // 0 to 1
@@ -40,4 +39,3 @@ export function optionColor(hue: number, share: number) {
   const { bg, muted } = look(), back = parse(bg), front = parse(hue < 0 ? muted : palette(hue).active);
   return hex(front.map((v, i) => back[i] + (v - back[i]) * share));
 }
-export const hueOf = (p: Page, c?: Control) => c?.hue ?? p.hue ?? store.config.theme.hue ?? -1;

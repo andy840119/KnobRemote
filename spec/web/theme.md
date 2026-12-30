@@ -4,8 +4,8 @@ Theme 按鈕固定在每個頁面的右下角。點開後調整設定，頁面�
 
 | 所在頁面 | 可以調整 |
 | --- | --- |
-| Home 頁 | 深色或淺色、Global page theme（所有 page）和 Home theme |
-| Page 頁 | 深色或淺色，和這個 page 的 Page theme |
+| Home 頁 | Global theme、Home theme 和 Global page theme |
+| Page 頁 | Global theme 和這個 page 的 Page theme |
 
 Page theme 沒有設定時，跟隨 Global page theme。
 

@@ -56,10 +56,3 @@ export function confirmDelete(name: string, action: () => void) {
     h("div.actions", {}, h("button", { onclick: closeDialog }, t("common.cancel")),
       h("button.danger", { onclick: () => { closeDialog(); action(); admin.render(); } }, t("common.delete"))));
 }
-export function rename(object: { name: string }, title: string) {
-  const input = h("input", { type: "text", value: object.name, maxLength: 40 }) as HTMLInputElement;
-  const form = h("form", { onsubmit: (e: Event) => { e.preventDefault(); if (input.value.trim()) object.name = input.value.trim(); closeDialog(); admin.render(); } },
-    input, h("div.actions", {}, h("button", { type: "button", onclick: closeDialog }, t("common.cancel")), h("button.primary", {}, t("common.ok"))));
-  dialog(title, form);
-  input.select();
-}
