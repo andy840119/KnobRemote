@@ -14,6 +14,8 @@ export interface Test {
   event?(event: DeviceEvent): void;
   /** Gets every answer of the device, after its events */
   update?(state: State, hasEvents: boolean): void;
+  /** The user has started the tests: forget what was measured before */
+  started?(): void;
   /** The device has started again */
   restarted?(): void;
   /** Updates its part of the page */

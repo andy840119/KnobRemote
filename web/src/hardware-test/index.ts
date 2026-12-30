@@ -1,9 +1,10 @@
 // One section for each test, chosen in the list. The device decides which one is shown, so every open page and the device agree.
-import { readState, type State, type Tab } from "./api";
+import { readState, sendCommand, type State, type Tab } from "./api";
+import { DEMO } from "../common/demo";
 import { $, choices, saveFile, svg } from "../common/dom";
 import { C, GREY, text } from "../common/drawing";
 import { isMeasuring, onMeasuring, pausedNote } from "../debug";
-import { addEvent, logText, remark, trimLog } from "./log";
+import { addEvent, clearLog, logText, remark, trimLog } from "./log";
 import { page, send } from "./page";
 import "./style.css";
 import { TESTS } from "./tests";
@@ -13,6 +14,8 @@ const POLL_MS = 250;
 const MEASURING_POLL_MS = 1000;  // disturbs the device less
 const tests = Object.values(TESTS);
 let seen = 0;  // the number of the newest event
+let run = 0;   // counts the starts, so that an answer for an ended test is not used
+let running = false;
 let drawnTab: Tab | undefined;  // on the picture of the device
 
 function receive(state: State) {
@@ -35,18 +38,50 @@ function receive(state: State) {
   for (const test of tests) test.update?.(state, news.length > 0);
 }
 
-async function poll() {
-  if ($("hardware-test").hidden) {
-    setTimeout(poll, POLL_MS);
-    return;
-  }
+async function poll(id: number) {
+  if (!running || id !== run) return;
   try {
-    receive(await readState());
+    const state = await readState();
+    if (!running || id !== run) return;
+    if (!state.active) {
+      end("裝置已經結束測試");
+      return;
+    }
+    receive(state);
   } catch {
     page.message = "連不上裝置，正在重試";
   }
   draw();
-  setTimeout(poll, isMeasuring() ? MEASURING_POLL_MS : POLL_MS);
+  setTimeout(() => poll(id), isMeasuring() ? MEASURING_POLL_MS : POLL_MS);
+}
+
+async function start() {
+  const id = ++run;
+  running = true;
+  seen = 0;
+  page.state = null;
+  page.message = "";
+  clearLog();
+  for (const test of tests) test.started?.();
+  draw();
+  try {
+    await sendCommand("start");
+    poll(id);
+  } catch {
+    if (id === run) end("連不上裝置");
+  }
+}
+
+/** Back to the start button, with a message about why */
+function end(message = "") {
+  running = false;
+  page.message = message;
+  draw();
+}
+
+function stop() {
+  if (running) sendCommand("stop").catch(() => {});  // the device also ends by itself after 10 seconds
+  end();
 }
 
 function drawScreen(s: State | null) {
@@ -67,13 +102,16 @@ function drawLog(tab: Tab) {
 
 function draw() {
   const s = page.state;
-  $("test-message").textContent = page.message;
+  $("test-intro").hidden = running;
+  $("test-running").hidden = !running;
+  $("test-end-message").hidden = !page.message;
+  $("test-end-message").textContent = $("test-message").textContent = page.message;
   if (!isMeasuring() || s?.tab !== drawnTab) $("dial").replaceChildren(drawScreen(s));
   drawnTab = s?.tab;
   if (!s) return;
   const names = Object.fromEntries(s.tabs.map((tab) => [tab, TESTS[tab].name])) as Partial<Record<Tab, string>>;
-  choices("tabs", names, s.tab, (tab) => send(`show ${tab}`), "tab");
-  $("panel").setAttribute("aria-label", TESTS[s.tab].name);
+  choices("test-tabs", names, s.tab, (tab) => send(`show ${tab}`), "tab");
+  $("test-panel").setAttribute("aria-label", TESTS[s.tab].name);
   for (const part of document.querySelectorAll<HTMLElement>("[data-tab]")) part.hidden = part.dataset.tab !== s.tab;
   for (const test of tests) test.draw?.(s);
   drawLog(s.tab);
@@ -84,11 +122,28 @@ function report() {
   return [s ? `右 ${s.right}，左 ${s.left}` : "", ...contactReport(), logText()].join("\n") + "\n";
 }
 
-export function startTests() {
+/** Once, before the others */
+export function setupTests() {
   page.redraw = draw;
   $("dial-area").append(pausedNote());
   onMeasuring(draw);
   for (const test of tests) test.setup?.();
   $("download").onclick = () => saveFile("knobremote-test.txt", new Blob([report()], { type: "text/plain" }));
-  poll();
+  $("test-stop").onclick = stop;
+  const button = $<HTMLButtonElement>("test-start");
+  button.onclick = start;
+  button.disabled = DEMO;
+  if (DEMO) button.textContent = "示範模式沒有裝置可以測試";
+}
+
+/** Shows the start button. The device keeps its own screen until the user presses it. */
+export function showTests() {
+  $("hardware-test").hidden = false;
+  draw();
+}
+
+/** Also ends a running test */
+export function hideTests() {
+  $("hardware-test").hidden = true;
+  stop();
 }

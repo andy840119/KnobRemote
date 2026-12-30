@@ -64,6 +64,7 @@ export interface Motor {
 }
 
 export interface State {
+  active: true;
   tab: Tab;
   tabs: Tab[];
   events: DeviceEvent[];
@@ -83,7 +84,8 @@ export interface State {
   sd_card?: SdCard;
 }
 
-export async function readState(): Promise<State> {
+/** Without a running test, the device only says so */
+export async function readState(): Promise<State | { active: false }> {
   return (await fetch("api/test")).json();
 }
 

@@ -1,0 +1,120 @@
+// The pull-down shade of the device: which settings it has
+import { $, h, svg, type Children } from "../common/dom";
+import { DEMO } from "../common/demo";
+import { arc, C, text } from "../common/drawing";
+import { t } from "../common/i18n";
+import { ERRORS, shadeError } from "./checks";
+import { look, optionColor, palette } from "./colors";
+import { closeDialog, confirmDelete, dialog, grip, sortable } from "./lists";
+import { newId, type ShadeItem, type ShadeType } from "./model";
+import { fit, glyph } from "./preview";
+import { admin, shadeItem, store } from "./store";
+
+/** As look_of() in remote.cpp */
+const LOOKS: Record<ShadeType, [name: string, hint: string, icon: string, hue: number]> = {
+  settings: [t("設定"), t("一個清單，裡面有下面的每一項設定"), "cog", -1],
+  brightness: [t("亮度"), t("調整螢幕亮度，夜間調整的是夜間亮度"), "brightness-6", 45],
+  screen_off: [t("關閉螢幕"), t("選擇多久沒有操作就關閉螢幕"), "sleep", 250],
+  vibration: [t("震動"), t("點一下開啟或關閉"), "vibrate", 320],
+  sound: [t("音量"), t("調整音量，轉到 0 就是靜音"), "volume-high", 175],
+  address: [t("後台網址"), t("顯示這個網頁的網址"), "web", 130],
+};
+const nameOf = (item: ShadeItem) => LOOKS[item.type]?.[0] || item.type;
+const iconOf = (item: ShadeItem) => LOOKS[item.type]?.[2];
+const hueOf = (item: ShadeItem) => LOOKS[item.type]?.[3] ?? -1;
+/** The device leaves out what it has no part for */
+const isMissing = (type: ShadeType) => (type === "sound" && !store.device.speaker) || (type === "vibration" && !store.device.vibration);
+
+/** A setting twice would only be confusing */
+const unused = () => (Object.keys(LOOKS) as ShadeType[]).filter((type) => !isMissing(type) && !store.config.shade.some((item) => item.type === type));
+
+/** What is below the icon on the device */
+function valueOf(item: ShadeItem) {
+  const { system } = store.config, seconds = system.screen_timeout;
+  switch (item.type) {
+    case "brightness": return `${system.brightness}%`;
+    case "screen_off": return !seconds ? t("永不") : seconds % 60 ? t`${seconds} 秒` : t`${seconds / 60} 分鐘`;
+    case "vibration": return system.vibration ? t("開啟") : t("關閉");
+    case "sound": return system.volume ? `${system.volume}%` : t("靜音");
+    default: return nameOf(item);
+  }
+}
+
+export function shadeView() {
+  return h("div.columns", {}, h("div.card", {}, h("h2", {}, t("下拉欄")),
+      h("p.muted.small", {}, t("在裝置上往下滑會出現。順序就是轉旋鈕切換的順序，打開時先顯示第 1 個。")), !DEMO && h("p.muted.small", {}, t("打開這個分頁時，裝置也會打開下拉欄，並跟著顯示選到的項目，可以直接在裝置上試。修改後要先套用。")), h("div", { id: "shade-list" })),
+    h("div.middle", {}, h("div", { id: "preview" }), h("div", { id: "notes" })), h("div.card", { id: "properties" }, properties()));
+}
+
+export function shadeRows(): HTMLElement[] {
+  const { shade } = store.config;
+  return [...shade.map((item, i) => {
+    const error = shadeError(item);
+    return sortable(h("div.row.item" + (item === shadeItem() ? ".selected" : ""), {}, h("span.number", {}, String(i + 1)),
+      h("button.name", { onclick: () => { store.view.shade = item.id; admin.render(); } }, nameOf(item)),
+      error ? h("span.bad", { title: ERRORS[error] ?? error }, "!") : isMissing(item.type) && h("span.warned", { title: t("這個裝置沒有這個功能，不會顯示") }, "!")),
+    shade, item, grip());
+  }), h("button", { disabled: !unused().length, onclick: addItem }, t("+ 新增項目"))];
+}
+
+function addItem() {
+  const { shade } = store.config;
+  const choice = (type: ShadeType) => h("button.choice", { onclick: () => {
+    const added: ShadeItem = { id: newId("s"), type };
+    shade.push(added);
+    store.view.shade = added.id;
+    closeDialog();
+    admin.render();
+  } }, h("b", {}, LOOKS[type][0]), h("br", {}), h("span.muted.small", {}, LOOKS[type][1]));
+  dialog(t("新增項目"), h("div.choices", {}, unused().map(choice)),
+    h("div.actions", {}, h("button", { onclick: closeDialog }, t("取消"))));
+}
+
+function properties(): Children[] {
+  const item = shadeItem(), { shade } = store.config;
+  if (!item) return [h("p.muted", {}, t("清單是空的時候，裝置只顯示「設定」。"))];
+  return [h("h3", {}, LOOKS[item.type]?.[0] ?? item.type), h("p.muted.small", {}, LOOKS[item.type]?.[1]),
+    h("div.actions", {}, h("button.danger", { onclick: () => confirmDelete(nameOf(item), () => {
+      store.view.shade = shade[shade.indexOf(item) + 1]?.id;
+      shade.splice(shade.indexOf(item), 1);
+    }) }, t("刪除")))];
+}
+
+/** The same numbers as in knob_ui/theme.h */
+const TOP = 90, ROW = 92, ROW_END = 266, STEP = 136, LINES = [-150, 88, 272, 510];
+
+export function drawShadePreview() {
+  const items = store.config.shade.filter((item) => !isMissing(item.type)), chosen = shadeItem(), notes: HTMLElement[] = [];
+  const shown: ShadeItem[] = items.length ? items : [{ id: "", type: "settings" }];
+  const at = Math.max(0, shown.findIndex((item) => item === chosen)), error = chosen && shadeError(chosen);
+  const { bg, text: front, muted } = look();
+  const inside = svg("g", { "clip-path": "url(#shade-screen)" }, svg("rect", { width: 360, height: 360, fill: bg }),
+    svg("rect", { width: 360, height: TOP, fill: palette(hueOf(shown[at])).inactive }));
+  const x = (line: number, y: number) => line + (C - y) / 3;
+  for (const i of [at - 1, at, at + 1]) {
+    const item = shown[i], from = LINES[i - at + 1], to = LINES[i - at + 2], middle = C + (i - at) * STEP;
+    if (!item) continue;
+    const part = svg("g", { class: "part", "data-item": item.id },
+      svg("path", { d: `M${x(from, ROW)} ${ROW}L${x(to, ROW)} ${ROW}L${x(to, ROW_END)} ${ROW_END}L${x(from, ROW_END)} ${ROW_END}Z`,
+        fill: optionColor(hueOf(item), i === at ? 0.3 : 0.08), stroke: bg, "stroke-width": 2 }));
+    if (i === at) part.append(glyph(iconOf(item), middle, 148, 76, palette(hueOf(item)).line), text(middle, 220, 40, front, fit(valueOf(item), 40, 176)));
+    else part.append(glyph(iconOf(item), middle, C, 44, muted));
+    inside.append(part);
+  }
+  inside.append(text(C, 62, 40, front, "21:30"));
+  for (let i = 0; i < shown.length && shown.length > 1; i++) {
+    const angle = (i - (shown.length - 1) / 2) * 9, half = i === at ? 3 : 1.5;
+    inside.append(arc(angle - half, angle + half, 180, i === at ? 26 : 16, i === at ? front : muted));
+  }
+  const picture = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t("下拉欄的預覽") },
+    svg("clipPath", { id: "shade-screen" }, svg("circle", { cx: C, cy: C, r: 180 })),
+    svg("circle", { cx: C, cy: C, r: 184, fill: bg, stroke: "#6b737d", "stroke-width": 2 }), inside);
+  picture.addEventListener("click", (event) => {
+    const id = (event.target as Element).closest<SVGElement>("[data-item]")?.dataset.item;
+    if (id && id !== chosen?.id) { store.view.shade = id; admin.render(); }
+  });
+  $("preview").replaceChildren(picture);
+  if (error) notes.push(h("p.message.error", {}, `${nameOf(chosen)}${t("：")}${ERRORS[error] ?? error}`));
+  else if (chosen && isMissing(chosen.type)) notes.push(h("p.message", {}, t("這個裝置沒有這個功能，不會顯示")));
+  $("notes").replaceChildren(...notes);
+}

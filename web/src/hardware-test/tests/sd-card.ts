@@ -23,7 +23,8 @@ function shortText({ state, error }: SdCard) {
 function longText({ state, error, mb }: SdCard) {
   if (state === "failed" && error) return ERRORS[error][1];
   if (state === "testing") return "測試中，請不要拔出 SD 卡。";
-  return state === "passed" ? `讀寫正常，測試檔案已經刪除。${mb ? `卡片容量約 ${(mb / 1000).toFixed(1)} GB。` : ""}` : "";
+  if (state !== "passed") return "";
+  return "讀寫正常，測試檔案已經刪除。" + (mb ? `卡片容量約 ${(mb / 1000).toFixed(1)} GB。` : "");
 }
 
 export const sdCard: Test = {
