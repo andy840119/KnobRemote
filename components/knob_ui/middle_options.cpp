@@ -12,6 +12,7 @@ using style::C;
 
 static constexpr int OPTION_WIDTH = 250, OPTION_SIDE_WIDTH = 170;  ///< of the names
 static constexpr int OPTION_ICON = 76, OPTION_ICON_Y = 148, OPTION_VALUE_Y = 220, OPTION_SIDE_ICON = 44;
+static constexpr int OPTION_VALUE_WIDTH = 176;  ///< with HORIZONTAL, between the lines
 
 MiddleOptions::MiddleOptions(ContainerOverlay &container, std::vector<Option> options)
     : MiddleOptions(container.canvas(), container.middle(), Direction::VERTICAL, std::move(options)) {
@@ -36,7 +37,7 @@ MiddleOptions::MiddleOptions(Canvas &canvas, lv_obj_t *parent, Direction directi
   draw_instead(this->row_, draw, this, !vertical);
   for (Slot &slot : this->slots_) {
     slot.icon = canvas.icon(parent, OPTION_ICON, "", style::text(), C, OPTION_ICON_Y);
-    slot.text = canvas.label(parent, canvas.text_m, "", style::text(), C, C, vertical ? OPTION_WIDTH : 0);
+    slot.text = canvas.label(parent, canvas.text_m, "", style::text(), C, C, vertical ? OPTION_WIDTH : OPTION_VALUE_WIDTH);
     slot.side = vertical ? canvas.label(parent, canvas.text_s, "", style::muted(), C, C, OPTION_SIDE_WIDTH)
                          : canvas.icon(parent, OPTION_SIDE_ICON, "", style::muted(), C, C);
   }
@@ -121,7 +122,7 @@ void MiddleOptions::place_front_() {
       lv_label_set_text(slot.text, option.text.c_str());
       lv_label_set_text(slot.side, vertical ? option.text.c_str() : option.icon.c_str());
       lv_label_set_text(slot.icon, option.icon.c_str());
-      lv_obj_set_style_text_color(slot.icon, Palette(option.hue).active, 0);
+      lv_obj_set_style_text_color(slot.icon, Palette(option.hue).line, 0);
     }
     const float away = i - this->front_;
     const bool here = std::fabs(away) < 0.5f;
