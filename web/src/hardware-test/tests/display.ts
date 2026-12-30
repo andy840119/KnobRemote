@@ -7,23 +7,23 @@ import { page, send } from "../page";
 import type { Test } from "./test";
 
 const PATTERNS: Record<Pattern, { name: string; note: string; color?: string }> = {
-  indicator: { name: t("轉動的指標"), note: t("和旋鈕畫面相同的指標和數字。看指標的邊緣有沒有閃爍的線條。") },
-  bar_x: { name: t("直條左右移動"), note: t("直條應該一直是完整的一條。中間錯開就是撕裂。") },
-  bar_y: { name: t("橫條上下移動"), note: t("橫條的高度應該不變，上下邊緣不該閃爍。") },
-  checker: { name: t("棋盤格"), note: t("每一格應該一樣大，邊緣清楚。") },
-  lines: { name: t("細線"), note: t("上半是橫線，下半是直線，每條 1 px。不該有缺線、雜點或跳動。") },
-  gradient: { name: t("漸層"), note: t("由上到下是紅、綠、藍、灰，由暗到亮。有一點階梯是正常的，因為螢幕是 16 位元色。") },
-  red: { name: t("紅色"), note: t("找顏色不對的點。"), color: "#f00" },
-  green: { name: t("綠色"), note: t("找顏色不對的點。"), color: "#0f0" },
-  blue: { name: t("藍色"), note: t("找顏色不對的點。"), color: "#00f" },
-  white: { name: t("白色"), note: t("找暗點，並看亮度是否均勻。"), color: "#fff" },
-  black: { name: t("黑色"), note: t("找亮點，並看邊緣是否漏光。"), color: "#000" },
+  indicator: { name: t("hardware_test.display.patterns.pointer"), note: t("hardware_test.display.patterns.pointer_note") },
+  bar_x: { name: t("hardware_test.display.patterns.vertical_bar"), note: t("hardware_test.display.patterns.vertical_bar_note") },
+  bar_y: { name: t("hardware_test.display.patterns.horizontal_bar"), note: t("hardware_test.display.patterns.horizontal_bar_note") },
+  checker: { name: t("hardware_test.display.patterns.checkerboard"), note: t("hardware_test.display.patterns.checkerboard_note") },
+  lines: { name: t("hardware_test.display.patterns.lines"), note: t("hardware_test.display.patterns.lines_note") },
+  gradient: { name: t("hardware_test.display.patterns.gradient"), note: t("hardware_test.display.patterns.gradient_note") },
+  red: { name: t("hardware_test.colors.red"), note: t("hardware_test.display.patterns.color_note"), color: "#f00" },
+  green: { name: t("hardware_test.colors.green"), note: t("hardware_test.display.patterns.color_note"), color: "#0f0" },
+  blue: { name: t("hardware_test.colors.blue"), note: t("hardware_test.display.patterns.color_note"), color: "#00f" },
+  white: { name: t("hardware_test.colors.white"), note: t("hardware_test.display.patterns.white_note"), color: "#fff" },
+  black: { name: t("hardware_test.colors.black"), note: t("hardware_test.display.patterns.black_note"), color: "#000" },
 };
 const PATTERN_NAMES = Object.fromEntries(Object.entries(PATTERNS).map(([key, { name }]) => [key, name])) as Record<Pattern, string>;
 const MOVING: Pattern[] = ["indicator", "bar_x", "bar_y"];
-const SPEEDS: Record<Speed, string> = { knob: t("跟著旋鈕"), slow: t("慢"), normal: t("中"), fast: t("快") };
-const LIMITS = { l0: t("不限制"), l30: "30", l20: "20", l10: "10", l5: "5" };  // not only digits, or JavaScript sorts them
-const OPTIONS = { show_fps: t("在裝置上顯示 fps"), in_step: t("等螢幕的更新訊號"), from_bottom: t("從下往上送"), whole: t("每次重畫整個畫面") };
+const SPEEDS: Record<Speed, string> = { knob: t("hardware_test.display.speed.knob"), slow: t("hardware_test.display.speed.slow"), normal: t("hardware_test.display.speed.medium"), fast: t("hardware_test.display.speed.fast") };
+const LIMITS = { l0: t("hardware_test.display.no_limit"), l30: "30", l20: "20", l10: "10", l5: "5" };  // not only digits, or JavaScript sorts them
+const OPTIONS = { show_fps: t("hardware_test.display.options.show_fps"), in_step: t("hardware_test.display.options.wait_for_refresh"), from_bottom: t("hardware_test.display.options.from_bottom"), whole: t("hardware_test.display.options.whole_screen") };
 type Option = keyof typeof OPTIONS;
 
 /** Sends only the newest value, because moving the slider gives more of them than the device can take */
@@ -43,7 +43,7 @@ async function sendBrightness() {
 }
 
 export const display: Test = {
-  name: t("螢幕"),
+  name: t("common.screen"),
   picture({ display: d }) {
     if (!d) return [];
     const degrees = (d.place / 1000) * 360, { name, color } = PATTERNS[d.pattern];
