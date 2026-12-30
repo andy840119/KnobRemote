@@ -1,7 +1,7 @@
 """The battery level, calculated from a voltage.
 
 For boards without a sensor for the battery level, but with an ADC that measures the voltage of the battery.
-KnobRemote only shows a battery, and settings for it, when the configuration has this component.
+A sensor for the battery level is better, if the board has one.
 """
 
 import esphome.codegen as cg
