@@ -7,7 +7,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | [`config.yaml`](config.yaml) | The preset (ESPHome package) for this board |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
-**Status:** prototype, being tested on the board. The **測試** (test) tab of the web page has a test for each part.
+**Status:** in development, being tested on the board. The **測試** (test) tab of the web page has a test for each part.
 
 ## Installing over USB
 
@@ -92,5 +92,7 @@ signal, try `from_bottom: false`.
 
 Swipe down on nearly every screen. What it has is chosen on the web page.
 
-- **Time:** comes from Home Assistant, so it is empty until the first connection.
-- **Battery:** only shown while the device runs on it. With USB plugged in, its level cannot be read.
+- **Time:** no clock chip is known on this board. The time comes from Home Assistant, so it is empty after every start
+  until the first connection.
+- **Battery:** no chip that measures the level is known on this board, so it is estimated from the voltage. With USB
+  plugged in that is the voltage of USB, so the battery is only shown while the device runs on it.
