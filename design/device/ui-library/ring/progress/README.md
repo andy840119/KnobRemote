@@ -1,6 +1,6 @@
 # 外圈：進度
 
-程式裡的名稱：`ring-progress`。表示自己在走的進度。沒有指針，因為旋鈕不能改變它。
+程式裡的名稱：`ring-progress`。表示自己在走的進度。沒有指針，因為旋鈕不能改變它。目前沒有畫面使用：倒數計時可以用旋鈕加減時間，所以改用[量](../level/README.md)。
 
 <img src="states.svg" width="327" alt="進度的各種狀態">
 
@@ -27,7 +27,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [倒數計時](../../../apps/countdown/README.md) | [倒數計時，倒數中](../../../apps/countdown/running.svg)、[倒數計時，暫停](../../../apps/countdown/paused.svg) |
+
 
 <!-- end -->
 
