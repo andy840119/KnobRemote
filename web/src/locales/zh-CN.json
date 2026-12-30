@@ -10,6 +10,7 @@
     "down": "下",
     "highest": "最高",
     "lowest": "最低",
+    "use_defaults": "恢复默认",
     "implausible": "读数异常",
     "measuring": "量测中",
     "hue": "色相",
@@ -96,6 +97,19 @@
     }
   },
   "system": {
+    "battery": {
+      "description": "设备会自动记住用电池时量过的最高和最低电压。充饱后拔掉 USB，用到设备自己关机，再接上 USB 回来这里填入。",
+      "voltage_full": "100% 的电压（V）",
+      "voltage_empty": "0% 的电压（V）",
+      "clear_record": "清除纪录（换电池时）",
+      "accuracy": "电压大约每 10 秒量一次。中间的电量照锂电池的放电曲线计算，不是照比例。",
+      "on_usb": "现在用 USB 供电，量不到电池。请拔掉 USB。",
+      "no_record": "还没有纪录",
+      "now": "现在 {volts} V，设备显示 {percent}%",
+      "now_level": "现在 {percent}%",
+      "use_highest": "填入最高纪录 {volts} V",
+      "use_lowest": "填入最低纪录 {volts} V"
+    },
     "screen": {
       "after_15_seconds": "15 秒后",
       "after_30_seconds": "30 秒后",
@@ -178,6 +192,7 @@
   "validation": {
     "type_unknown": "这个版本不支持这种组件",
     "too_many_shade_items": "下拉栏最多 10 个项目",
+    "battery_invalid": "电压要在 2.5 到 4.4 V 之间，而且 100% 至少比 0% 高 0.1 V",
     "json_invalid": "设置文件的格式不对",
     "name_invalid": "设备名称只能用小写英文、数字和连字号，而且不能用连字号开头或结尾",
     "save_failed": "设备保存失败，可能是空间不足",

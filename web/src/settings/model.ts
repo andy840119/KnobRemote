@@ -14,6 +14,9 @@ export interface System {
   screen_timeout: number;
   /** Instead of screen_timeout while running on the battery. -1: the same */
   battery_timeout?: number;
+  /** mV at 0 % and at 100 %. Both, or none: then those in the YAML of the board */
+  battery_empty?: number;
+  battery_full?: number;
   vibration: boolean;
   /** %, 0 for no sound */
   volume: number;

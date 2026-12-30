@@ -23,7 +23,8 @@ namespace esphome::knob_remote {
 ///   GET  /api/config            the settings, as JSON
 ///   POST /api/config            check and use new settings: {"ok": true}, or 422 and {"errors": [...]}
 ///   GET  /api/status            what the device has and does, see KnobRemote::set_status_()
-///   POST /api/status            restart, "shade " and the id of an item: opens the pull-down shade there, or shade close,
+///   POST /api/status            restart, battery reset (forgets the voltages of the battery so far),
+///                               "shade " and the id of an item: opens the pull-down shade there, or shade close,
 ///                               or "sound ", an id of sounds.h and the volume in %: plays it
 ///   GET  /api/test              which test is shown, and what the device reports: see Tests::to_json(). {"active": false} without
 ///                               one

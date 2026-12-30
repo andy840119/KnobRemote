@@ -10,6 +10,7 @@
     "down": "下",
     "highest": "最高",
     "lowest": "最低",
+    "use_defaults": "恢復預設",
     "implausible": "讀數異常",
     "measuring": "量測中",
     "hue": "色相",
@@ -96,6 +97,19 @@
     }
   },
   "system": {
+    "battery": {
+      "description": "裝置會自動記住用電池時量過的最高和最低電壓。充飽後拔掉 USB，用到裝置自己關機，再接上 USB 回來這裡填入。",
+      "voltage_full": "100% 的電壓（V）",
+      "voltage_empty": "0% 的電壓（V）",
+      "clear_record": "清除紀錄（換電池時）",
+      "accuracy": "電壓大約每 10 秒量一次。中間的電量照鋰電池的放電曲線計算，不是照比例。",
+      "on_usb": "現在用 USB 供電，量不到電池。請拔掉 USB。",
+      "no_record": "還沒有紀錄",
+      "now": "現在 {volts} V，裝置顯示 {percent}%",
+      "now_level": "現在 {percent}%",
+      "use_highest": "填入最高紀錄 {volts} V",
+      "use_lowest": "填入最低紀錄 {volts} V"
+    },
     "screen": {
       "after_15_seconds": "15 秒後",
       "after_30_seconds": "30 秒後",
@@ -178,6 +192,7 @@
   "validation": {
     "type_unknown": "這個版本不支援這種元件",
     "too_many_shade_items": "下拉欄最多 10 個項目",
+    "battery_invalid": "電壓要在 2.5 到 4.4 V 之間，而且 100% 至少比 0% 高 0.1 V",
     "json_invalid": "設定檔的格式不對",
     "name_invalid": "裝置名稱只能用小寫英文、數字和連字號，而且不能用連字號開頭或結尾",
     "save_failed": "裝置儲存失敗，可能是空間不足",

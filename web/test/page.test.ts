@@ -214,7 +214,7 @@ test("settings: the System page", async () => {
   await page.reload();
   await button("System").click();
   assert.deepEqual(await page.locator("#system-list h3, #system-list button").allTextContents(),
-    ["設定", "操作與回饋", "螢幕", "聲音", "名稱與語言", "備份", "韌體與維護", "工程測試", "硬體測試", "UI library"]);
+    ["設定", "操作與回饋", "螢幕", "聲音", "電池", "名稱與語言", "備份", "韌體與維護", "工程測試", "硬體測試", "UI library"]);
   await button("聲音").click();
   await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#main input[type=range]")?.value === "40", null, { timeout: 8000 });
   await field("音量").fill("55");
@@ -261,6 +261,48 @@ test("settings: the System page", async () => {
   await button("清除").click();
   await page.click("#apply");
   await saved(({ pages }) => !pages.length);
+  assert.deepEqual(errors, []);
+});
+
+test("settings: the voltages of the battery", async () => {
+  Object.assign(status, { has_battery: true, use_adc_battery_calculator: true, battery_state: "usb", battery_default_empty_mv: 3400, battery_default_full_mv: 4150 });
+  await page.reload();
+  await button("System").click();
+  await button("電池").click();
+  await has("#battery-now", "用 USB 供電");
+  assert.equal(await button("還沒有紀錄").count(), 2);
+  assert.deepEqual([await field("最高").inputValue(), await field("最低").inputValue()], ["4.15", "3.4"]);  // from the YAML
+  assert.ok(await button("恢復預設").isDisabled());
+  Object.assign(status, { battery_state: "battery", battery_mv: 4000, battery_percent: 82, battery_lowest_mv: 3448, battery_highest_mv: 4123 });
+  await page.locator("#battery-now", { hasText: "現在 4.00 V，裝置顯示 82%" }).waitFor({ timeout: 8000 });
+  await button("填入最高紀錄 4.12 V").click();
+  await field("最低").fill("4.1");
+  await has("#battery-error", "至少比 0% 高");
+  await button("螢幕").click();
+  await page.click("#apply");  // opens the item with the mistake
+  await has("#status", "還有需要修正的地方");
+  await button("填入最低紀錄 3.45 V").click();
+  await page.click("#apply");
+  await saved(({ system }) => system.battery_empty === 3450 && system.battery_full === 4120);
+  await button("恢復預設").click();
+  assert.equal(await field("最高").inputValue(), "4.15");
+  await page.click("#apply");
+  await saved(({ system }) => !("battery_empty" in system) && !("battery_full" in system));
+  await button("清除紀錄（換電池時）").click();
+  await sent("battery reset");
+  // With a sensor for the level there are no voltages, and without a battery nothing at all
+  status = { ...status, use_adc_battery_calculator: false, battery_mv: undefined, battery_percent: 64 };
+  await page.reload();
+  await button("System").click();
+  await button("電池").click();
+  await has("#battery-now", "現在 64%");
+  assert.equal(await page.locator("#system-battery input, #system-battery button").count(), 0);
+  status = { ...status, has_battery: false };
+  await page.reload();
+  await button("System").click();
+  await button("聲音").waitFor();
+  await has("#link", "已連上裝置");
+  assert.equal(await button("電池").count(), 0);
   assert.deepEqual(errors, []);
 });
 

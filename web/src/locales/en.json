@@ -10,6 +10,7 @@
     "down": "down",
     "highest": "Highest",
     "lowest": "Lowest",
+    "use_defaults": "Use the defaults",
     "implausible": "Implausible value",
     "measuring": "Measuring",
     "hue": "Hue",
@@ -96,6 +97,19 @@
     }
   },
   "system": {
+    "battery": {
+      "description": "The device keeps the highest and lowest voltage that it has measured on the battery. Charge it fully, unplug USB, use it until it turns off by itself, then plug USB in and come back here.",
+      "voltage_full": "Voltage at 100% (V)",
+      "voltage_empty": "Voltage at 0% (V)",
+      "clear_record": "Forget them (for another battery)",
+      "accuracy": "The voltage is measured about every 10 seconds. The levels between follow the curve of a lithium battery and are not in proportion.",
+      "on_usb": "USB supplies the device now, so the battery cannot be measured. Unplug USB.",
+      "no_record": "Nothing measured yet",
+      "now": "Now {volts} V, the device shows {percent}%",
+      "now_level": "Now {percent}%",
+      "use_highest": "Use the highest so far, {volts} V",
+      "use_lowest": "Use the lowest so far, {volts} V"
+    },
     "screen": {
       "after_15_seconds": "After 15 seconds",
       "after_30_seconds": "After 30 seconds",
@@ -178,6 +192,7 @@
   "validation": {
     "type_unknown": "This version does not know this control",
     "too_many_shade_items": "The pull-down shade has no more than 10 items",
+    "battery_invalid": "The voltages have to be from 2.5 to 4.4 V, and the one for 100% at least 0.1 V above the one for 0%",
     "json_invalid": "The settings have a wrong format",
     "name_invalid": "The device name can only have small letters, digits and hyphens, and no hyphen at the start or end",
     "save_failed": "The device could not save the settings, maybe there is no room left",
