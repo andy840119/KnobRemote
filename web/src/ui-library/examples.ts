@@ -3,22 +3,22 @@ import { t } from "../common/i18n";
 import type { Button, Command, LibraryEvent, Middle, Ring, Ux, Values, View } from "./api";
 
 export const RINGS: Record<Ring, string> = {
-  none: t("沒有"), level: "ring-level", progress: "ring-progress", spectrum: "ring-spectrum", spin_direction: "ring-spin-direction",
+  none: t("ui_library.options.none"), level: "ring-level", progress: "ring-progress", spectrum: "ring-spectrum", spin_direction: "ring-spin-direction",
   trigger: "ring-trigger", alert: "ring-alert", waiting: "ring-waiting", page: "ring-page",
-  progress_whole: t("ring-progress（一整圈）"), rotation: "ring-rotation", meters: "ring-meters", lights: "ring-lights", hues: t("ring-spectrum（色相）"),
+  progress_whole: t("ui_library.options.ring_progress"), rotation: "ring-rotation", meters: "ring-meters", lights: "ring-lights", hues: t("ui_library.options.ring_spectrum"),
   ticks: "ring-ticks",
 };
 export const MIDDLES: Record<Middle, string> = {
-  none: t("沒有"), value: "middle-value", icon: "middle-icon", switch: t("middle-icon（開關）"), plus_minus: t("middle-icon（− 和 ＋）"), status: "middle-status",
-  reading: "middle-reading", color: "middle-color", options: t("middle-options（少量）"), options_many: t("middle-options（很多）"),
-  date: t("middle-fields（日期）"), time: t("middle-fields（時間）"), datetime: t("middle-fields（日期時間）"),
+  none: t("ui_library.options.none"), value: "middle-value", icon: "middle-icon", switch: t("ui_library.options.middle_icon_switch"), plus_minus: t("ui_library.options.middle_icon_plus_minus"), status: "middle-status",
+  reading: "middle-reading", color: "middle-color", options: t("ui_library.options.middle_options_few"), options_many: t("ui_library.options.middle_options_many"),
+  date: t("ui_library.options.middle_fields_date"), time: t("ui_library.options.middle_fields_time"), datetime: t("ui_library.options.middle_fields_date_time"),
 };
-export const BUTTONS: Record<Button, string> = { none: t("沒有"), text: "ring-bottom-button", icon: t("ring-bottom-button（播放、暫停）") };
+export const BUTTONS: Record<Button, string> = { none: t("ui_library.options.none"), text: "ring-bottom-button", icon: t("ui_library.options.ring_bottom_play") };
 
-export const UX: Record<Ux, string> = { normal: t("一般操作"), knob: "Knob UX" };
+export const UX: Record<Ux, string> = { normal: t("ui_library.ux.normal"), knob: "Knob UX" };
 export const UX_HOW: Record<Ux, string> = {
-  normal: t("轉動調整主要的控制項，點控制項會改變它。"),
-  knob: t("轉動或慢慢拖動會移動白框，點任何地方都會改變白框裡的控制項。快速滑過會換 panel。"),
+  normal: t("ui_library.ux.normal_description"),
+  knob: t("ui_library.ux.knob_description"),
 };
 
 export interface Example {
@@ -31,10 +31,10 @@ const overlay = (name: string, how: string, values: Partial<Values>): Example =>
   ({ name, try: how, values: { view: "overlay", check: false, on: false, ...values } });
 const view = (name: string, how: string, key: View, values: Partial<Values> = {}): Example =>
   ({ name, try: how, values: { view: key, ...values } });
-const panel = (name: string, key: View) => view(name, t("左右拖動或點下方按鈕換 panel。"), key);
+const panel = (name: string, key: View) => view(name, t("ui_library.ux.change_panel"), key);
 
 export type Kind = "overlay" | "panel" | "home";
-export const KINDS: Record<Kind, string> = { overlay: t("全螢幕 UI"), panel: "Panel", home: t("主畫面") };
+export const KINDS: Record<Kind, string> = { overlay: t("ui_library.kinds.overlay"), panel: "Panel", home: t("ui_library.kinds.home") };
 export const kindOf = ({ view }: Values): Kind =>
   view === "overlay" ? "overlay" : view === "home" || view === "shade" ? "home" : "panel";
 /** Only the controls of a panel are operated in two ways */
@@ -42,59 +42,59 @@ export const isPanel = ({ view }: Values) => ["few", "many", "colors", "center"]
 
 export const EXAMPLES: Record<Kind, Record<string, Example>> = {
   overlay: {
-    slider: overlay("Slider", t("轉動調整數值，轉過頭時指標會閃紅色。按 OK 會關閉，再重新打開。"),
-      { ring: "level", middle: "value", button: "text", hue: 45, level: 60, text: t("亮度"), icon: "lightbulb" }),
-    apply: overlay(t("Slider，需要套用"), t("轉動後右下角出現勾，點中間才套用。按返回會放棄。"),
-      { ring: "level", middle: "value", button: "text", check: true, hue: 200, level: 50, text: t("音量"), icon: "speaker" }),
-    temperature: overlay(t("色溫"), t("轉動從暖光調到冷光，中間顯示色溫。"),
-      { ring: "spectrum", middle: "value", button: "text", hue: 45, level: 40, text: t("色溫"), icon: "thermometer" }),
-    plus_minus: overlay("Plus / Minus Slider", t("每轉一格，該方向的外圈和符號會閃一下。"),
-      { ring: "spin_direction", middle: "plus_minus", button: "text", hue: 45, text: t("亮度"), icon: "brightness-6" }),
-    button: overlay("Button", t("轉動一格就執行，外圈亮一下後淡出。"),
-      { ring: "trigger", middle: "icon", button: "none", hue: 280, text: t("電影模式"), icon: "movie-open" }),
-    switch: overlay("Switch", t("往右轉開啟，往左轉關閉，也可以點中間。"),
-      { ring: "trigger", middle: "switch", button: "none", hue: 45, text: t("臥室燈"), icon: "lightbulb" }),
-    options: overlay(t("Select，少量選項"), t("轉動或上下拖動換選項。到底時刻度會閃紅色。"),
+    slider: overlay("Slider", t("ui_library.examples.slider_description"),
+      { ring: "level", middle: "value", button: "text", hue: 45, level: 60, text: t("common.brightness"), icon: "lightbulb" }),
+    apply: overlay(t("ui_library.examples.slider_check"), t("ui_library.examples.slider_check_description"),
+      { ring: "level", middle: "value", button: "text", check: true, hue: 200, level: 50, text: t("common.volume"), icon: "speaker" }),
+    temperature: overlay(t("ui_library.examples.color_temperature"), t("ui_library.examples.color_temperature_description"),
+      { ring: "spectrum", middle: "value", button: "text", hue: 45, level: 40, text: t("ui_library.examples.color_temperature"), icon: "thermometer" }),
+    plus_minus: overlay("Plus / Minus Slider", t("ui_library.examples.plus_minus_description"),
+      { ring: "spin_direction", middle: "plus_minus", button: "text", hue: 45, text: t("common.brightness"), icon: "brightness-6" }),
+    button: overlay("Button", t("ui_library.examples.button_description"),
+      { ring: "trigger", middle: "icon", button: "none", hue: 280, text: t("ui_library.examples.movie_mode"), icon: "movie-open" }),
+    switch: overlay("Switch", t("ui_library.examples.switch_description"),
+      { ring: "trigger", middle: "switch", button: "none", hue: 45, text: t("ui_library.examples.bedroom_light"), icon: "lightbulb" }),
+    options: overlay(t("ui_library.examples.select_few"), t("ui_library.examples.select_few_description"),
       { ring: "page", middle: "options", button: "text", hue: 200 }),
-    options_many: overlay(t("Select，很多選項"), t("和少量選項相同，外圈一次最多顯示 10 個刻度，會跟著捲動。"),
+    options_many: overlay(t("ui_library.examples.select_many"), t("ui_library.examples.select_many_description"),
       { ring: "page", middle: "options_many", button: "text", hue: 200 }),
-    color: overlay("Color", t("轉動換顏色，右下角出現勾，點中間才套用。"),
-      { ring: "hues", middle: "color", button: "text", check: true, level: 60, text: t("燈光顏色"), icon: "palette" }),
-    date: overlay("Date", t("點年、月或日選擇要改的數字，再轉動。年可以一直轉。點數字以外的中間會套用。"),
-      { ring: "ticks", middle: "date", button: "text", check: true, hue: 145, text: t("日期") }),
-    time: overlay("Time", t("點時或分選擇要改的數字，再轉動。轉到底會從頭開始。點數字以外的中間會套用。"),
-      { ring: "ticks", middle: "time", button: "text", check: true, hue: 145, text: t("時間") }),
-    datetime: overlay("Datetime", t("點其中一個數字，再轉動。點數字以外的中間會套用。"),
-      { ring: "ticks", middle: "datetime", button: "text", check: true, hue: 145, text: t("日期時間") }),
-    countdown: overlay(t("倒數計時"), t("按下方按鈕開始或暫停，外圈每秒縮短。這時轉動沒有作用。"),
-      { ring: "progress", middle: "value", button: "icon", hue: 200, level: 100, text: t("倒數計時"), icon: "timer-outline" }),
-    time_is_up: overlay(t("時間到"), t("外圈一起閃爍。點中間會關閉，再重新打開。"),
-      { ring: "alert", middle: "status", button: "none", hue: 0, text: t("時間到"), icon: "bell-ring" }),
-    connecting: overlay(t("連線中"), t("外圈一直繞，轉動和點選沒有作用。"),
-      { ring: "waiting", middle: "status", button: "none", hue: 210, text: t("連線中"), icon: "wifi-sync" }),
-    rotation: overlay(t("旋鈕位置"), t("指標跟著旋鈕轉一整圈，下面是往左和往右各轉了幾格。"),
-      { ring: "rotation", middle: "reading", button: "none", hue: 210, text: t("旋鈕") }),
-    battery: overlay(t("電量"), t("外圈從上方開始，一整圈是 100%。用下面的數值調整。"),
-      { ring: "progress_whole", middle: "reading", button: "none", hue: 210, level: 60, text: t("電池") }),
-    meters: overlay(t("左右音量"), t("左右都從下往上增加。轉動調整左邊，右邊是它的 70%。"),
-      { ring: "meters", middle: "reading", button: "none", hue: 210, level: 60, text: t("麥克風") }),
-    lights: overlay(t("燈環"), t("轉動移動亮著的燈。"),
-      { ring: "lights", middle: "reading", button: "none", hue: 210, text: t("燈環") }),
+    color: overlay("Color", t("ui_library.examples.color_description"),
+      { ring: "hues", middle: "color", button: "text", check: true, level: 60, text: t("ui_library.examples.light_color"), icon: "palette" }),
+    date: overlay("Date", t("ui_library.examples.date_description"),
+      { ring: "ticks", middle: "date", button: "text", check: true, hue: 145, text: t("ui_library.examples.date") }),
+    time: overlay("Time", t("ui_library.examples.time_description"),
+      { ring: "ticks", middle: "time", button: "text", check: true, hue: 145, text: t("common.time") }),
+    datetime: overlay("Datetime", t("ui_library.examples.date_time_description"),
+      { ring: "ticks", middle: "datetime", button: "text", check: true, hue: 145, text: t("ui_library.examples.date_time") }),
+    countdown: overlay(t("common.countdown"), t("ui_library.examples.countdown_description"),
+      { ring: "progress", middle: "value", button: "icon", hue: 200, level: 100, text: t("common.countdown"), icon: "timer-outline" }),
+    time_is_up: overlay(t("ui_library.examples.time_up"), t("ui_library.examples.time_up_description"),
+      { ring: "alert", middle: "status", button: "none", hue: 0, text: t("ui_library.examples.time_up"), icon: "bell-ring" }),
+    connecting: overlay(t("ui_library.examples.connecting"), t("ui_library.examples.connecting_description"),
+      { ring: "waiting", middle: "status", button: "none", hue: 210, text: t("ui_library.examples.connecting"), icon: "wifi-sync" }),
+    rotation: overlay(t("ui_library.examples.knob_position"), t("ui_library.examples.knob_position_description"),
+      { ring: "rotation", middle: "reading", button: "none", hue: 210, text: t("common.knob") }),
+    battery: overlay(t("ui_library.examples.battery_level"), t("ui_library.examples.battery_level_description"),
+      { ring: "progress_whole", middle: "reading", button: "none", hue: 210, level: 60, text: t("common.battery") }),
+    meters: overlay(t("ui_library.examples.stereo_volume"), t("ui_library.examples.stereo_volume_description"),
+      { ring: "meters", middle: "reading", button: "none", hue: 210, level: 60, text: t("common.microphone") }),
+    lights: overlay(t("common.light_ring"), t("ui_library.examples.light_ring_description"),
+      { ring: "lights", middle: "reading", button: "none", hue: 210, text: t("common.light_ring") }),
   },
   panel: {
-    few: panel(t("少量控制項"), "few"),
-    many: panel(t("很多控制項"), "many"),
-    colors: panel(t("多種顏色"), "colors"),
-    center: panel(t("中間是數值"), "center"),
-    card: view(t("唯讀的數值"), t("蓋在 panel 上的卡片，轉動沒有作用。點卡片外面會關閉，再重新打開。"), "card",
-      { hue: 200, level: 45, text: t("濕度"), icon: "water-percent" }),
-    card_text: view(t("唯讀的文字"), t("蓋在 panel 上的卡片，轉動沒有作用。點卡片外面會關閉，再重新打開。"), "card_text",
-      { hue: 200, text: t("洗衣機"), icon: "power-plug" }),
-    weather: view(t("天氣"), t("轉動或左右拖動換一天。點卡片外面會關閉，再重新打開。"), "weather"),
+    few: panel(t("ui_library.examples.panel_few"), "few"),
+    many: panel(t("ui_library.examples.panel_many"), "many"),
+    colors: panel(t("ui_library.examples.panel_colors"), "colors"),
+    center: panel(t("ui_library.examples.panel_value"), "center"),
+    card: view(t("ui_library.examples.card_value"), t("ui_library.examples.card_description"), "card",
+      { hue: 200, level: 45, text: t("ui_library.examples.humidity"), icon: "water-percent" }),
+    card_text: view(t("ui_library.examples.card_text"), t("ui_library.examples.card_description"), "card_text",
+      { hue: 200, text: t("ui_library.examples.washing_machine"), icon: "power-plug" }),
+    weather: view(t("ui_library.examples.weather"), t("ui_library.examples.weather_description"), "weather"),
   },
   home: {
-    home: view("Home", t("轉動或左右拖動換卡片，往下拖動打開下拉欄。色相只會改變第一張卡片。"), "home", { hue: 45 }),
-    shade: view(t("下拉欄"), t("轉動、左右拖動或點左右的圖示換項目，點「聲音」會開關。往上拖動，或點下方變暗的地方會關閉。"), "shade",
+    home: view("Home", t("ui_library.examples.home_description"), "home", { hue: 45 }),
+    shade: view(t("shade.title"), t("ui_library.examples.shade_description"), "shade",
       { level: 70, on: false }),
   },
 };
@@ -116,25 +116,25 @@ export function partNames(now: Values): string[] {
     now.button !== "none" && BUTTONS[now.button], now.check && "middle-check"].filter((name) => name !== false);
 }
 
-const DETAILS: Record<string, string> = { left: t("往左"), right: t("往右"), up: t("往上"), down: t("往下"), middle: t("中間"), button: t("按鈕"), outside: t("外面"), on: t("開啟"), off: t("關閉") };
+const DETAILS: Record<string, string> = { left: t("ui_library.events.to_left"), right: t("ui_library.events.to_right"), up: t("ui_library.events.to_top"), down: t("ui_library.events.to_bottom"), middle: t("ui_library.middle"), button: t("ui_library.button"), outside: t("ui_library.events.outside"), on: t("common.on"), off: t("common.off") };
 export function describe([, , kind, detail, value]: LibraryEvent): string {
   const where = DETAILS[detail] ?? detail;
   switch (kind) {
-    case "turn": return t`轉動  ${where} ${value} 格`;
+    case "turn": return t("ui_library.events.turn", { direction: where, count: value });
     case "tap":
-      if (detail === "item") return t`點選  第 ${value + 1} 個`;
-      if (detail === "field") return t`點選  ${[t("年"), t("月"), t("日"), t("時"), t("分")][value]}`;
-      return t`點選  ${where}`;
-    case "limit": return t`到底  ${where}`;
-    case "apply": return value < 0 ? t("套用") : t`套用  ${value}%`;
-    case "switch": return t`切換  ${where}`;
-    case "run": return t("執行");
-    case "time_is_up": return t("時間到");
-    case "hold": return t("按住");
-    case "hold_release": return t("放開");
-    case "swipe": return t`滑動  ${where}`;
-    case "press_swipe": return t`慢慢拖動  ${where}`;
-    case "drag": return t`拖動  ${where}${value ? "" : t("，回到原位")}`;
+      if (detail === "item") return t("ui_library.events.select", { number: value + 1 });
+      if (detail === "field") return t("ui_library.events.tap", { target: [t("ui_library.events.year"), t("ui_library.events.month"), t("ui_library.events.day"), t("shade.timer.hours"), t("shade.timer.minutes")][value] });
+      return t("ui_library.events.tap", { target: where });
+    case "limit": return t("ui_library.events.at_end", { direction: where });
+    case "apply": return value < 0 ? t("ui_library.events.apply") : t("ui_library.events.apply_value", { value });
+    case "switch": return t("ui_library.events.toggle", { value: where });
+    case "run": return t("ui_library.events.run");
+    case "time_is_up": return t("ui_library.examples.time_up");
+    case "hold": return t("ui_library.events.hold");
+    case "hold_release": return t("ui_library.events.release");
+    case "swipe": return t("ui_library.events.swipe", { direction: where });
+    case "press_swipe": return t("ui_library.events.drag_slowly", { direction: where });
+    case "drag": return t("ui_library.events.drag", { direction: where, result: value ? "" : t("ui_library.events.moved_back") });
     default: return kind;
   }
 }

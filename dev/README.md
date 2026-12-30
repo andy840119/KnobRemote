@@ -51,6 +51,7 @@ does not need Node. Do not edit it by hand.
 | Folder in `web/src/` | Content |
 | --- | --- |
 | `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
+| `locales/` | The texts, one file for each language with the same keys. `common/i18n.ts` explains how to use them |
 | `settings/` | The pull-down shade and system settings, with the types of its own API (`/api/config`, `/api/status`) |
 | `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
 | `ui-library/` | The preview of the [UI library](../components/knob_ui/README.md) (`/api/library`) |

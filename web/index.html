@@ -16,87 +16,87 @@
   <div id="main"></div>
   <div id="hardware-test" hidden>
     <div id="test-intro" class="narrow card">
-      <h2>硬體測試</h2>
-      <p>檢查旋鈕、觸控、螢幕、震動和其他硬體。裝置會換成測試畫面，測試時不會操作任何家電。</p>
-      <p class="muted small">離開這一頁或關閉網頁，裝置就會回到原本的畫面。</p>
+      <h2 data-i18n="hardware_test.title"></h2>
+      <p data-i18n="hardware_test.description"></p>
+      <p class="muted small" data-i18n="hardware_test.leave_description"></p>
       <p id="test-end-message" class="message" hidden></p>
-      <button id="test-start" class="primary">開始測試</button>
+      <button id="test-start" class="primary" data-i18n="hardware_test.start"></button>
     </div>
     <div id="test-running" class="test" hidden>
-      <div id="test-tabs" class="card" role="tablist" aria-orientation="vertical" aria-label="測試項目"></div>
+      <div id="test-tabs" class="card" role="tablist" aria-orientation="vertical" data-i18n-aria-label="hardware_test.list"></div>
       <section class="card">
         <div id="dial-area" class="device-picture"><div id="dial"></div></div>
         <p id="test-message" class="bad small" role="status"></p>
-        <p class="muted small">裝置會顯示和這裡相同的測試。離開這一頁或關閉網頁，裝置就會回到原本的畫面。</p>
-        <button id="test-stop" class="primary">結束測試</button>
+        <p class="muted small" data-i18n="hardware_test.running_description"></p>
+        <button id="test-stop" class="primary" data-i18n="hardware_test.stop"></button>
       </section>
       <section class="card" id="test-panel" role="tabpanel">
         <div data-tab="knob" hidden>
-          <p class="muted small">按「重新計數」，往同一個方向慢慢轉 10 格。正常時該方向是 10，另一個方向是 0。</p>
+          <p class="muted small" data-i18n="hardware_test.knob.count_description"></p>
           <table><tbody id="counts"></tbody></table>
-          <div class="actions"><button id="reset">重新計數</button></div>
-          <h3>檢查抖動</h3>
-          <p class="muted small">選「完整轉一格」，慢慢轉 10 格。再選「只抖動」，輕輕抖 10 次，不要轉過去。正常時，完整轉一格算成 10 格，只抖動算成 0 格。</p>
+          <div class="actions"><button id="reset" data-i18n="hardware_test.knob.count_again"></button></div>
+          <h3 data-i18n="hardware_test.knob.shake_title"></h3>
+          <p class="muted small" data-i18n="hardware_test.knob.shake_description"></p>
           <div class="actions" id="modes"></div>
-          <table><thead><tr><th>動作</th><th>算成幾格</th><th>接點閉合</th><th>閉合時間</th><th>放開時碰到另一邊</th></tr></thead><tbody id="contacts"></tbody></table>
+          <table><thead><tr><th data-i18n="hardware_test.knob.movement"></th><th data-i18n="hardware_test.knob.counted_as"></th><th data-i18n="hardware_test.knob.closures"></th><th data-i18n="hardware_test.knob.closed_time"></th><th data-i18n="hardware_test.knob.other_contact"></th></tr></thead><tbody id="contacts"></tbody></table>
         </div>
         <div data-tab="touch" hidden>
-          <p class="muted small">在裝置上碰、按住或滑動。藍點應該跟著手指，下面會出現認出的手勢。</p>
+          <p class="muted small" data-i18n="hardware_test.touch.description"></p>
         </div>
         <div data-tab="display" hidden>
-          <h3>畫面</h3>
+          <h3 data-i18n="hardware_test.display.picture"></h3>
           <div class="actions" id="patterns"></div>
           <p class="muted small" id="pattern-note"></p>
           <div id="speed-area">
-            <h3>移動</h3><div class="actions" id="speeds"></div>
-            <h3>fps 上限</h3><div class="actions" id="limits"></div>
+            <h3 data-i18n="hardware_test.display.movement"></h3><div class="actions" id="speeds"></div>
+            <h3 data-i18n="hardware_test.display.fps_limit"></h3><div class="actions" id="limits"></div>
           </div>
-          <h3><label for="brightness">亮度</label> <span id="brightness-value"></span></h3>
+          <h3><label for="brightness" data-i18n="common.brightness"></label> <span id="brightness-value"></span></h3>
           <input type="range" id="brightness" min="1" max="100">
           <div id="display-sending">
-            <h3>送圖方式</h3>
-            <p class="muted small">看到閃爍或線條時，一次改一項，看會不會消失。離開這個測試時，亮度和這些設定都會恢復原狀。</p>
+            <h3 data-i18n="hardware_test.display.sending"></h3>
+            <p class="muted small" data-i18n="hardware_test.display.sending_description"></p>
             <div class="actions" id="display-options"></div>
-            <h3>測量</h3>
-            <div class="actions"><button id="display-measure">測量 fps 和撕裂</button></div>
-            <p class="muted small">在右上角的 Debug 勾選 FPS 後，那裡會顯示裝置量到的數字。測量在每一頁都能用，不只這個測試。</p>
+            <h3 data-i18n="hardware_test.display.measuring"></h3>
+            <div class="actions"><button id="display-measure" data-i18n="hardware_test.display.measure"></button></div>
+            <p class="muted small" data-i18n="hardware_test.display.measure_description"></p>
           </div>
         </div>
         <div data-tab="vibration" hidden>
-          <div class="actions"><button id="vibrate-short">短震動</button><button id="vibrate-long">長震動</button></div>
+          <div class="actions"><button id="vibrate-short" data-i18n="hardware_test.vibration.short"></button><button id="vibrate-long" data-i18n="hardware_test.vibration.long"></button></div>
           <div id="motor" hidden></div>
         </div>
         <div data-tab="speaker" hidden>
-          <p class="muted small">會播放兩個音。插上耳機時，聲音只從耳機出來。</p>
-          <div class="actions"><button id="sound">播放測試音</button></div>
+          <p class="muted small" data-i18n="hardware_test.speaker.description"></p>
+          <div class="actions"><button id="sound" data-i18n="hardware_test.speaker.play"></button></div>
           <p id="sound-message" class="small" role="status"></p>
         </div>
         <div data-tab="microphone" hidden>
-          <p class="muted small">對著裝置說話，再輕敲兩側。兩個麥克風的音量都應該跟著變大。數字越接近 0 越大聲。只量音量，不會錄音。</p>
-          <table><thead><tr><th>麥克風</th><th>現在</th><th>最小</th><th>最大</th></tr></thead><tbody id="levels"></tbody></table>
-          <div class="actions"><button id="levels-reset">重新量</button></div>
+          <p class="muted small" data-i18n="hardware_test.microphone.description"></p>
+          <table><thead><tr><th data-i18n="common.microphone"></th><th data-i18n="hardware_test.microphone.now"></th><th data-i18n="hardware_test.microphone.lowest"></th><th data-i18n="hardware_test.microphone.highest"></th></tr></thead><tbody id="levels"></tbody></table>
+          <div class="actions"><button id="levels-reset" data-i18n="hardware_test.measure_again"></button></div>
           <p id="microphone-message" class="small" role="status"></p>
         </div>
         <div data-tab="lights" hidden>
-          <p class="muted small">先看每個顏色是不是全部亮、顏色對不對。再選「逐顆」：一顆亮白色，其他微微發藍光。亮的位置應該和畫面相同：第 1 顆在最上面，然後順時針。</p>
+          <p class="muted small" data-i18n="hardware_test.lights.description"></p>
           <div class="actions" id="light-modes"></div>
         </div>
         <div data-tab="battery" hidden>
-          <p class="muted small">插著 USB 時，量到的是 USB 的電壓（約 4.6 V），看不到電池。要測電池，請接上電池並拔掉 USB，數字應該在 3.3–4.2 V 之間。</p>
+          <p class="muted small" data-i18n="hardware_test.battery.description"></p>
           <table><tbody id="battery"></tbody></table>
-          <div class="actions"><button id="battery-reset">重新量</button></div>
-          <p class="muted small">電量是用電壓估算的，亮度或音量高時會偏低。這塊板子讀不到是否正在充電。</p>
+          <div class="actions"><button id="battery-reset" data-i18n="hardware_test.measure_again"></button></div>
+          <p class="muted small" data-i18n="hardware_test.battery.accuracy"></p>
         </div>
         <div data-tab="sd_card" hidden>
-          <p class="muted small">在卡上寫入一個 4 KB 的檔案，讀回來比對，再把它刪除。不會格式化，也不會動到其他檔案。卡要是 FAT32 格式。</p>
-          <div class="actions"><button id="sd-card-start">測試讀寫</button></div>
+          <p class="muted small" data-i18n="hardware_test.sd_card.description"></p>
+          <div class="actions"><button id="sd-card-start" data-i18n="hardware_test.sd_card.start"></button></div>
           <p id="sd-card-message" class="small" role="status"></p>
         </div>
         <div id="log-area">
-          <h3>紀錄</h3>
-          <p class="muted small">最前面是和上一筆相隔的時間。<span id="log-note">訊號是旋鈕接點的原始變化，會彈跳是正常的。</span></p>
+          <h3 data-i18n="hardware_test.log.title"></h3>
+          <p class="muted small"><span data-i18n="hardware_test.log.time_description"></span><span id="log-note" data-i18n="hardware_test.log.signal_description"></span></p>
           <pre id="log" tabindex="0"></pre>
-          <div class="actions end"><button id="download">下載紀錄</button></div>
+          <div class="actions end"><button id="download" data-i18n="hardware_test.log.download"></button></div>
         </div>
       </section>
     </div>
@@ -105,7 +105,7 @@
 </main>
 <footer>
   <div class="messages"><span id="status" role="status"></span></div>
-  <button id="apply" class="primary">套用設定</button>
+  <button id="apply" class="primary" data-i18n="apply.button"></button>
 </footer>
 <dialog id="dialog"></dialog>
 
