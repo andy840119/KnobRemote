@@ -26,6 +26,7 @@ export const battery: Test = {
   setup() {
     $("battery-reset").onclick = forget;
   },
+  started: forget,
   update: (s) => watchBattery(s.battery),
   draw({ battery: b }) {
     if (!b) return;

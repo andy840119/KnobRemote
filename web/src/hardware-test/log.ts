@@ -34,6 +34,7 @@ function describe([, , kind, detail, value]: DeviceEvent): string {
 
 export const remark = (text: string) => entries.push({ text });
 export const addEvent = (event: DeviceEvent) => entries.push({ us: event[1], kind: event[2], text: describe(event) });
+export const clearLog = () => { entries.length = 0; };
 export const trimLog = () => entries.splice(0, entries.length - MAX_ENTRIES);
 
 /** The log as text, with the time since the line before it, because bounces are only a few ms or less apart */

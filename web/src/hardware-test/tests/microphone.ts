@@ -33,6 +33,7 @@ export const microphone: Test = {
   setup() {
     $("levels-reset").onclick = forget;
   },
+  started: forget,
   update: (s) => watchLevels(s.microphone),
   draw(s) {
     $("levels").replaceChildren(levelRow("左", levels.left), levelRow("右", levels.right));

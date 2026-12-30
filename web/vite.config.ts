@@ -11,6 +11,7 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
+    fs: { allow: [".."] },  // the icons are next to the firmware
     // The simulator by default. For a real device: KNOB_REMOTE_URL=http://<address> npm run dev
     proxy: { "/api": { target: process.env.KNOB_REMOTE_URL ?? "http://localhost:8080", changeOrigin: true } },
   },

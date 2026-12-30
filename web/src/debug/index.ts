@@ -92,8 +92,9 @@ function draw() {
   $("debug-drawing-text").textContent = pictures > 0 ? `正在繪製，最近 1 秒畫了 ${pictures} 張` : "沒有在繪製";
   $("debug-screen").hidden = !monitor.fps;
   $("debug-refresh").textContent = refresh ? `螢幕更新：每 ${ms(refresh)} ms` : "螢幕更新：沒有更新訊號";
+  const percent = tearing?.pictures ? ` (${(tearing.torn / tearing.pictures * 100).toFixed(1)}%)` : "";
   $("debug-tearing").textContent = refresh && tearing
-    ? `可能撕裂：${tearing.torn} / ${tearing.pictures} 張${tearing.pictures ? ` (${(tearing.torn / tearing.pictures * 100).toFixed(1)}%)` : ""}`
+    ? `可能撕裂：${tearing.torn} / ${tearing.pictures} 張${percent}`
     : "可能撕裂：無法推算";
   $("debug-frames").hidden = !monitor.chart;
   $("debug-cpu-note").hidden = !monitor.cpu;

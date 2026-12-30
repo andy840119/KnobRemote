@@ -4,7 +4,7 @@ import { sendCommand, type State } from "./api";
 export const page: { state: State | null; message: string; redraw: () => void } = {
   state: null,
   message: "",
-  redraw: () => {},  // set by main.ts
+  redraw: () => {},  // set by index.ts
 };
 
 /** Buttons use this, so that a lost connection is shown and not ignored */

@@ -50,6 +50,11 @@ function endContact() {
   results[mode].echoes += +echo;
 }
 
+function forgetContact() {
+  open = null;
+  low.fill(false);
+}
+
 function contactRow(mode: Mode) {
   const { steps, held, echoes } = results[mode];
   const ms = (value: number) => value.toFixed(value < 10 ? 1 : 0);
@@ -85,9 +90,12 @@ export const knob: Test = {
   update(_state, hasEvents) {
     if (!hasEvents) endContact();
   },
-  restarted() {
-    open = null;
+  started() {
+    chosen = null;
+    for (const mode of MODE_KEYS) results[mode] = newResult();
+    forgetContact();
   },
+  restarted: forgetContact,
   draw(s) {
     $("counts").replaceChildren(...[["往右的格數", s.right], ["往左的格數", s.left], ["目前位置", s.position]].map(tableRow));
     choices("modes", MODES, chosen, chooseMode);
