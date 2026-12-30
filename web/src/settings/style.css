@@ -43,7 +43,12 @@ textarea { box-sizing: border-box; font: inherit; resize: vertical; }
 #system-list [role=group] { display: grid; gap: 4px; padding: 12px 8px; }
 #system-list button { padding: 9px 12px; text-align: left; }
 #system-list button[aria-current=true] { color: var(--accent); background: var(--accent-soft); }
+/* The hardware test and the UI library are beside the list, and need more space than the settings */
+.sections.only-list { grid-template-columns: minmax(0, 1fr); }
+main:has(.only-list) { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1420px; }
+main:has(.only-list) .narrow { margin: 0; }
 @media (max-width: 760px) {
+  main:has(.only-list) { grid-template-columns: minmax(0, 1fr); }
   .sections { grid-template-columns: minmax(0, 1fr); }
   #system-list [role=group] { display: flex; flex-wrap: wrap; align-items: center; }
   #system-list h3 { width: 100%; }

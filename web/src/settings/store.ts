@@ -3,10 +3,10 @@ import type { DeviceError, Status } from "./api";
 import { type Config, EMPTY } from "./model";
 
 /** What is open on the System tab */
-export type SystemItem = "operation" | "screen" | "sound" | "name" | "backup" | "firmware";
+export type SystemItem = "operation" | "screen" | "sound" | "name" | "backup" | "firmware" | "test" | "library";
 
 interface View {
-  tab: "shade" | "system" | "test" | "library";
+  tab: "shade" | "system";
   /** In the shade: the id of what is selected */
   shade?: string;
   system?: SystemItem;

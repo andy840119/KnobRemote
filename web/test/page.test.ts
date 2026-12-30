@@ -145,8 +145,13 @@ async function press(name: string, command: string) {
   await page.locator("#test-panel").getByRole("button", { name, exact: true }).click();
   await sent(command);
 }
+/** A part of System that is not a setting */
+async function openTool(name: string) {
+  await button("System").click();
+  await button(name).click();
+}
 async function start() {
-  await page.locator("#tabs").getByRole("button", { name: "測試" }).click();
+  await openTool("硬體測試");
   await page.click("#test-start");
   await page.locator("#test-tabs button").first().waitFor();
 }
@@ -170,7 +175,7 @@ const choose = (name: string) => page.locator("dialog .choice", { has: page.loca
 
 test("settings: apply, and what the device refuses", async () => {
   await has("#link.on", "已連上裝置");
-  assert.deepEqual(await page.locator("#tabs button").allTextContents(), ["下拉欄", "System", "測試", "UI library"]);
+  assert.deepEqual(await page.locator("#tabs button").allTextContents(), ["下拉欄", "System"]);
   assert.ok(await page.locator("#apply").isDisabled());
   await page.locator("#shade-list").getByRole("button", { name: "震動" }).click();
   await page.locator('[data-handle="s2"]').press("ArrowDown");
@@ -209,7 +214,7 @@ test("settings: the System page", async () => {
   await page.reload();
   await button("System").click();
   assert.deepEqual(await page.locator("#system-list h3, #system-list button").allTextContents(),
-    ["設定", "操作與回饋", "螢幕", "聲音", "名稱與時區", "備份", "韌體與維護"]);
+    ["設定", "操作與回饋", "螢幕", "聲音", "名稱與時區", "備份", "韌體與維護", "工程測試", "硬體測試", "UI library"]);
   await button("聲音").click();
   await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#main input[type=range]")?.value === "40", null, { timeout: 8000 });
   await field("音量").fill("55");
@@ -307,7 +312,7 @@ test("settings: a device from before the shade could be changed", async () => {
 test("tests: start, stop, leave the tab, and ended by the device", async () => {
   await sent("shade s1");  // of the tab that is open at first
   commands = [];
-  await button("測試").click();
+  await openTool("硬體測試");
   await sent("shade close");
   assert.deepEqual(commands, ["shade close"], "nothing starts before the user wants it");
   await start();
@@ -423,7 +428,7 @@ test("log: restart of the device and download", async () => {
 });
 
 async function openLibrary() {
-  await button("UI library").click();
+  await openTool("UI library");
   await sent('{"active":true}');
   await has("#library-list [aria-pressed=true]", "全螢幕 UI");
 }
@@ -520,13 +525,14 @@ test("UI library: shows the picture of the device", async () => {
   });
 });
 
-test("UI library: opens again after loading the page, and another tab closes it", async () => {
+test("UI library: opens again after loading the page, and another item closes it", async () => {
   library.active = true;
   await page.reload();
   await page.locator("#ui-library:visible").waitFor();
-  await button("System").click();
+  assert.ok(await page.locator("#system-list").isVisible());
+  await button("螢幕").click();
   await sent('{"active":false}');
-  await page.locator("#system-list").waitFor();
+  await field("亮度").waitFor();
   assert.equal(await page.locator("#ui-library").isVisible(), false);
 });
 

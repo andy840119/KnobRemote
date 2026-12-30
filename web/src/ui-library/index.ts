@@ -157,7 +157,7 @@ function build() {
       h("p", { id: "library-try" }),
       h("h3", {}, h("label", { htmlFor: "library-brightness" }, "裝置的螢幕亮度"), " ", h("span", { id: "library-brightness-value" })),
       h("input", { type: "range", id: "library-brightness", min: "1", max: "100", oninput: (event: Event) => sendBrightness(Number((event.target as HTMLInputElement).value)) }),
-      h("p.muted.small", {}, "只在這個頁面使用，離開這個分頁會恢復。上面的畫面不會跟著變暗。"),
+      h("p.muted.small", {}, "只在這個頁面使用，離開這一頁會恢復。上面的畫面不會跟著變暗。"),
       h("p.muted.small", {}, "可以直接操作裝置，或用這些按鈕："),
       h("div.actions", { id: "library-operations" }, (Object.entries(OPERATIONS) as [Operation, string][]).map(([key, name]) =>
         h("button", { "data-key": key, "data-views": OPERATED_IN[key], onclick: () => send({ do: key }) }, name))),
