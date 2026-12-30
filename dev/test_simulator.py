@@ -1,7 +1,6 @@
-"""Tests the simulator from the outside: test screen, web page API, touch and knob.
+"""Tests the simulator from the outside: web page API, touch, knob, Home, tests and UI library.
 
-It turns the knob with the arrow keys, touches the window with the mouse, and checks what the web page gets.
-Needs Linux with Xvfb, xdotool and ImageMagick.
+It turns the knob with the arrow keys, touches the window with the mouse, and checks what the web page gets. Needs Linux with Xvfb, xdotool and ImageMagick.
 
     esphome compile dev/simulator.yaml
     python dev/test_simulator.py <path of the compiled program> [folder for screenshots]
@@ -23,6 +22,14 @@ WEB = "http://localhost:8097"
 ENV = {**os.environ, "DISPLAY": DISPLAY, "KNOB_REMOTE_PORT": "8097"}
 SD_CARD = tempfile.mkdtemp(prefix="knobremote-sd-")  # the folder that is the SD card of the simulator
 ENV["KNOB_REMOTE_SD"] = SD_CARD
+
+
+# From a version that can show them. This one only keeps them.
+PAGES = [{"id": "p1", "name": "臥室燈", "hue": 45, "info_control": None, "panels": []}]
+
+
+def settings():
+    return {"version": 1, "system": {"ux": "normal", "brightness": 80, "screen_timeout": 0, "vibration": True}, "theme": {"hue": 210}, "pages": PAGES}
 
 
 def do(*args):
@@ -51,10 +58,17 @@ async def tap(x, y):
 
 
 async def swipe(dx, dy, hold=0.0):
-    await press(180, 180)
-    await asyncio.sleep(0.05 + hold)
-    # In one go, so that a busy computer does not make it a slow drag
-    do(*[word for i in range(1, 6) for word in ("mousemove", 180 + dx * i // 5, 180 + dy * i // 5, "sleep", 0.02)])
+    # In one command, because the speed tells a swipe from a drag, and starting xdotool takes a while on a busy computer
+    path = [("mousemove", 180 + dx * i // 5, 180 + dy * i // 5, "sleep", 0.02) for i in range(1, 6)]
+    start = ("mousemove", 180, 180, "mousedown", 1, "sleep", 0.05 + hold)
+    await asyncio.to_thread(do, *start, *(part for step in path for part in step))
+
+
+async def flick(dx, dy):
+    """A quick swipe. The finger leaves while it still moves."""
+    path = [("mousemove", 180 + dx * i // 5, 180 + dy * i // 5, "sleep", 0.02) for i in range(1, 6)]
+    await asyncio.to_thread(do, "mousemove", 180, 180, "mousedown", 1, "sleep", 0.05, *(part for step in path for part in step), "mouseup", 1)
+    await asyncio.sleep(0.1)
 
 
 async def drag(*points, rest=0.0):
@@ -98,32 +112,105 @@ async def run(program, shots):
     async def settle(seconds=0.35):
         await asyncio.sleep(seconds)
 
+    # ---- First start, settings and errors
+    await shot("home")
+    check("the page is served", (await web("/"))[0], 200)
+    check("another address is refused", (await web("/api/nothing"))[0], 404)
+    check("no settings at first", json.loads((await web("/api/config"))[1])["pages"], [])
+    status, body = await web("/api/config", {**settings(), "system": {"name": "Knob 1"}})
+    check("bad settings are refused", (status, json.loads(body)), (422, {"errors": [{"where": "", "code": "name_invalid"}]}))
+    check("text that is not JSON is refused", (await web("/api/config", b"{oops"))[0], 422)
+    check("nothing was saved", json.loads((await web("/api/config"))[1])["pages"], [])
+    check("good settings are applied", (await web("/api/config", settings()))[0], 200)
+
+    # ---- Home is still empty: only the shade opens
+    async def picture():
+        await settle()
+        return (await web("/api/screen"))[1]
+
+    home = await picture()
+    await turn(2)
+    await tap(180, 180)
+    await flick(-100, 0)
+    await flick(0, -100)
+    await press(180, 180)
+    await settle(0.7)
+    await turn(1)
+    await release()
+    check("nothing else changes Home", await picture() == home, True)
+
+    # The screen follows the finger
+    await drag((180, 60), (180, 160), rest=0.3)
+    await shot("drag-shade")
+    await release()
+    check("the shade needs half of its way", await picture() == home, True)
+    await drag((180, 60), (180, 260), rest=0.3)
+    await release()
+    await settle()
+    await drag((220, 180), (150, 180), rest=0.3)
+    await shot("drag-shade-items")
+    await drag((150, 180), (110, 180), rest=0.3)
+    await release()
+    await settle()
+    await shot("drag-shade-next")
+    await drag((180, 300), (180, 240), rest=0.3)
+    await shot("drag-shade-up")
+    await release()
+    await settle()
+    await shot("drag-shade-stays")
+    await drag((180, 300), (180, 100), rest=0.3)
+    await release()
+    await settle()
+    check("the shade is closed", await picture() == home, True)
+
+    # ---- Pull-down shade: it controls the device itself
+    async def brightness_of_screen():
+        return json.loads((await web("/api/config"))[1])["system"]["brightness"]
+
+    await flick(0, 100)
+    await settle()
+    await shot("shade-brightness")
+    await tap(180, 180)
+    await settle()
+    await turn(-2)
+    await settle()
+    await shot("shade-brightness-set")
+    await tap(180, 180)
+    await settle()
+    check("the brightness is saved, with steps as wide as those of the knob", await brightness_of_screen(), 72)
+    await turn(1)
+    await settle(0.5)
+    await shot("shade-settings")
+    await flick(0, -100)
+    await settle()
+    await shot("after-shade")
+
+    # ---- Tests: started and stopped from the web page. Input is only shown there and on the device
     async def state():
         await settle()
         return json.loads((await web("/api/test"))[1])
 
-    # ---- The test runs from the start
-    await shot("start")
-    check("the page is served", (await web("/"))[0], 200)
+    check("no test runs without a page", await state(), {"active": False})
+    await web("/api/test", b"reset")
+    check("a command alone starts nothing", await state(), {"active": False})
+    await web("/api/test", b"start")
     first = await state()
-    check("the test starts with the device", [event[2:4] for event in first["events"]], [["reset", ""]])
+    check("a test starts", [event[2:4] for event in first["events"]], [["reset", ""]])
     tabs = ["knob", "touch", "display", "vibration", "speaker", "microphone", "lights", "battery", "sd_card"]
     check("it starts with the knob, and has every test", (first["tab"], first["tabs"]), ("knob", tabs))
-    check("another address is refused", (await web("/api/config"))[0], 404)
 
     # ---- Knob, touch and vibration
     await turn(3)
     await turn(-1)
     await settle()
-    await shot("knob")
+    await shot("test-knob")
     await web("/api/test", b"show touch")
-    await shot("touch")
-    await swipe(80, 0)
-    await release()
+    await shot("test-touch")
+    await flick(80, 0)
     await tap(180, 180)
     await press(120, 250)
     await settle(0.7)
-    await shot("hold")
+    await shot("test-hold")
     x, y = (await state())["touch"]
     check("the test shows where the finger is", abs(x - 120) <= 1 and abs(y - 250) <= 1, True)  # the driver rounds
     await release()
@@ -159,11 +246,11 @@ async def run(program, shots):
     await turn(8)
     now = (await state())["display"]
     check("the knob moves the pattern", (now["place"] - before["place"]) % 1000 in range(266, 268), True)
-    await shot("display-indicator")
+    await shot("test-display-indicator")
     for pattern in ("bar_x", "bar_y", "checker", "lines", "gradient", "red"):
         await web("/api/test", f"display pattern {pattern}".encode())
         check(f"pattern {pattern}", (await state())["display"]["pattern"], pattern)
-        await shot(f"display-{pattern}")
+        await shot(f"test-display-{pattern}")
     await web("/api/test", b"display from_bottom 0")
     check("an option changes", (await state())["display"]["from_bottom"], False)
     await web("/api/test", b"display pattern indicator")
@@ -180,41 +267,41 @@ async def run(program, shots):
     now = (await state())["display"]
     check("the test has nothing about the speed", {"fps", "pictures", "torn"} & now.keys(), set())
     check("the brightness changes, but not to nothing", now["brightness"], 40)
-    await shot("display-fps")
+    await shot("test-display-fps")
     await web("/api/test", b"show vibration")
     await web("/api/test", b"vibrate_short")
-    await shot("vibration")
+    await shot("test-vibration")
     await web("/api/test", b"show speaker")
-    await shot("speaker")
+    await shot("test-speaker")
     check("the LEDs belong to their own test", "lights" in await state(), False)
     await web("/api/test", b"show microphone")
     now = await state()
-    await shot("microphone")
+    await shot("test-microphone")
     check("the microphones run", (now["tab"], now["microphone"]["state"]), ("microphone", "running"))
     await web("/api/test", b"show lights")
     await web("/api/test", b"lights green")
     check("all LEDs in one colour", (await state())["lights"]["mode"], "green")
-    await shot("lights-green")
+    await shot("test-lights-green")
     await web("/api/test", b"lights one_by_one")
     await settle(0.6)
     check("one LED after the other", (await state())["lights"]["current"], 2)
-    await shot("lights-one-by-one")
+    await shot("test-lights-one-by-one")
     await web("/api/test", b"show battery")
     check("the battery", (await state())["battery"], {"state": "battery", "mv": 3870, "percent": 60})
-    await shot("battery")
+    await shot("test-battery")
     await web("/api/test", b"sd_card")
     await web("/api/test", b"show sd_card")
     check("the SD card is only tested in its own test", (await state())["sd_card"], {"state": "idle"})
-    await shot("sd-card")
+    await shot("test-sd-card")
     await web("/api/test", b"sd_card")
     check("the SD card works", (await state())["sd_card"], {"state": "passed", "mb": 32000})
     check("its other files stay, and the test file goes", os.listdir(SD_CARD), ["photo.jpg"])
-    await shot("sd-card-passed")
+    await shot("test-sd-card-passed")
     os.rename(SD_CARD, SD_CARD + "-away")
     await web("/api/test", b"sd_card")
     check("a card that takes no file", (await state())["sd_card"], {"state": "failed", "error": "write", "mb": 32000})
     os.rename(SD_CARD + "-away", SD_CARD)
-    await shot("sd-card-failed")
+    await shot("test-sd-card-failed")
     await web("/api/test", b"show lights")
     await web("/api/test", b"show nothing")
     check("an unknown test changes nothing", (await state())["tab"], "lights")
@@ -222,74 +309,24 @@ async def run(program, shots):
     now = await state()
     check("back to the knob", (now["tab"], now["position"], "microphone" in now, "lights" in now), ("knob", 10, False, False))
 
-    # ---- Debug menu
-    async def pictures():
-        await web("/api/test", b"show display")
-        await web("/api/test", b"display speed knob")
-        await settle(3.2)  # a whole second is counted, and the answer is made once in a second
-        return (await debug())["measured"]["pictures"]
-
-    now = await debug(monitor={"chart": True, "cpu": True})
-    check("the charts need the fps", now["monitor"], {"fps": False, "chart": False, "cpu": False})
-    check("nothing is measured before", "measured" in now, False)
-    check("the picture can be read", len((await web("/api/screen"))[1]), 360 * 360 * 2)
-    await debug(monitor={"fps": True})
-    check("a still picture is not drawn again", await pictures() < 5, True)
-    await settle(1)
-    now = await debug()
-    # The test of the screen shows its own fps, every second
-    check("the page says that hardly anything is drawn", (now["redraw"], now["measured"]["pictures"] <= 2), (False, True))
-    await shot("debug-fps-resting")
-    await debug(redraw=True)
-    check("only when it is chosen, it is drawn all the time", await pictures() > 20, True)
-    check("the page says so", (await debug())["measured"]["pictures"] > 20, True)
-    await shot("debug-fps")
-    await web("/api/test", b"show knob")
-    await debug(monitor={"chart": True, "cpu": True})
-    check("a recording starts", (await debug(record=2))["recording"], "running")
-    await turn(1)
-    await swipe(80, 0)
-    await release()
-    await settle(2.5)
-    now = await debug()
-    check("and ends", now["recording"], "done")
-    check("the speed is measured", now["measured"]["movement"]["pictures"] > 5 and now["measured"]["movement"]["draw"] > 0, True)
-    status, body = await web("/api/debug/recording")
-    rows = json.loads(body)["rows"]
-    check("it has the pictures, the processor and what was done",
-          (status, {row[0] for row in rows} >= {"start", "picture", "cpu", "turn", "touch", "finger", "end"}), (200, True))
-    check("each picture has its times", all(len(row) == 9 and all(value >= 0 for value in row[1:]) for row in rows if row[0] == "picture"), True)
-    await shot("debug-charts")
-    check("without the fps, there are no charts", (await debug(monitor={"fps": False}))["monitor"], {"fps": False, "chart": False, "cpu": False})
-    check("without anything to measure, there are no results", "measured" in await debug(redraw=False), False)
-    await shot("debug-off")
-    # Two pictures take turns. Each must have what was drawn into the other one.
-    for steps in (1, 1, -1, 1):
-        await turn(steps)
-        await asyncio.sleep(0.05)
-    await settle(1)
-    above = 360 * 250 * 2  # the text below moves
-    parts = set()
-    for _ in range(6):  # of both
-        parts.add((await web("/api/screen"))[1][:above])
-        await asyncio.sleep(0.07)
-    await debug(monitor={"fps": True})
-    await debug(monitor={"fps": False})
-    await settle(0.5)
-    check("drawn in parts, it looks as drawn at once", parts == {(await web("/api/screen"))[1][:above]}, True)
-
     # ---- Count again
-    await web("/api/test")  # the test makes new answers only while a page asks for them, and the debug menu has its own
     await web("/api/test", b"reset")
     now = await state()
     check("counting starts again", (now["position"], now["right"], now["left"]), (0, 0, 0))
 
-    # ---- The test goes on without a page, and the page then gets what happened meanwhile
+    # ---- A full log is more than the 5 KB that ESPHome's own JSON functions can send
+    for _ in range(160):
+        await web("/api/test", b"vibrate_long")
+    check("a full log arrives", len((await state())["events"]), 150)
+    # ---- The test ends, and leaves nothing behind
+    await web("/api/test", b"show display")
+    await web("/api/test", b"stop")
+    check("the test ends", await state(), {"active": False})
+    await shot("after-test")
+    await web("/api/test", b"start")
+    check("and starts again with the knob", (await state())["tab"], "knob")
     await settle(11)
-    await turn(-2)
-    await shot("after-a-pause")
-    await web("/api/test")
-    check("the test does not end by itself", (await state())["position"], -2)
+    check("without a page it ends by itself", await state(), {"active": False})
 
     # ---- UI library: every part, and what it reports
     async def library(**values):
@@ -302,18 +339,18 @@ async def run(program, shots):
         return [(kind, detail, value) for id, _, kind, detail, value in now["events"] if id > last]
 
     check("the preview is closed at the start", (await library())["active"], False)
+    await web("/api/test", b"start")
     await web("/api/test", b"show display")
     await web("/api/test", b"display brightness 40")
     now = await library(active=True, ring="level", middle="value", button="text", level=90, hue=45, text="亮度")
     check("the preview opens", (now["active"], now["level"], now["screen"]["width"]), (True, 90, 360))
     await turn(3)
     now = await library()
-    check("the test of the screen ends, with its brightness", now["brightness"], 100)
+    check("the test of the screen ends, with its brightness", (await state(), now["brightness"]), ({"active": False}, 72))
     check("the brightness changes, but not to nothing", [(await library(brightness=value))["brightness"] for value in (25, 0, 30)], [25, 1, 30])
     now = await library()
     check("the knob changes the level up to its end", (now["level"], kinds_after(now, 0)), (100, [
         ("turn", "right", 1), ("turn", "right", 1), ("turn", "right", 1), ("limit", "right", 0)]))
-    check("the tests do not count these steps", (await state())["position"], -2)
     await shot("library-level")
     await tap(180, 326)
     await settle(1.3)
@@ -528,34 +565,36 @@ async def run(program, shots):
     await library(ux="normal", view="overlay", ring="page", middle="options", check=False)
     check("Select", (await dragged("options", (180, 220), (180, 150)))[1], [("up", 1)])
     now = await library(active=False)
-    check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 100))
-    await turn(-1)
-    await web("/api/test")
-    check("the test goes on", (await state())["position"], -3)
+    check("the preview closes, and the brightness comes back", (now["active"], now["brightness"]), (False, 72))
+    await shot("after-library")
+    await web("/api/test", b"start")
+    await library(active=True)
+    check("the preview ends a test", await state(), {"active": False})
+    await web("/api/test", b"start")
+    check("and a test ends the preview", ((await library())["active"], (await state())["active"]), (False, True))
+    await web("/api/test", b"stop")
 
-    # ---- A full log is more than the 5 KB that ESPHome's own JSON functions can send
-    for _ in range(160):
-        await web("/api/test", b"vibrate_long")
-    check("a full log arrives", len((await state())["events"]), 150)
     return failures
 
 
 def start(program, folder):
-    return subprocess.Popen([program], env={**ENV, "ESPHOME_PREFDIR": folder},
+    return subprocess.Popen([program], env={**ENV, "KNOB_REMOTE_CONFIG": f"{folder}/config.json", "ESPHOME_PREFDIR": folder},
                             stdout=open(f"{folder}/log.txt", "a"), stderr=subprocess.STDOUT)
 
 
 async def wait_until_ready():
     for _ in range(100):
         try:
-            await web("/api/test")
+            await web("/api/status")
             break
         except urllib.error.URLError:
             await asyncio.sleep(0.1)
     await asyncio.sleep(0.5)  # for the first screen
 
 
-async def main():
+async def main(run, after_restart):
+    """Runs the simulator with nothing saved, and then `run`. `after_restart` gets the settings that are left, and tells
+    whether they are right."""
     program = str(Path(sys.argv[1]).resolve())
     shots = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
     if shots:
@@ -568,6 +607,13 @@ async def main():
             await wait_until_ready()
             Path(SD_CARD, "photo.jpg").touch()
             failures = await run(program, shots)
+            # ---- The settings are still there after a restart
+            device.terminate()
+            device.wait()
+            device = start(program, folder)
+            await wait_until_ready()
+            if not after_restart(json.loads((await web("/api/config"))[1])):
+                failures.append("settings after a restart")
         finally:
             device.kill()
             screen.terminate()
@@ -579,4 +625,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main()))
+    sys.exit(asyncio.run(main(run, lambda config: config["pages"] == PAGES)))

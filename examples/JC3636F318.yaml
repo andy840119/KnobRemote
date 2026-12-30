@@ -1,6 +1,6 @@
 # Example: a bedroom knob on a JC3636F318, using the preset knobs/JC3636F318/config.yaml.
 #
-# HARDWARE TEST: for now the device only shows its test screen, and does not control anything.
+# PROTOTYPE: being tested on the board. The configuration may still change.
 
 esphome:
   name: bedroom-knob

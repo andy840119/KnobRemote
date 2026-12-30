@@ -3,15 +3,19 @@
 | File | Content |
 | --- | --- |
 | `simulator.yaml` | Runs KnobRemote as a program on Linux or macOS |
-| `test_simulator.py` | Operates the simulator from the outside and checks it |
+| `test_simulator.py` | Operates the simulator from the outside and checks it. |
+| `test_settings.py` | The same for the System page and the light theme |
+| `test_shade.py` | The same for the pull-down shade: its items and the settings on the device |
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
 | `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
+| `test_sounds.cpp` | Checks the sounds of the device. With a folder, it also writes them as WAV files to listen to |
+| `test_texts.py` | Checks that the fonts have every character of the texts |
 | `test_battery.cpp` | Checks what a supply voltage means |
 | `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
-| `build_glyphs.py` | Writes the character lists of the device fonts, after a change in `icons.json` |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
+| `build_glyphs.py` | Creates `knobs/common/glyphs-*.yaml`, the characters and icons in the fonts |
 
 ## Simulator
 
@@ -32,17 +36,22 @@ esphome run dev/simulator.yaml
 | Environment variable | Meaning |
 | --- | --- |
 | `KNOB_REMOTE_PORT` | Port of the web page |
+| `KNOB_REMOTE_CONFIG` | File that keeps the settings |
 | `KNOB_REMOTE_SD` | Folder that is used as the SD card. Without it, there is no card |
+
+`components/knob_remote/web/index.html` can also be opened directly in a browser. It then works without a
+device and does not save anything.
 
 ## Web page
 
-The sources are in [`web/`](../web), written in TypeScript with one file per test in `web/src/hardware-test/tests/`. Vite builds
+The sources are in [`web/`](../web), written in TypeScript one folder per part of the page. Vite builds
 them into the single file `components/knob_remote/web/index.html`. That file is committed, so compiling the firmware
 does not need Node. Do not edit it by hand.
 
 | Folder in `web/src/` | Content |
 | --- | --- |
 | `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
+| `settings/` | The pull-down shade and system settings, with the types of its own API (`/api/config`, `/api/status`) |
 | `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
 | `ui-library/` | The preview of the [UI library](../components/knob_ui/README.md) (`/api/library`) |
 | `debug/` | The **Debug** menu, for every part of the page (`/api/debug`): the speed on the screen of the device, a recording of it as JSON, and a copy of the picture |
@@ -56,7 +65,7 @@ It needs Node 22.18 or newer. Run these in `web/`:
 | `npm ci` | Installs the tools, once |
 | `npm run dev` | Shows the page at <http://localhost:5173> and updates it while you edit. The data comes from the simulator |
 | `npm run build` | Checks the types and builds the page. Commit the result together with the sources |
-| `npm test` | Uses every test of the built page in a browser, with a simulated device. Needs `npx playwright install chromium` once |
+| `npm test` | Uses the settings and every hardware test of the built page in a browser, with a simulated device. Needs `npx playwright install chromium` once |
 
 To use the data of a real device: `KNOB_REMOTE_URL=http://<address of the device> npm run dev`.
 

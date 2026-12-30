@@ -492,7 +492,7 @@ void Gallery::refresh_() {
   if (this->ring_meters_ != nullptr)
     this->ring_meters_->set(level, level * RIGHT_METER);
   for (int i = 0; this->ring_lights_ != nullptr && i < LIGHTS; i++)
-    this->ring_lights_->set(i, i == (this->position_ % LIGHTS + LIGHTS) % LIGHTS, Palette(this->hue_).active);
+    this->ring_lights_->set(i, i == (this->position_ % LIGHTS + LIGHTS) % LIGHTS, Palette(this->hue_).line);
   this->overlay_.set_tone(tone);
 
   if (this->middle_value_ != nullptr) {
