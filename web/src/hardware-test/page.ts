@@ -10,6 +10,6 @@ export const page: { state: State | null; message: string; redraw: () => void } 
 
 /** Buttons use this, so that a lost connection is shown and not ignored */
 export const send = (command: string) => sendCommand(command).catch(() => {
-  page.message = t("連不上裝置");
+  page.message = t("common.disconnected");
   page.redraw();
 });

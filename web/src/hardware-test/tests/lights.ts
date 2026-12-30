@@ -5,11 +5,11 @@ import { bigText, middleText, polar, TRACK } from "../../common/drawing";
 import { send } from "../page";
 import type { Test } from "./test";
 
-const MODES: Record<LightMode, string> = { red: t("紅色"), green: t("綠色"), blue: t("藍色"), white: t("白色"), one_by_one: t("逐顆"), off: t("關閉") };
+const MODES: Record<LightMode, string> = { red: t("hardware_test.colors.red"), green: t("hardware_test.colors.green"), blue: t("hardware_test.colors.blue"), white: t("hardware_test.colors.white"), one_by_one: t("hardware_test.lights.one_by_one"), off: t("common.off") };
 const COLORS: Record<LightMode, string> = { red: "#f00", green: "#0f0", blue: "#00f", white: "#fff", one_by_one: "#fff", off: TRACK };
 
 export const lights: Test = {
-  name: t("燈環"),
+  name: t("common.light_ring"),
   picture({ lights: l }) {
     if (!l) return [];
     const one = l.mode === "one_by_one";

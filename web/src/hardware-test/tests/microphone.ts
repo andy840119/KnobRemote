@@ -21,7 +21,7 @@ const levelRow = (name: string, level: Level | null) =>
   tableRow([name, ...(["now", "min", "max"] as const).map((key) => level ? `${level[key]} dB` : "–")]);
 
 export const microphone: Test = {
-  name: t("麥克風"),
+  name: t("common.microphone"),
   picture({ microphone: m }) {
     if (!m) return [];
     const running = m.state === "running", length = (level: number) => running ? 160 * (1 + level / 90) : 0;
@@ -29,7 +29,7 @@ export const microphone: Test = {
     return [arc(190, 350, 178, 32, TRACK), arc(10, 170, 178, 32, TRACK),
       left > 1 && arc(190, 190 + left, 178, 32, BLUE), right > 1 && arc(170 - right, 170, 178, 32, BLUE),
       ...(running ? [bigText(String(Math.max(m.left, m.right))), ...leftAndRight(m.left, m.right)]
-        : [middleText(m.state === "failed" ? t("沒有訊號") : t("啟動中"))])];
+        : [middleText(m.state === "failed" ? t("hardware_test.microphone.no_signal") : t("hardware_test.microphone.starting"))])];
   },
   setup() {
     $("levels-reset").onclick = forget;
@@ -37,7 +37,7 @@ export const microphone: Test = {
   started: forget,
   update: (s) => watchLevels(s.microphone),
   draw(s) {
-    $("levels").replaceChildren(levelRow(t("左"), levels.left), levelRow(t("右"), levels.right));
-    $("microphone-message").textContent = s.microphone?.state === "failed" ? t("麥克風沒有送來資料，請看裝置的 log。") : "";
+    $("levels").replaceChildren(levelRow(t("common.left"), levels.left), levelRow(t("common.right"), levels.right));
+    $("microphone-message").textContent = s.microphone?.state === "failed" ? t("hardware_test.microphone.no_data") : "";
   },
 };

@@ -7,11 +7,11 @@ import { MAX_STEPS, MAX_TIMER_SECONDS, usualSteps, type TimerStep } from "./mode
 import { admin, store } from "./store";
 
 const FIRST = 300;  // seconds, where the device starts
-const UNITS: [string, string][] = [["1", t("秒")], ["60", t("分鐘")], ["3600", t("小時")]];
+const UNITS: [string, string][] = [["1", t("common.seconds")], ["60", t("system.timer.unit_minutes")], ["3600", t("system.timer.unit_hours")]];
 const unitOf = (seconds: number) => (seconds && seconds % 1800 === 0 && seconds >= 3600 ? 3600 : seconds && seconds % 30 === 0 && seconds >= 60 ? 60 : 1);
 export function duration(seconds: number) {
   const unit = unitOf(seconds), value = seconds / unit;
-  return unit === 3600 ? t`${value} 小時` : unit === 60 ? t`${value} 分鐘` : t`${value} 秒`;
+  return unit === 3600 ? t("common.duration_hours", { count: value }) : unit === 60 ? t("common.duration_minutes", { count: value }) : t("common.duration_seconds", { count: value });
 }
 
 let selected = 0;
@@ -28,7 +28,7 @@ function durationField(label: string, part: TimerStep, key: "until" | "step") {
     value.number = number;
     changed();
   }).querySelector("select")!;
-  units.setAttribute("aria-label", t`${label}的單位`);
+  units.setAttribute("aria-label", t("system.timer.unit_of", { name: label }));
   return field(label, h("span.duration", {}, input.querySelector("input"), units));
 }
 
@@ -46,7 +46,7 @@ function example() {
   const last = parts().at(-1)!.until, goal = Math.min(3600, last);
   let seconds = FIRST, turns = 0;
   for (; seconds < goal && turns < 1000; turns++) seconds = next(seconds);
-  return last <= FIRST ? t`最長 ${duration(last)}。` : t`從 ${duration(FIRST)}開始，轉 ${turns} 格到 ${duration(seconds)}。最長 ${duration(last)}。`;
+  return last <= FIRST ? t("system.timer.longest", { time: duration(last) }) : t("system.timer.example", { from: duration(FIRST), count: turns, to: duration(seconds), longest: duration(last) });
 }
 
 function split() {
@@ -56,7 +56,7 @@ function split() {
 }
 
 export function timerSettings() {
-  return [h("p.muted.small", {}, t("在裝置上選時間時，轉一格增加或減少多少。所有的計時器都一樣。線是時間，中間是每格的時間，點一段就能修改。")),
+  return [h("p.muted.small", {}, t("system.timer.description")),
     h("div.steps", { id: "timer-steps" }), h("p.muted.small", { id: "timer-example" }), h("div", { id: "timer-part" }, editor())];
 }
 
@@ -64,24 +64,24 @@ function editor() {
   selected = Math.min(selected, parts().length - 1);
   const part = parts()[selected]!, from = startOf(selected), full = parts().length >= MAX_STEPS;
   const act = (run: () => void) => () => { run(); store.deviceErrors = []; admin.render(); };
-  return h("div.part-editor", {}, h("h3", {}, t`從 ${duration(from)}開始的這一段`),
-    durationField(t("到"), part, "until"), durationField(t("每格"), part, "step"),
+  return h("div.part-editor", {}, h("h3", {}, t("system.timer.part_from", { from: duration(from) })),
+    durationField(t("system.timer.until"), part, "until"), durationField(t("system.timer.step"), part, "step"),
     h("div.actions-left", {},
-      h("button", { disabled: full || part.until - from < part.step * 2, onclick: act(split) }, t("切成兩段")),
-      h("button.danger", { disabled: parts().length < 2, onclick: act(() => { parts().splice(selected, 1); }) }, t("刪除這一段")),
+      h("button", { disabled: full || part.until - from < part.step * 2, onclick: act(split) }, t("system.timer.split")),
+      h("button.danger", { disabled: parts().length < 2, onclick: act(() => { parts().splice(selected, 1); }) }, t("system.timer.delete_part")),
       h("button", { disabled: full || parts().at(-1)!.until >= MAX_TIMER_SECONDS, onclick: act(() => {
         const last = parts().at(-1)!;
         parts().push({ until: Math.min(last.until + last.step, MAX_TIMER_SECONDS), step: Math.min(last.step, MAX_TIMER_SECONDS - last.until) });
         selected = parts().length - 1;
-      }) }, t("+ 在最後加一段")),
-      h("button", { onclick: act(() => { store.config.timer.steps = usualSteps(); selected = 0; }) }, t("恢復預設"))));
+      }) }, t("system.timer.add_part")),
+      h("button", { onclick: act(() => { store.config.timer.steps = usualSteps(); selected = 0; }) }, t("common.use_defaults"))));
 }
 
 /** Follows the fields */
 export function drawSteps(bar: HTMLElement) {
   const bad = stepsError();
   bar.replaceChildren(...parts().map((part, i) => h("button.step" + (i === selected ? ".selected" : "") + (bad?.index === i ? ".bad-step" : ""),
-    { "aria-pressed": String(i === selected), "aria-label": t`${duration(startOf(i))}到 ${duration(part.until)}，每格 ${duration(part.step)}`,
+    { "aria-pressed": String(i === selected), "aria-label": t("system.timer.part", { from: duration(startOf(i)), to: duration(part.until), step: duration(part.step) }),
       onclick: () => { selected = i; admin.render(); document.querySelectorAll<HTMLElement>("#timer-steps .step")[i]?.focus(); } },
     h("b", {}, duration(part.step)), h("span.until", {}, duration(part.until)))));
   const note = document.getElementById("timer-example")!;

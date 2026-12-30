@@ -5,10 +5,9 @@
 | `simulator.yaml` | Runs KnobRemote as a program on Linux or macOS |
 | `test_simulator.py` | Operates the simulator from the outside and checks it. |
 | `test_settings.py` | The same for the System page and the light theme |
-| `test_shade.py` | The same for the pull-down shade: its items, timers and the settings on the device |
+| `test_shade.py` | The same for the pull-down shade: its items and the settings on the device |
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
 | `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
-| `test_countdown.cpp` | Checks which times the knob can choose for a timer, and how it changes one that runs |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_sounds.cpp` | Checks the sounds of the device. With a folder, it also writes them as WAV files to listen to |
@@ -52,6 +51,7 @@ does not need Node. Do not edit it by hand.
 | Folder in `web/src/` | Content |
 | --- | --- |
 | `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
+| `locales/` | The texts, one file for each language with the same keys. `common/i18n.ts` explains how to use them |
 | `settings/` | The pull-down shade and system settings, with the types of its own API (`/api/config`, `/api/status`) |
 | `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
 | `ui-library/` | The preview of the [UI library](../components/knob_ui/README.md) (`/api/library`) |

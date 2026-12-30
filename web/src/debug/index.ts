@@ -5,8 +5,8 @@ import { type Command, type Debug, type Monitor, readDebug, readRecording, sendD
 import { copyScreen, timeName } from "./copy";
 import "./style.css";
 
-const SHOWN: Record<keyof Monitor, string> = { fps: "FPS", chart: t("每張畫面的時間"), cpu: t("CPU 使用率") };
-const PARTS = { draw: t("繪製"), send: t("傳送到螢幕"), wait: t("等螢幕更新"), other: t("其他") };
+const SHOWN: Record<keyof Monitor, string> = { fps: "FPS", chart: t("debug.performance.chart"), cpu: t("debug.performance.cpu") };
+const PARTS = { draw: t("debug.performance.draw"), send: t("debug.performance.send"), wait: t("debug.performance.wait"), other: t("debug.performance.other") };
 type Part = keyof typeof PARTS;
 
 const POLL_MS = 1000;
@@ -27,8 +27,8 @@ export const onMeasuring = (changed: () => void) => { listeners.push(changed); }
 
 /** Covers a picture of the device while it is not updated. Goes into an element with the class `device-picture`. */
 export function pausedNote() {
-  const note = h("p.paused-note", { role: "status", hidden: !isMeasuring() }, h("strong", {}, t("預覽已暫停")),
-    t("FPS 計數器、持續重畫或錄製開啟時，這裡不會更新。請看裝置，或在右上角的 Debug 關閉。"));
+  const note = h("p.paused-note", { role: "status", hidden: !isMeasuring() }, h("strong", {}, t("debug.paused.title")),
+    t("debug.paused.description"));
   onMeasuring(() => { note.hidden = !isMeasuring(); });
   return note;
 }
@@ -39,7 +39,7 @@ async function read() {
     if (!sending) debug = answer;
     $("debug-message").textContent = "";
   } catch {
-    $("debug-message").textContent = t("連不上裝置，正在重試");
+    $("debug-message").textContent = t("common.reconnecting");
   }
   draw();
 }
@@ -58,14 +58,14 @@ async function send(command: Command) {
   }
   sending--;
   await read();
-  if (failed) $("debug-message").textContent = t("裝置沒有收到，請再試一次");
+  if (failed) $("debug-message").textContent = t("common.not_received");
 }
 
 async function saveRecording() {
   try {
     saveFile(`knobremote-performance-${timeName()}.json`, await readRecording());
   } catch {
-    $("debug-record-state").textContent = t("沒有收到錄製結果，請再試一次。");
+    $("debug-record-state").textContent = t("debug.recording.no_result");
   }
 }
 
@@ -78,7 +78,7 @@ function draw() {
   const { screen, monitor, redraw, recording, measured } = debug;
   const { pictures = 0, refresh = 0, tearing, movement, touch_rate: touchRate } = measured ?? {};
   $("debug-open").classList.toggle("active", isMeasuring());
-  $("debug-open").textContent = recording === "running" ? t("Debug：錄製中") : redraw ? t("Debug：持續重畫中") : monitor.fps ? t("Debug：顯示 FPS 中") : "Debug";
+  $("debug-open").textContent = recording === "running" ? t("debug.status.recording") : redraw ? t("debug.status.redrawing") : monitor.fps ? t("debug.status.showing_fps") : "Debug";
   $("debug-missing").hidden = !!screen;
   $<HTMLButtonElement>("debug-copy").disabled = !screen;
 
@@ -90,34 +90,34 @@ function draw() {
   input("redraw").disabled = !screen;
   $("debug-drawing").hidden = !isMeasuring();
   $("debug-drawing").classList.toggle("active", pictures > 0);
-  $("debug-drawing-text").textContent = pictures > 0 ? t`正在繪製，最近 1 秒畫了 ${pictures} 張` : t("沒有在繪製");
+  $("debug-drawing-text").textContent = pictures > 0 ? t("debug.performance.drawing", { count: pictures }) : t("debug.performance.not_drawing");
   $("debug-screen").hidden = !monitor.fps;
-  $("debug-refresh").textContent = refresh ? t`螢幕更新：每 ${ms(refresh)} ms` : t("螢幕更新：沒有更新訊號");
+  $("debug-refresh").textContent = refresh ? t("debug.performance.refresh", { ms: ms(refresh) }) : t("debug.performance.no_refresh_signal");
   const percent = tearing?.pictures ? ` (${(tearing.torn / tearing.pictures * 100).toFixed(1)}%)` : "";
   $("debug-tearing").textContent = refresh && tearing
-    ? t`可能撕裂：${tearing.torn} / ${tearing.pictures} 張${percent}`
-    : t("可能撕裂：無法推算");
+    ? t("debug.performance.tearing", { torn: tearing.torn, pictures: tearing.pictures, percent })
+    : t("debug.performance.tearing_unknown");
   $("debug-frames").hidden = !monitor.chart;
   $("debug-cpu-note").hidden = !monitor.cpu;
   for (const part of Object.keys(PARTS) as Part[])
     $(`debug-frames-${part}`).textContent = movement ? `${ms(movement[part])} ms` : "";
   $("debug-frames-summary").textContent = movement
-    ? t`${Math.round(1e6 / (movement.busy + movement.idle))} fps，每張平均花 ${ms(movement.busy)} ms，最慢 ${ms(movement.longest)} ms，共 ${movement.pictures} 張`
-    : t("測量中。");
+    ? t("debug.performance.summary", { fps: Math.round(1e6 / (movement.busy + movement.idle)), average: ms(movement.busy), longest: ms(movement.longest), pictures: movement.pictures })
+    : t("debug.performance.measuring");
   $("debug-touch-rate").hidden = !monitor.fps;
-  $("debug-touch-rate").textContent = touchRate ? t`觸控：上次滑動時，每秒回報 ${touchRate} 次` : t("觸控：在裝置上滑動一下，這裡會顯示每秒回報幾次");
+  $("debug-touch-rate").textContent = touchRate ? t("debug.performance.touch_rate", { count: touchRate }) : t("debug.performance.touch_rate_hint");
 
   if (recording !== "running") recordingSince = 0;
   else recordingSince ||= Date.now();
   $<HTMLButtonElement>("debug-record").disabled = !screen;
-  $("debug-record").textContent = recordingSince ? t("停止錄製") : t`錄製 ${RECORD_S} 秒`;
+  $("debug-record").textContent = recordingSince ? t("debug.recording.stop") : t("debug.recording.start", { seconds: RECORD_S });
   $("debug-record-save").hidden = recording !== "done";
   const left = Math.max(0, Math.ceil(RECORD_S - (Date.now() - recordingSince) / 1000));
   $("debug-record-state").textContent = {
-    none: t("記下每張畫面的時間、CPU 使用率和你的操作。沒有勾選 FPS 也能錄，錄到的是平常使用的速度。"),
-    running: t`錄製中，剩 ${left} 秒。請操作裝置。`,
-    done: t("錄製完成。結果留在裝置上，直到下一次錄製或重新開機。"),
-    failed: t("裝置的記憶體不夠，無法錄製。"),
+    none: t("debug.recording.description"),
+    running: t("debug.recording.running", { seconds: left }),
+    done: t("debug.recording.done"),
+    failed: t("debug.recording.no_memory"),
   }[recording];
 }
 
@@ -126,34 +126,34 @@ function build() {
     h("button", { id: "debug-open", "aria-expanded": "false", "aria-controls": "debug-menu", onclick: () => toggle() }, "Debug"),
     h("div.card", { id: "debug-menu", hidden: true },
       h("p.bad.small", { id: "debug-message", role: "status" }),
-      h("p.muted.small", { id: "debug-missing" }, t("這塊板子沒有提供這些工具。")),
-      h("h3", {}, t("裝置的畫面")),
-      h("div.actions", {}, h("button", { id: "debug-copy", onclick: () => { if (debug?.screen) copyScreen(debug.screen); } }, t("複製裝置畫面"))),
+      h("p.muted.small", { id: "debug-missing" }, t("debug.not_available")),
+      h("h3", {}, t("common.device_screen")),
+      h("div.actions", {}, h("button", { id: "debug-copy", onclick: () => { if (debug?.screen) copyScreen(debug.screen); } }, t("debug.copy.button"))),
       h("p.small", { id: "debug-copy-state", role: "status" }),
       h("div", { id: "debug-picture", hidden: true }),
-      h("h3", {}, t("在裝置上顯示效能")),
+      h("h3", {}, t("debug.performance.title")),
       Object.entries(SHOWN).map(([key, name]) => h("label.check", {},
         h("input", { type: "checkbox", id: `debug-${key}`, onchange: () => send({ monitor: { [key]: input(key).checked } }) }), name)),
-      h("p.muted.small", {}, t("裝置上的綠點亮著代表正在繪製，灰色圓圈代表畫面沒有更新。測量時，網頁上的即時畫面會暫停。")),
+      h("p.muted.small", {}, t("debug.performance.description")),
       h("p.small", { id: "debug-drawing", role: "status" }, h("i", {}), h("span", { id: "debug-drawing-text" })),
       h("div", { id: "debug-screen" },
         h("p.small", { id: "debug-refresh" }), h("p.small", { id: "debug-tearing" }),
-        h("details", {}, h("summary.small", {}, t("什麼是可能撕裂")),
-          h("p.muted.small", {}, t("裝置用時間推算的：螢幕讀到一半時，畫面剛好被改掉。改了設定就重新計算。如果是 0 但仍看到線條，原因就不是撕裂。")))),
-      h("label.check", {}, h("input", { type: "checkbox", id: "debug-redraw", onchange: () => send({ redraw: input("redraw").checked }) }), t("持續重畫整個畫面")),
-      h("p.muted.small", {}, t("測出最快能到幾 fps。平常只重畫有變化的地方，要檢查畫面有沒有多餘的更新時請不要勾。")),
+        h("details", {}, h("summary.small", {}, t("debug.performance.tearing_help_title")),
+          h("p.muted.small", {}, t("debug.performance.tearing_help")))),
+      h("label.check", {}, h("input", { type: "checkbox", id: "debug-redraw", onchange: () => send({ redraw: input("redraw").checked }) }), t("debug.performance.redraw")),
+      h("p.muted.small", {}, t("debug.performance.redraw_description")),
       h("div", { id: "debug-frames" },
         h("p.small", { id: "debug-frames-summary" }),
         h("ul", { id: "debug-frames-legend" }, Object.entries(PARTS).map(([part, name]) =>
           h("li", {}, h(`i.part-${part}`, {}), name, " ", h("span.muted", { id: `debug-frames-${part}` })))),
-        h("details", {}, h("summary.small", {}, t("怎麼看裝置上的圖表")),
-          h("p.muted.small", {}, t("圖表在裝置畫面的下半部，被蓋住的地方一樣能操作。一條是一張畫面，越高越慢，從左邊開始畫，到底後再從左邊蓋過去。兩條虛線是 60 和 30 fps，白點是你的操作，灰色直線是停下來後的第一張。白色數字是圖表裡的平均，灰色是最慢，單位是 ms；裝置會一邊傳送一邊畫下一張，所以加起來可以比每張的時間長，圖表只畫出真正多花的時間。slow 是慢於 30 fps 的張數，KB 是平均每張傳送的資料。")))),
-      h("p.muted.small", { id: "debug-cpu-note" }, h("i.cpu-0", {}), t("核心 0（Wi-Fi 等） "), h("i.cpu-1", {}), t("核心 1（畫面）")),
+        h("details", {}, h("summary.small", {}, t("debug.performance.chart_help_title")),
+          h("p.muted.small", {}, t("debug.performance.chart_help")))),
+      h("p.muted.small", { id: "debug-cpu-note" }, h("i.cpu-0", {}), t("debug.performance.core_0"), h("i.cpu-1", {}), t("debug.performance.core_1")),
       h("p.small", { id: "debug-touch-rate" }),
-      h("h3", {}, t("錄製效能")),
+      h("h3", {}, t("debug.recording.title")),
       h("div.actions", {},
         h("button", { id: "debug-record", onclick: () => send({ record: recordingSince ? 0 : RECORD_S }) }),
-        h("button", { id: "debug-record-save", onclick: saveRecording }, t("匯出錄製結果"))),
+        h("button", { id: "debug-record-save", onclick: saveRecording }, t("debug.recording.export"))),
       h("p.muted.small", { id: "debug-record-state", role: "status" })));
 }
 

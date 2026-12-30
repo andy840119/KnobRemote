@@ -24,32 +24,32 @@ function voltage(label: string, key: Key) {
 }
 
 export function batterySettings(): Children[] {
-  if (!store.device.battery) return [h("p.muted", {}, t("這個裝置沒有啟用電池"))];
+  if (!store.device.battery) return [h("p.muted", {}, t("system.battery.not_enabled"))];
   const { battery_empty, battery_full } = EMPTY().system;
   return [h("p", { id: "battery-now", role: "status" }),
-    h("p.muted.small", {}, t("裝置會自動記住用電池時量過的最高和最低電壓。充飽後拔掉 USB，用到裝置自己關機，再接上 USB 回來這裡填入。")),
-    h("h3", {}, t("100% 的電壓（V）")), voltage(t("最高"), "battery_full"),
-    h("h3", {}, t("0% 的電壓（V）")), voltage(t("最低"), "battery_empty"),
-    h("p", { id: "battery-error" }), h("div.actions-left", {}, h("button", { onclick: () => use({ battery_empty, battery_full }) }, t("恢復預設")),
+    h("p.muted.small", {}, t("system.battery.description")),
+    h("h3", {}, t("system.battery.voltage_full")), voltage(t("common.highest"), "battery_full"),
+    h("h3", {}, t("system.battery.voltage_empty")), voltage(t("common.lowest"), "battery_empty"),
+    h("p", { id: "battery-error" }), h("div.actions-left", {}, h("button", { onclick: () => use({ battery_empty, battery_full }) }, t("common.use_defaults")),
       h("button", { id: "battery-forget", onclick: async () => {
         if (!await forgetBattery()) return;
         delete store.device.battery_lowest_mv;
         delete store.device.battery_highest_mv;
         drawBattery();
-      } }, t("清除紀錄（換電池時）"))),
-    h("p.muted.small", {}, t("電壓大約每 10 秒量一次。中間的電量照鋰電池的放電曲線計算，不是照比例。"))];
+      } }, t("system.battery.clear_record"))),
+    h("p.muted.small", {}, t("system.battery.accuracy"))];
 }
 
 /** Follows the device and the fields */
 export function drawBattery() {
   if (!find("battery-now")) return;
   const { battery_state: state, battery_mv: mv, battery_percent: percent } = store.device;
-  $("battery-now").textContent = mv !== undefined ? t`現在 ${volts(mv)} V，裝置顯示 ${percent}%`
-    : state === "usb" ? t("現在用 USB 供電，量不到電池。請拔掉 USB。") : state === "implausible" ? t("讀數異常") : t("量測中");
+  $("battery-now").textContent = mv !== undefined ? t("system.battery.now", { volts: volts(mv), percent })
+    : state === "usb" ? t("system.battery.on_usb") : state === "implausible" ? t("common.implausible") : t("common.measuring");
   for (const key of ["battery_full", "battery_empty"] as const) {
     const mv = seen[key](), button = $<HTMLButtonElement>(`use-${key}`);
     button.disabled = mv === undefined;
-    button.textContent = mv === undefined ? t("還沒有紀錄") : key === "battery_full" ? t`填入最高紀錄 ${volts(mv)} V` : t`填入最低紀錄 ${volts(mv)} V`;
+    button.textContent = mv === undefined ? t("system.battery.no_record") : key === "battery_full" ? t("system.battery.use_highest", { volts: volts(mv) }) : t("system.battery.use_lowest", { volts: volts(mv) });
   }
   $("battery-forget").hidden = seen.battery_full() === undefined;
   const bad = batteryError();

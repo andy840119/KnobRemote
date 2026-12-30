@@ -4,15 +4,15 @@ import { MAX_TIMER_SECONDS, type ShadeItem } from "./model";
 import { store } from "./store";
 
 export const ERRORS: Partial<Record<string, string>> = {
-  type_unknown: t("這個版本不支援這種元件"),
-  too_many_shade_items: t("下拉欄最多 10 個項目"),
-  battery_invalid: t("電壓要在 2.5 到 4.4 V 之間，而且 100% 至少比 0% 高 0.1 V"),
-  time_missing: t("時間要大於 0"),
-  timer_steps_invalid: t("每一段的時間要比前一段長，而且每格不能比這一段長。最長 24 小時"),
-  json_invalid: t("設定檔的格式不對"),
-  name_invalid: t("裝置名稱只能用小寫英文、數字和連字號，而且不能用連字號開頭或結尾"),
-  save_failed: t("裝置儲存失敗，可能是空間不足"),
-  too_big: t("設定太大，裝置放不下"),
+  type_unknown: t("validation.type_unknown"),
+  too_many_shade_items: t("validation.too_many_shade_items"),
+  battery_invalid: t("validation.battery_invalid"),
+  time_missing: t("validation.time_missing"),
+  timer_steps_invalid: t("validation.timer_steps_invalid"),
+  json_invalid: t("validation.json_invalid"),
+  name_invalid: t("validation.name_invalid"),
+  save_failed: t("validation.save_failed"),
+  too_big: t("validation.too_big"),
 };
 
 export const validHostName = (name: string) => name.length <= 31 && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(name);
