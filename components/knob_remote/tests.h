@@ -66,6 +66,15 @@ class Tests final : public GestureListener {
 #endif
 #ifdef USE_SPEAKER
   /// `amplifier` can be nullptr. Without `use`, the amplifier only stays off.
+  bool has_sound() const { return this->has_sound_; }
+  /// One of SOUNDS, or NO_SOUND to stop. Also without a test.
+  void play_sound(int sound, int volume) {
+    if (sound == NO_SOUND) {
+      this->sound_->stop(millis());
+    } else {
+      this->sound_->play(sound, volume, millis());
+    }
+  }
   void set_speaker(speaker::Speaker *speaker, GPIOPin *amplifier, bool use) {
     this->sound_ = std::make_unique<Sound>(speaker);
     this->sound_->set_amplifier(amplifier);
@@ -90,10 +99,16 @@ class Tests final : public GestureListener {
   }
 #endif
 
-  /// Shows the first test. Needs a Ui that is set up.
+  /// Connects the parts, without starting a test
   void setup();
-  /// Another style: makes the screen again
-  void redraw() { this->show_tab_(this->tab_); }
+  /// Shows the first test. Until stop(), all input has to come here.
+  void start(uint32_t now);
+  /// Leaves the screen to the caller
+  void stop();
+  bool is_active() const { return this->device_.is_active(); }
+  /// The page no longer asks for news
+  bool is_timed_out(uint32_t now) const { return this->device_.is_timed_out(now); }
+  const Battery &battery() const { return this->battery_; }
   /// Returns true when there is a new answer for the web page, only while a page is open
   bool loop(uint32_t now);
   /// The answer for the web page
@@ -118,6 +133,7 @@ class Tests final : public GestureListener {
  protected:
   bool has_tab_(Tab tab) const;
   void show_tab_(Tab tab);
+  void leave_tab_();
   bool on_show_command_(const std::string &command);
   bool on_display_command_(const std::string &command);
   bool on_lights_command_(const std::string &command);

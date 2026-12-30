@@ -1,5 +1,6 @@
 #include "web.h"
 
+#include "esphome/components/json/json_util.h"
 #include "esphome/core/log.h"
 
 #ifndef USE_ESP32
@@ -38,6 +39,28 @@ std::string Web::get_answer_(size_t api) {
   return this->parts_[api].answer;
 }
 
+std::string Web::post_(size_t api, const std::string &body, bool &ok) {
+  ok = true;
+  if (api != CONFIG) {
+    this->parts_[api].on_command(body);
+    return "{\"ok\":true}";
+  }
+  const std::vector<ConfigError> errors = this->on_apply_(body);
+  ok = errors.empty();
+  return json::build_json([&](JsonObject root) {
+    if (ok) {
+      root["ok"] = true;
+      return;
+    }
+    JsonArray list = root["errors"].to<JsonArray>();
+    for (const auto &error : errors) {
+      JsonObject item = list.add<JsonObject>();
+      item["where"] = error.where;
+      item["code"] = error.code;
+    }
+  });
+}
+
 #ifdef USE_ESP32
 
 void Web::setup() {
@@ -50,7 +73,7 @@ bool Web::canHandle(AsyncWebServerRequest *request) const {
   const StringRef url = request->url_to(buffer);
   if (request->method() == HTTP_GET)
     return url == "/" || find_api_(url) < APIS || (url == SCREEN_PATH && this->screen_ != nullptr) || url == RECORDING_PATH;
-  return request->method() == HTTP_POST && find_api_(url) < APIS;
+  return request->method() == HTTP_POST && this->takes_commands_(find_api_(url));
 }
 
 void Web::handleBody(AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
@@ -112,7 +135,7 @@ void Web::handleRequest(AsyncWebServerRequest *request) {
     request->send(503);
     return;
   }
-  request->send(200);
+  request->send(request->beginResponse(this->result_ok_ ? 200 : 422, "application/json", this->result_));
   this->body_.clear();
   this->job_ = Job::NONE;
 }
@@ -123,7 +146,7 @@ void Web::loop() {
     this->body_.clear();
     this->job_ = Job::NONE;
   } else if (job == Job::WAITING) {
-    this->parts_[this->body_api_].on_command(this->body_);
+    this->result_ = this->post_(this->body_api_, this->body_, this->result_ok_);
     Job expected = Job::WAITING;
     if (!this->job_.compare_exchange_strong(expected, Job::DONE))
       this->job_ = Job::NONE;  // nobody waits for the answer any more
@@ -168,7 +191,7 @@ void Web::loop() {
 }
 
 void Web::answer_(int client) {
-  static constexpr size_t MAX_REQUEST = 16 * 1024;  // with the headers
+  static constexpr size_t MAX_REQUEST = MAX_BODY + 16 * 1024;  // with the headers
   std::string request;
   size_t header_end = std::string::npos, length = 0;
   char chunk[4096];
@@ -201,8 +224,11 @@ void Web::answer_(int client) {
       body.assign(reinterpret_cast<const char *>(this->recording_.data), this->recording_.size);
     } else if (method == "GET" && api < APIS) {
       body = this->get_answer_(api);
-    } else if (method == "POST" && api < APIS) {
-      this->parts_[api].on_command(request.substr(header_end + 4, length));
+    } else if (method == "POST" && this->takes_commands_(api)) {
+      bool ok;
+      body = this->post_(api, request.substr(header_end + 4, length), ok);
+      if (!ok)
+        status = "422 Unprocessable Content";
     } else {
       status = "404 Not Found";
     }

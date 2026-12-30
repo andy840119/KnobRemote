@@ -1,6 +1,6 @@
 # JC3636F318: 1.8" round touch screen with a knob, ESP32-S31
 #
-# HARDWARE TEST: one test for each part of the board, chosen on the web page. Pages and controls come later.
+# PROTOTYPE: being tested on the board. The "測試" tab of the web page has a test for each part.
 # The pins and driver chips come from a hardware test config for this board.
 #
 # Variables:
@@ -14,7 +14,7 @@ defaults:
   enable_battery: true
 
 packages:
-  ui: !include ../common/ui.yaml  # LVGL and fonts
+  ui: !include ../common/ui.yaml  # LVGL, fonts and icons
 
 external_components:
   - source:
@@ -40,6 +40,9 @@ psram:
   speed: 200MHz
 
 # ---------------- Buses ----------------
+
+ota:
+  - platform: web_server        # Updates from the web page
 
 i2c:
   - id: i2c_touch                 # Touch (0x15) and vibration (0x5A)
@@ -168,6 +171,10 @@ sensor:
     filters:
       - multiply: 2.5             # 15k / 10k divider, after the power switch. With USB it is the voltage of USB
 
+time:
+  - platform: homeassistant       # The clock in the pull-down shade
+    id: local_clock
+
 # ---------------- KnobRemote ----------------
 
 knob_remote:                      # This component
@@ -183,6 +190,7 @@ knob_remote:                      # This component
   vibration: ${enable_vibration}
   battery: ${enable_battery}
   battery_voltage: battery_voltage
+  time_id: local_clock
   sd_card:                        # The chip has fixed pins for SD cards, and these are them
     clk_pin: GPIO24
     cmd_pin: GPIO25

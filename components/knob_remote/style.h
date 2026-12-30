@@ -4,7 +4,7 @@
 
 #include "esphome/components/knob_ui/theme.h"
 
-// Sizes, colours and texts of the test screens. What every screen shares is in knob_ui/theme.h.
+// Texts of the screens, and the sizes of the tests. What every screen shares is in knob_ui/theme.h.
 
 namespace esphome::knob_remote::style {
 
@@ -13,7 +13,9 @@ using namespace knob_ui::style;
 // Test screens
 static constexpr int BAR_W = 36;         ///< of the bars that move over the screen
 
-// Traditional Chinese only for now. Every character has to be in the text font.
+// The tests are in Traditional Chinese only, the other texts are in texts.h.
+// Every character has to be in the text fonts.
+static constexpr const char *TEXT_OK = "OK";
 static constexpr const char *TEXT_TABS[] = {"旋鈕", "觸控", "螢幕", "震動", "喇叭", "麥克風", "燈環", "電池", "SD 卡"};  // as Tab
 static constexpr const char *TEXT_LEFT = "左";
 static constexpr const char *TEXT_RIGHT = "右";

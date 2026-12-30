@@ -61,7 +61,7 @@ void MiddleReading::set(const Value &value) {
     this->canvas_.move_label(this->icon_, this->canvas_.icon_font(lines.icon), C - (width + 10) / 2, lines.title);
   }
   if (!value.icon.empty())
-    lv_obj_set_style_text_color(this->icon_, Palette(value.hue).active, 0);
+    lv_obj_set_style_text_color(this->icon_, Palette(value.hue).line, 0);
   if (value.value != this->shown_.value || value.unit != this->shown_.unit)
     this->canvas_.set_number(this->value_, this->unit_, value.value, value.unit, C, lines.value, true, 240);
   this->canvas_.set_text(this->left_, small, value.left, C - READING_SIDE_X, lines.detail);
@@ -94,7 +94,7 @@ MiddleIcon::MiddleIcon(ContainerOverlay &container, int hue, Kind kind) : palett
   Canvas &canvas = container.canvas();
   lv_obj_t *parent = container.middle();
   auto add = [&](int size, float icon_y, float text_y, int width) {
-    this->icon_ = canvas.icon(parent, size, "", this->palette_.active, C, icon_y);
+    this->icon_ = canvas.icon(parent, size, "", this->palette_.line, C, icon_y);
     this->text_ = canvas.label(parent, canvas.text_m, "", style::text(), C, text_y, width);
   };
   switch (kind) {
@@ -121,15 +121,15 @@ void MiddleIcon::stop() { lv_anim_delete(this, step); }
 void MiddleIcon::set(const Value &value) {
   lv_label_set_text(this->icon_, value.icon.c_str());
   lv_obj_set_style_text_color(this->icon_,
-                              value.filled ? style::on_active()
+                              value.filled ? this->palette_.ink
                               : value.off  ? this->palette_.track
-                                           : this->palette_.active,
+                                           : this->palette_.line,
                               0);
   lv_label_set_text(this->text_, value.text.c_str());
-  lv_obj_set_style_text_color(this->text_, value.filled ? style::on_active() : style::text(), 0);
+  lv_obj_set_style_text_color(this->text_, value.filled ? this->palette_.ink : style::text(), 0);
   if (this->title_ != nullptr) {
     lv_label_set_text(this->title_, value.title.c_str());
-    lv_obj_set_style_text_color(this->title_, value.filled ? style::on_active() : style::muted(), 0);
+    lv_obj_set_style_text_color(this->title_, value.filled ? this->palette_.ink : style::muted(), 0);
   }
   if (this->hint_ != nullptr)
     lv_label_set_text(this->hint_, value.hint.c_str());
@@ -142,7 +142,7 @@ void MiddleIcon::step(void *middle, int32_t lit) {
   auto *self = static_cast<MiddleIcon *>(middle);
   for (int side = 0; side < 2; side++) {
     if (self->sides_[side] != nullptr)
-      lv_obj_set_style_text_color(self->sides_[side], lit == side + 1 ? self->palette_.active : style::muted(), 0);
+      lv_obj_set_style_text_color(self->sides_[side], lit == side + 1 ? self->palette_.line : style::muted(), 0);
   }
 }
 
@@ -151,12 +151,14 @@ void MiddleIcon::step(void *middle, int32_t lit) {
 MiddleStatus::MiddleStatus(Canvas &canvas, lv_obj_t *parent, int radius) {
   canvas.circle(parent, C, C, radius + style::SEAM_W, style::bg());
   this->circle_ = canvas.circle(parent, C, C, radius, style::bg());
-  this->icon_ = canvas.icon(parent, 72, "", style::on_active(), C, 146);
-  this->text_ = canvas.label(parent, canvas.text_m, "", style::on_active(), C, 216);
+  this->icon_ = canvas.icon(parent, 72, "", style::black(), C, 146);
+  this->text_ = canvas.label(parent, canvas.text_m, "", style::black(), C, 216, 200);
 }
 
 void MiddleStatus::set(const Value &value) {
   lv_obj_set_style_bg_color(this->circle_, Palette(value.hue).active, 0);
+  for (lv_obj_t *obj : {this->icon_, this->text_})
+    lv_obj_set_style_text_color(obj, Palette(value.hue).ink, 0);
   lv_label_set_text(this->icon_, value.icon.c_str());
   lv_label_set_text(this->text_, value.text.c_str());
 }

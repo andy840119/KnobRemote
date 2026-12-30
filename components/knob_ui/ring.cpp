@@ -72,7 +72,7 @@ RingLevel::RingLevel(ContainerOverlay &container, int hue)
       palette_(hue),
       arc_(full_arc(container, container.look().arc_w, this->palette_.track)),
       pointer_(container, [this](float level) {
-        this->canvas_.set_arc_level(this->arc_, level, this->palette_.active);
+        this->canvas_.set_arc_level(this->arc_, level, this->palette_.line);
       }) {}
 
 RingProgress::RingProgress(ContainerOverlay &container, int hue, bool whole)
@@ -88,7 +88,7 @@ RingProgress::RingProgress(ContainerOverlay &container, int hue, bool whole)
       this->canvas_.arc(container.ring(), 0, 359, look.arc_r, look.arc_w, this->palette_.track), look.arc_r);
 }
 
-void RingProgress::set(float level) { this->canvas_.set_arc_level(this->arc_, level, this->palette_.active); }
+void RingProgress::set(float level) { this->canvas_.set_arc_level(this->arc_, level, this->palette_.line); }
 
 RingSpectrum::RingSpectrum(ContainerOverlay &container, Colors colors)
     : container_(container), colors_(colors), arc_(this->make_arc_()), pointer_(container) {}
@@ -164,7 +164,7 @@ void RingTicks::draw(lv_event_t *event) {
       p.y = std::lround(y - radius * std::cos(angle));
       return p;
     };
-    line.color = major ? self->palette_.active : self->palette_.track;
+    line.color = major ? self->palette_.line : self->palette_.track;
     line.p1 = point(outer);
     line.p2 = point(outer - self->canvas_.px(major ? look.arc_w : style::TICK_LENGTH));
     lv_draw_line(lv_event_get_layer(event), &line);
@@ -198,7 +198,7 @@ void RingSpinDirection::stop() { lv_anim_delete(this, step); }
 void RingSpinDirection::step(void *ring, int32_t lit) {
   auto *self = static_cast<RingSpinDirection *>(ring);
   for (int side = 0; side < 2; side++) {
-    lv_obj_set_style_arc_color(self->arcs_[side], lit == side + 1 ? self->palette_.active : self->palette_.track,
+    lv_obj_set_style_arc_color(self->arcs_[side], lit == side + 1 ? self->palette_.line : self->palette_.track,
                                LV_PART_MAIN);
   }
 }
@@ -211,7 +211,7 @@ RingTrigger::RingTrigger(ContainerOverlay &container, int hue) : palette_(hue) {
     return container.ring_part(container.canvas().circle_line(container.ring(), look.arc_r, width, color), look.arc_r);
   };
   this->waiting_ = ring(style::TRIGGER_W, this->palette_.track);
-  this->light_ = ring(look.arc_w, this->palette_.active);
+  this->light_ = ring(look.arc_w, this->palette_.line);
   lv_obj_set_hidden(this->light_, true);
 }
 
@@ -277,7 +277,7 @@ RingMeters::RingMeters(ContainerOverlay &container, int hue) : canvas_(container
           this->canvas_.arc(container.ring(), middle - half, middle + half, look.arc_r, look.arc_w, color), look.arc_r);
     };
     arc(palette.track);
-    this->arcs_[right] = arc(palette.active);
+    this->arcs_[right] = arc(palette.line);
   }
   this->set(0, 0);
 }
@@ -312,7 +312,7 @@ RingAlert::RingAlert(ContainerOverlay &container, int hue) : palette_(hue) {
   for (int i = 0; i < 60; i++) {
     this->ticks_.push_back(container.ring_part(
         container.canvas().arc(container.ring(), i * 6 - 1, i * 6 + 1, outer, i % 5 == 0 ? style::ARC_W : 20,
-                               this->palette_.active),
+                               this->palette_.line),
         outer));
   }
   animate_forever(this, step, 2, 2 * style::ALERT_FLASH_MS);
@@ -323,7 +323,7 @@ void RingAlert::stop() { lv_anim_delete(this, step); }
 void RingAlert::step(void *ring, int32_t half) {
   auto *self = static_cast<RingAlert *>(ring);
   for (lv_obj_t *tick : self->ticks_)
-    lv_obj_set_style_arc_color(tick, half == 0 ? self->palette_.active : self->palette_.track, LV_PART_MAIN);
+    lv_obj_set_style_arc_color(tick, half == 0 ? self->palette_.line : self->palette_.track, LV_PART_MAIN);
 }
 
 RingWaiting::RingWaiting(ContainerOverlay &container, int hue) : canvas_(container.canvas()), palette_(hue) {
@@ -363,7 +363,7 @@ void RingWaiting::draw(lv_event_t *event) {
       p.y = std::lround(y - radius * std::cos(angle));
       return p;
     };
-    line.color = height > style::WAITING_BRIGHT ? self->palette_.active : self->palette_.track;
+    line.color = height > style::WAITING_BRIGHT ? self->palette_.line : self->palette_.track;
     line.p1 = point(outer);
     line.p2 = point(outer - self->canvas_.px(height));
     lv_draw_line(lv_event_get_layer(event), &line);
@@ -458,7 +458,7 @@ void RingPage::place_() {
                                LV_PART_MAIN);
     lv_color_t color = near > 0.5f ? style::text() : style::muted();
     if (page < static_cast<int>(this->hues_.size()))
-      color = style::tint(Palette(this->hues_[page]).active, 0.6f + 0.4f * near);
+      color = style::tint(Palette(this->hues_[page]).line, 0.6f + 0.4f * near);
     lv_obj_set_style_arc_color(tick.arc, color, LV_PART_MAIN);
   }
 }
@@ -466,7 +466,7 @@ void RingPage::place_() {
 void RingPage::flash_limit() {
   for (const Tick &tick : this->ticks_) {
     if (tick.page == this->current_)
-      knob_ui::flash_limit(tick.arc, this->hues_.empty() ? style::text() : Palette(this->hues_[tick.page]).active);
+      knob_ui::flash_limit(tick.arc, this->hues_.empty() ? style::text() : Palette(this->hues_[tick.page]).line);
   }
 }
 

@@ -3,6 +3,10 @@
 #include <atomic>
 #include <functional>
 #include <string>
+#include <utility>
+#include <vector>
+
+#include "config.h"
 
 #include "esphome/core/defines.h"
 #include "esphome/core/helpers.h"
@@ -16,8 +20,15 @@ namespace esphome::knob_remote {
 /// The web page and its small HTTP API:
 ///
 ///   GET  /                      the page
-///   GET  /api/test              which test is shown, and what the device reports: see Tests::to_json()
-///   POST /api/test              reset, vibrate_short, vibrate_long, sound, "show " and a test (tab.h),
+///   GET  /api/config            the settings, as JSON
+///   POST /api/config            check and use new settings: {"ok": true}, or 422 and {"errors": [...]}
+///   GET  /api/status            what the device has and does, see KnobRemote::set_status_()
+///   POST /api/status            restart, "shade " and the id of an item: opens the pull-down shade there, or shade close,
+///                               or "sound ", an id of sounds.h and the volume in %: plays it
+///   GET  /api/test              which test is shown, and what the device reports: see Tests::to_json(). {"active": false} without
+///                               one
+///   POST /api/test              start, stop, or while a test is shown: reset, vibrate_short, vibrate_long, sound,
+///                               "show " and a test (tab.h),
 ///                               "lights " and a mode (lights.h), or one for the screen or the motor:
 ///                               Tests::on_display_command_() and on_motor_command_()
 ///   GET  /api/library           what the preview of the UI library shows: see Gallery::to_json()
@@ -36,9 +47,10 @@ class Web
 {
  public:
   using Callback = std::function<void(const std::string &command)>;
-  enum Api : uint8_t { TEST, LIBRARY, DEBUG, APIS };
+  using ApplyCallback = std::function<std::vector<ConfigError>(const std::string &json)>;
+  enum Api : uint8_t { TEST, LIBRARY, DEBUG, CONFIG, STATUS, APIS };
 
-  static constexpr size_t MAX_BODY = 1024;
+  static constexpr size_t MAX_BODY = 128 * 1024;  ///< the settings are the longest
 
   void set_page(const uint8_t *data, size_t size) {
     this->page_ = data;
@@ -54,6 +66,8 @@ class Web
   void set_on_command(Api api, Callback callback) { this->parts_[api].on_command = std::move(callback); }
   /// Called for every GET of this API, on the ESP32 from another task
   void set_on_read(Api api, std::function<void()> callback) { this->parts_[api].on_read = std::move(callback); }
+  /// For POST /api/config
+  void set_on_apply(ApplyCallback callback) { this->on_apply_ = std::move(callback); }
   void set_answer(Api api, const std::string &json);
 
   void setup();
@@ -73,7 +87,7 @@ class Web
     std::function<void()> on_read;
     std::string answer;
   };
-  static constexpr const char *PATHS[APIS] = {"/api/test", "/api/library", "/api/debug"};  // as Api
+  static constexpr const char *PATHS[APIS] = {"/api/test", "/api/library", "/api/debug", "/api/config", "/api/status"};  // as Api
   static constexpr const char *SCREEN_PATH = "/api/screen";
   static constexpr const char *RECORDING_PATH = "/api/debug/recording";
 
@@ -89,6 +103,11 @@ class Web
       api++;
     return api;
   }
+  bool takes_commands_(size_t api) const {
+    return api < APIS && (api == CONFIG ? this->on_apply_ != nullptr : this->parts_[api].on_command != nullptr);
+  }
+  /// Runs a command and returns the answer for it
+  std::string post_(size_t api, const std::string &body, bool &ok);
   std::string get_answer_(size_t api);
   File get_recording_();
 
@@ -99,11 +118,14 @@ class Web
   File recording_;
   Mutex lock_;  // for the answers and the recording: the ESP32 answers requests in another task
   Part parts_[APIS];
+  ApplyCallback on_apply_;
 
 #ifdef USE_ESP32
   enum class Job : uint8_t { NONE, WAITING, DONE, ABANDONED };
   std::string body_;
   size_t body_api_{0};
+  std::string result_;
+  bool result_ok_{false};
   std::atomic<Job> job_{Job::NONE};
 #else
   void answer_(int client);
