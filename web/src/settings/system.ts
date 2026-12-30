@@ -92,9 +92,7 @@ function sound() {
 
 function screen() {
   const s = store.config.system;
-  const { theme } = store.config;
-  return [selectField(t("system.screen.theme"), theme.light ? "light" : "dark", [["dark", t("system.screen.dark")], ["light", t("system.screen.light")]], (value) => { theme.light = value === "light"; changed(); }),
-    brightness(s.night ? t("system.screen.day_brightness") : t("common.brightness"), "brightness"),
+  return [brightness(s.night ? t("system.screen.day_brightness") : t("common.brightness"), "brightness"),
     check(t("system.screen.use_night_brightness"), "night", () => admin.render()),
     s.night && [brightness(t("system.screen.night_brightness"), "night_brightness"), time(t("system.screen.night_from"), "night_from"), time(t("system.screen.night_to"), "night_to")],
     selectField(t("common.screen_off"), String(s.screen_timeout), TIMEOUTS, (v) => { s.screen_timeout = Number(v); changed(); }),

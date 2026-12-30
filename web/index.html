@@ -7,7 +7,7 @@
 </head>
 <body>
 <header>
-  <span class="title">KnobRemote</span>
+  <span class="title" id="title"></span>
   <nav id="tabs"></nav>
   <span id="link" class="small"></span>
   <div id="debug"></div>
@@ -103,6 +103,8 @@
   </div>
   <div id="ui-library" hidden></div>
 </main>
+<button id="bubble" aria-expanded="false" aria-controls="theme">Theme</button>
+<section id="theme" class="card" hidden></section>
 <footer>
   <div class="messages"><span id="status" role="status"></span><span id="missing" class="message" role="status" hidden></span></div>
   <button id="apply" class="primary" data-i18n="apply.button"></button>
