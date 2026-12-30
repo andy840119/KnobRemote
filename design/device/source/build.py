@@ -983,11 +983,11 @@ def arrow(x, y, up, color):
 
 
 @pattern("middle-fields")
-def fields(y, parts, size, selected, hue, arrows):
+def fields(y, parts, size, selected, hue, arrows, space=1):
     """Numbers that are picked one at a time. The selected one has a filled background, and arrows that
     say that the knob changes it. arrows: for up and down, 0 is hidden, 1 is lit, 2 has just been turned."""
     widths = [text_width(p, size) for p in parts]
-    pad = [size * (0.08 if p in "/:" else 0.13) for p in parts]
+    pad = [size * space * (0.08 if p in "/:" else 0.13) for p in parts]
     x = C - (sum(widths) + 2 * sum(pad)) / 2
     out = ""
     for i, part in enumerate(parts):
@@ -1130,9 +1130,12 @@ def weather_frame(ms):
 
 SETTINGS = (
     ("亮度", LIGHT, "brightness-6", "70%"),
-    ("聲音", SENSOR, "volume-high", "開"),
-    ("倒數", HOME, "timer-outline", "05:00"),
+    ("倒數計時", HOME, "timer-outline", "05:00"),
+    ("設定", NONE, "cog", "設定"),
 )
+# The list that the item 設定 opens, with the hue of each setting
+SETTINGS_LIST = (("亮度 70%", LIGHT), ("關螢幕 1 分鐘", 250), ("震動 開啟", 320), ("音量 70%", SENSOR), ("後台網址", 130))
+SCREEN_OFF_TIMES = ("15 秒", "30 秒", "1 分鐘", "5 分鐘", "永不")
 
 
 # The shade slides down over the page. Two blocks: the time, and the items next to each other.
@@ -1232,11 +1235,48 @@ def settings_frame(ms):
     return settings(0, move=(1, ms))
 
 
-def countdown(value, level, state):
+def settings_list(at):
+    def item(i, y):
+        return text(C, y, SETTINGS_LIST[i][0], M, T["text"])
+
+    return wheel(SETTINGS_LIST, at, text_button("返回"), item)
+
+
+def address():
+    """The IP address is the larger one, because not every phone finds a name that ends in .local."""
+    middle = icon(C, 74, "monitor-dashboard", 56, active(130)) + text(C, 124, "後台網址", S, T["muted"])
+    middle += text(C, 172, "192.168.1.23", M, T["text"]) + text(C, 222, "knobremote.local", S, T["text"])
+    return overlay(("", ""), middle, bottom(True))
+
+
+TIME_TICKS = 34  # one for each time that can be chosen
+
+
+def countdown(value, level, state, held=None, added=None, first=None, push=0):
+    """level: how much is left, or the index of the chosen time. held: the number under the finger. added: what the
+    last step added. first: where the time is that was set before, only while the knob turns. push: how many degrees
+    the pointer is over the end."""
     hue = LIGHT if state == "paused" else HOME
     label = {"set": "倒數計時", "running": "倒數中", "paused": "已暫停"}[state]
-    ring = ring_level(level, hue) if state == "set" else ring_progress(level, hue)
-    return overlay(ring, middle_value(label, value), play_button(state == "running", hue))
+    ring = ring_ticks(TIME_TICKS, level, 5, hue) if state == "set" else ring_level(level, hue, first)
+    below = home_button() if state == "running" else text_button({"set": "返回", "paused": "取消"}[state])
+    if held is not None:
+        parts = value.replace(":", " : ").split()
+        hours = len(parts) == 5 and held == 0
+        ring = ring_ticks(24 if hours else 60, int(parts[held]), 6 if hours else 5, hue)
+        return overlay(ring, fields(170, parts, XL if len(parts) < 5 else 68, held, hue, ARROWS, 0.12 if len(parts) < 5 else 0.3), below)
+    size = XL if len(value) < 6 else 68
+    middle = text(C, 84, added or label, S, active(hue) if added else T["text"]) + text(C, 170, value, size, T["text"])
+    if push:  # above the button
+        at = ARC_START + ARC_SWEEP - 4 + push
+        ring = ring[0], ""
+        below += ring_arc(at - 5, at + 5, 46 + LINE, T["bg"]) + ring_arc(at - 4, at + 4, 46, T["text"])
+    return overlay(ring, middle + icon(C, 250, "pause" if state == "running" else "play", 56, active(hue)), below)
+
+
+def timer_left(value, hue):
+    """On Home, at the top: how much time a timer has left."""
+    return block(-32, 32, 180, 36, fill(hue)) + text(C, 20, value, S, ON_ACTIVE)
 
 
 def time_is_up(lit=True):
@@ -1496,7 +1536,7 @@ def pattern_demos():
             below("OK", bottom(True)), below("返回", bottom(False)), below("開始", play_button(False, hue)), below("暫停", play_button(True, hue)),
             below("回 Home", home_button())]),
         "middle-value": ("中間：數值", [
-            middle("有單位", lambda: brightness("亮度", 80)), middle("時間", lambda: countdown("05:00", 0.1, "set"))]),
+            middle("有單位", lambda: brightness("亮度", 80)), middle("時間", lambda: countdown("05:00", 15, "set"))]),
         "middle-options": ("中間：選項", [
             middle("第一個", lambda: select(MODES, 0)), middle("中間", lambda: select(MODES, 2)), middle("最後一個", lambda: select(MODES, 4)),
             ("左右排列，用在下拉欄", settings(1))]),
@@ -1707,13 +1747,23 @@ SCREENS = {
     "control/device-tracker/full-screen": ("Device tracker", lambda: reading("手機", "home-account", SENSOR, "在家")),
     "control/weather/full-screen": ("Weather", weather),
     "settings/list": ("設定與小工具，亮度", lambda: settings(0)),
-    "settings/list-sound": ("設定與小工具，聲音", lambda: settings(1)),
-    "settings/list-countdown": ("設定與小工具，倒數", lambda: settings(2, lambda: info_card(*CARD_B, 1))),
+    "settings/list-countdown": ("設定與小工具，倒數計時", lambda: settings(1, lambda: info_card(*CARD_B, 1))),
+    "settings/list-settings": ("設定與小工具，設定", lambda: settings(2)),
     "settings/list-battery": ("設定與小工具，有電池", lambda: settings(0, power=(80,))),
+    "settings/menu": ("設定清單，亮度", lambda: settings_list(0)),
+    "settings/menu-volume": ("設定清單，音量", lambda: settings_list(3)),
     "settings/brightness": ("螢幕亮度", lambda: brightness("螢幕亮度", 70)),
-    "apps/countdown/set": ("倒數計時，設定時間", lambda: countdown("05:00", 5 / 60, "set")),
+    "settings/volume": ("音量", lambda: slider("音量", "70", "%", 0.7, SENSOR)),
+    "settings/screen-off": ("關閉螢幕", lambda: select(tuple(zip(SCREEN_OFF_TIMES, OPTION_HUES)), 2)),
+    "settings/address": ("後台網址", address),
+    "apps/countdown/set": ("倒數計時，設定時間", lambda: countdown("05:00", 15, "set")),
+    "apps/countdown/set-long": ("倒數計時，設定長時間", lambda: countdown("1:00:00", 25, "set")),
     "apps/countdown/running": ("倒數計時，倒數中", lambda: countdown("03:20", 200 / 300, "running")),
     "apps/countdown/paused": ("倒數計時，暫停", lambda: countdown("03:20", 200 / 300, "paused")),
+    "apps/countdown/held": ("倒數計時，精確調整分鐘", lambda: countdown("03:20", 200 / 300, "running", 0)),
+    "apps/countdown/more": ("倒數計時，從 1 分鐘加到 2 分鐘", lambda: countdown("02:00", 1, "running", added="+1 分鐘", first=1 / 2, push=9)),
+    "apps/countdown/more-again": ("倒數計時，下次再加到 3 分鐘", lambda: countdown("03:00", 1, "running", added="+1 分鐘", first=2 / 3, push=9)),
+    "apps/countdown/home": ("倒數計時，在 Home 上方", lambda: info_card(*CARD_A, 0) + timer_left("03:20", HOME)),
     "apps/countdown/alert": ("倒數計時，時間到", time_is_up),
     "system/offline/home": ("Home，已斷線", offline_home),
     "system/offline/panel": ("Panel，已斷線", offline_panel),

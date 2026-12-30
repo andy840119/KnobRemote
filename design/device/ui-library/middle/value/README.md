@@ -21,8 +21,7 @@
 | 使用者 | 畫面 |
 | --- | --- |
 | [Slider](../../../control/slider/README.md) | [Slider，勾選 Immediately-Apply](../../../control/slider/full-screen.svg)、[Slider，不勾選 Immediately-Apply](../../../control/slider/apply.svg)、[Slider，目標溫度](../../../control/slider/temperature.svg)、[Slider，色溫](../../../control/slider/color-temperature.svg) |
-| [設定與小工具](../../../settings/README.md) | [螢幕亮度](../../../settings/brightness.svg) |
-| [倒數計時](../../../apps/countdown/README.md) | [倒數計時，設定時間](../../../apps/countdown/set.svg)、[倒數計時，倒數中](../../../apps/countdown/running.svg)、[倒數計時，暫停](../../../apps/countdown/paused.svg) |
+| [設定與小工具](../../../settings/README.md) | [螢幕亮度](../../../settings/brightness.svg)、[音量](../../../settings/volume.svg) |
 
 <!-- end -->
 

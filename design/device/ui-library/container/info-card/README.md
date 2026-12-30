@@ -21,6 +21,7 @@
 | 使用者 | 畫面 |
 | --- | --- |
 | [Home](../../../home/README.md) | [燈光](../../../home/light.svg)、[燈光關閉](../../../home/light-off.svg)、[冷氣](../../../home/climate.svg)、[情境](../../../home/button.svg)、[燈光，圖示在左](../../../home/light-icon-left.svg)、[燈光關閉，圖示在左](../../../home/light-off-icon-left.svg)、[冷氣，圖示在左](../../../home/climate-icon-left.svg)、[情境，圖示在左](../../../home/button-icon-left.svg)、[切換 info card，實際速度](../../../home/switch.svg) |
+| [倒數計時](../../../apps/countdown/README.md) | [倒數計時，在 Home 上方](../../../apps/countdown/home.svg) |
 
 <!-- end -->
 

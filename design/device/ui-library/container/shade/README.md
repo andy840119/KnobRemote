@@ -39,7 +39,7 @@
 
 | 使用者 | 畫面 |
 | --- | --- |
-| [設定與小工具](../../../settings/README.md) | [設定與小工具，亮度](../../../settings/list.svg)、[設定與小工具，聲音](../../../settings/list-sound.svg)、[設定與小工具，倒數](../../../settings/list-countdown.svg)、[設定與小工具，有電池](../../../settings/list-battery.svg) |
+| [設定與小工具](../../../settings/README.md) | [設定與小工具，亮度](../../../settings/list.svg)、[設定與小工具，倒數計時](../../../settings/list-countdown.svg)、[設定與小工具，設定](../../../settings/list-settings.svg)、[設定與小工具，有電池](../../../settings/list-battery.svg) |
 
 <!-- end -->
 
