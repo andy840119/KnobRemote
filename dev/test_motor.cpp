@@ -15,8 +15,9 @@ struct Chip : MotorBus {
   enum class Has { LINEAR, ROTATING, NOTHING } has;
   bool answers = true;
   uint8_t reg[256]{};
+  bool open_loop = false;  // at the last push
   uint32_t now = 0, started = 0;
-  std::vector<std::pair<uint32_t, int>> levels;  // when each one was written while the chip plays them
+  std::vector<std::pair<uint32_t, int>> levels;  // when the chip got a new one, -1 is off
 
   explicit Chip(Has has) : has(has) {
     this->reg[0x00] = 0xE0;
@@ -55,8 +56,11 @@ struct Chip : MotorBus {
     if (r == 0x0C && value)
       this->started = this->now;
     this->reg[r] = value;
-    if (r == 0x02 && this->reg[1] == 5)
-      this->levels.emplace_back(this->now, value);
+    if (r == 0x01 && value == 5)
+      this->open_loop = (this->reg[0x1D] & 0x05) == 0x05;
+    const int level = this->reg[1] == 5 ? this->reg[2] : -1;
+    if (level != (this->levels.empty() ? -1 : this->levels.back().second))
+      this->levels.emplace_back(this->now, level);
     return true;
   }
   uint32_t time() override { return this->now * 1000; }
@@ -125,10 +129,7 @@ int main() {
     motor.waveforms.count = 1;
     using Levels = std::vector<std::pair<uint32_t, int>>;
     motor.play(Motor::CUSTOM);
-    expect("a click ends in time, without the main loop", chip.levels == Levels{{0, 255}, {10, 0}});
-    expect("the chip brakes while the motor stops", chip.reg[1] == 5 && !(chip.reg[0x1C] & 0x80));
-    for (int i = 0; i < 10; i++)
-      motor.loop(chip.now += 16);
+    expect("a click ends in time, without the main loop", chip.levels == Levels{{0, 255}, {10, 0}, {20, -1}});
     expect("then it is ready for effects", chip.reg[1] == 0 && chip.reg[0x1C] == 0xF5);
 
     chip.levels.clear();
@@ -136,10 +137,10 @@ int main() {
     motor.waveforms.count = 2;
     motor.waveforms.list[1] = {"", Waveform::Brake::STRONG, 3, {{100, 10}, {0, 60}, {40, 8}}};
     motor.play(Motor::CUSTOM + 1);
-    expect("the main loop goes on during a pause", chip.now == start + 10 && (chip.reg[0x1A] & 0x70) == 0x50);
+    expect("the main loop goes on during a pause", chip.now == start + 20 && (chip.reg[0x1A] & 0x70) == 0x50);
     while (chip.now < start + 150)
       motor.loop(chip.now += 16);
-    expect("two clicks", chip.levels == Levels{{start, 255}, {start + 10, 0}, {start + 70, 102}, {start + 78, 0}});
+    expect("two clicks", chip.levels == Levels{{start, 255}, {start + 10, 0}, {start + 20, -1}, {start + 70, 102}, {start + 78, 0}, {start + 86, -1}});
 
     motor.play(Motor::CUSTOM + 1);
     motor.play(1);
@@ -158,17 +159,15 @@ int main() {
     motor.waveforms.list[0] = {"", Waveform::Brake::MANUAL, 2, {{100, 6}, {-100, 5}}};
     motor.play(Motor::CUSTOM);
     using Levels = std::vector<std::pair<uint32_t, int>>;
-    expect("pushes back after the click", chip.levels == Levels{{0, 0xFF}, {6, 1}, {11, 0x80}});
-    expect("at the frequency of the motor", chip.reg[0x20] == 59 && (chip.reg[0x1D] & 0x05) == 0x05);
-    for (int i = 0; i < 10; i++)
-      motor.loop(chip.now += 16);
+    expect("pushes back after the click", chip.levels == Levels{{0, 0xFF}, {6, 1}, {11, -1}});
+    expect("at the frequency of the motor", chip.reg[0x20] == 59 && chip.open_loop);
     expect("the effects follow the motor again", (chip.reg[0x1D] & 0x05) == 0 && chip.reg[1] == 0);
     chip.reg[0] = 0x60;
     motor.apply();
     chip.levels.clear();
     const uint32_t start = chip.now;
     motor.play(Motor::CUSTOM);
-    expect("a DRV2605 cannot push back", !motor.can_push_back() && chip.levels == Levels{{start, 255}, {start + 6, 0}, {start + 11, 0}});
+    expect("a DRV2605 cannot push back", !motor.can_push_back() && chip.levels == Levels{{start, 255}, {start + 6, 0}, {start + 12, -1}});
   }
   {
     Chip chip(Chip::Has::ROTATING);
@@ -176,7 +175,7 @@ int main() {
     motor.set_linear(false);
     motor.waveforms.count = 1;
     motor.play(Motor::CUSTOM);
-    expect("a rotating motor stops in the middle", chip.levels.front().second == 0xFF && chip.levels.back().second == 0x80);
+    expect("a rotating motor stops", chip.levels.front().second == 0xFF && chip.levels.back() == std::make_pair(10u, -1));
   }
   return failures != 0;
 }

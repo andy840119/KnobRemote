@@ -211,7 +211,7 @@ class Motor {
   static constexpr uint8_t DRV2605L = 7;            // in STATUS
   static constexpr uint8_t OPEN_LOOP = 0x05;        // for a linear motor, and change the level twice per swing
   static constexpr float PERIOD_US = 98.46f;
-  static constexpr int MAX_WAIT_US = 20000, SETTLE_US = 100000;
+  static constexpr int MAX_WAIT_US = 20000;
 
   enum class Step : uint8_t { IDLE, GUESS, BUZZ, FINAL, ROTATING };
 
@@ -232,11 +232,11 @@ class Motor {
            this->bus_->write(OPEN_LOOP_PERIOD, static_cast<uint8_t>(std::lround(2 * half_us / PERIOD_US))) &&
            this->change_(CONTROL3, OPEN_LOOP, OPEN_LOOP);
   }
-  /// Drive the motor at LEVEL. In the bidirectional mode, which the effects need, a linear motor gets nothing
+  /// Prepares the chip to drive the motor at LEVEL, once MODE is MODE_LEVEL. In the bidirectional mode, which the effects need, a linear motor gets nothing
   /// below 0x80, so use the other mode: from 0 to 0xFF. The chip then brakes by itself when the level falls.
   bool use_level_(bool linear) {
     return this->bus_->write(GO, 0) && this->bus_->write(LEVEL, linear ? 0 : 0x80) &&
-           this->change_(CONTROL2, BIDIRECTIONAL, linear ? 0 : BIDIRECTIONAL) && this->bus_->write(MODE, MODE_LEVEL);
+           this->change_(CONTROL2, BIDIRECTIONAL, linear ? 0 : BIDIRECTIONAL);
   }
   bool use_effects_() {
     return this->bus_->write(MODE, 0) && this->bus_->write(LEVEL, 0) &&
@@ -262,37 +262,53 @@ class Motor {
       return;
     }
     this->index_ = 0;
+    this->pushing_ = false;
     this->write_step_();
     this->loop_waveform_();
   }
 
-  /// Sends the strength of the current step, and nothing after the last one
+  /// Pushes as the current step says, or stops the motor for a pause and after the last step
   void write_step_() {
     const int strength = this->index_ < this->waveform_.count ? this->waveform_.steps[this->index_].strength : 0;
-    this->bus_->write(LEVEL, this->both_ways_ ? 0x80 + strength * 127 / 100 : std::max(strength, 0) * 255 / 100);
+    const int level = this->both_ways_ ? 0x80 + strength * 127 / 100 : std::max(strength, 0) * 255 / 100;
     this->step_at_ = this->bus_->time();
+    if (strength > 0 || (strength < 0 && this->both_ways_)) {
+      this->bus_->write(LEVEL, level);
+      if (!this->pushing_)
+        this->bus_->write(MODE, MODE_LEVEL);
+      this->pushing_ = true;
+      this->push_us_ = this->waveform_.steps[this->index_].ms * 1000;
+      return;
+    }
+    if (!this->pushing_)
+      return;
+    // The chip does not become quiet by itself: at level 0 the motor went on shaking until the mode changed, more than
+    // 100 ms on a JC3636F318. So let the chip brake at most as long as it pushed, and then turn its output off.
+    if (!this->both_ways_ && this->waveform_.brake != Waveform::Brake::OFF) {
+      this->bus_->write(LEVEL, 0);
+      this->bus_->wait(std::min(this->push_us_, MAX_WAIT_US));
+    }
+    this->bus_->write(MODE, 0);
+    this->pushing_ = false;
   }
 
   /// Waits for the end of a step when it is near. Longer steps let the main loop go on.
   void loop_waveform_() {
     int waited = 0;
-    while (true) {
-      const bool last = this->index_ >= this->waveform_.count;
-      const int us = last ? SETTLE_US : this->waveform_.steps[this->index_].ms * 1000;
-      const int left = us - static_cast<int>(this->bus_->time() - this->step_at_);
+    while (this->index_ < this->waveform_.count) {
+      const int left =
+          this->waveform_.steps[this->index_].ms * 1000 - static_cast<int>(this->bus_->time() - this->step_at_);
       if (left > 0) {
-        if (last || waited + left > MAX_WAIT_US)
+        // A push has to end in time, but a pause can become a little longer
+        if (left + (this->pushing_ ? 0 : waited) > MAX_WAIT_US)
           return;
         this->bus_->wait(left);
         waited += left;
       }
-      if (last) {
-        this->end_waveform_();
-        return;
-      }
       this->index_++;
       this->write_step_();
     }
+    this->end_waveform_();
   }
 
   void end_waveform_() {
@@ -326,7 +342,7 @@ class Motor {
       this->at_ = now;
       this->samples_ = 0;
       this->sum_ = this->low_ = this->high_ = 0;
-      if (!this->use_level_(true) || !this->bus_->write(LEVEL, 0x80))
+      if (!this->use_level_(true) || !this->bus_->write(LEVEL, 0x80) || !this->bus_->write(MODE, MODE_LEVEL))
         this->finish_(Result::NO_ANSWER);
       return;
     }
@@ -411,7 +427,9 @@ class Motor {
   bool has_period_{false};
   bool playing_{false};
   bool both_ways_{false};  ///< LEVEL can be negative
-  int index_{0};  ///< the current step, or the number of steps while the motor stops
+  bool pushing_{false};
+  int push_us_{0};  ///< the length of the last push
+  int index_{0};    ///< the current step
   uint32_t step_at_{0};
 };
 
