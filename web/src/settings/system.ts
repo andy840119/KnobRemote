@@ -1,4 +1,5 @@
 import { t } from "../common/i18n";
+import { DEMO } from "../common/demo";
 import { h, saveFile, type Children } from "../common/dom";
 import { playSound, restartDevice, sendFirmware } from "./api";
 import { batterySettings } from "./battery";
@@ -134,7 +135,7 @@ function firmware() {
 }
 
 /** The list at the left. Every app with settings of its own gets an entry in the second group. */
-const GROUPS: { name: string; items: { id: SystemItem; name: string; content: () => Children }[] }[] = [
+const GROUPS: { name: string; items: { id: SystemItem; name: string; content?: () => Children }[] }[] = [
   { name: t("設定"), items: [
     { id: "operation", name: t("操作與回饋"), content: operation },
     { id: "screen", name: t("螢幕"), content: screen },
@@ -145,6 +146,10 @@ const GROUPS: { name: string; items: { id: SystemItem; name: string; content: ()
     { id: "firmware", name: t("韌體與維護"), content: firmware }] },
   { name: t("應用程式"), items: [
     { id: "timer", name: t("倒數計時"), content: timerSettings }] },
+  // These have their own part of index.html, shown by index.ts
+  { name: t("工程測試"), items: [
+    { id: "test", name: t("硬體測試") },
+    ...(DEMO ? [] : [{ id: "library" as const, name: "UI library" }])] },
 ];
 
 export function systemView() {
@@ -154,7 +159,7 @@ export function systemView() {
     admin.render();
     document.querySelector<HTMLElement>("#system-list [aria-current=true]")?.focus();
   } }, name);
-  return h("div.sections", {},
+  return h("div.sections", { className: item.content ? "sections" : "sections only-list" },
     h("div", { id: "system-list" }, GROUPS.map(({ name, items }) => h("div.card", { role: "group", "aria-label": name }, h("h3", {}, name), items.map(button)))),
-    h("section.card", { id: `system-${chosen}` }, h("h2", {}, item.name), item.content()));
+    item.content && h("section.card", { id: `system-${chosen}` }, h("h2", {}, item.name), item.content()));
 }

@@ -11,7 +11,7 @@
 #ui-library input:is([type=text], [type=range]) { max-width: 400px; }
 #ui-library .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 #ui-library #library-screen-note { margin-top: 14px; }
-@media (max-width: 1000px) {
+@media (max-width: 1190px) {
   #ui-library { grid-template-columns: 340px minmax(0, 1fr); }
   #library-list { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; }
 }

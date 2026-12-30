@@ -75,7 +75,7 @@ When `components/knob_remote/web/index.html` has a merge conflict, merge the fil
 
 ## Preview of the UI library
 
-**UI library** on the web page shows the parts of [`components/knob_ui/`](../components/knob_ui/README.md) on the
+**System > UI library** on the web page shows the parts of [`components/knob_ui/`](../components/knob_ui/README.md) on the
 device. The knob and the touches work, and nothing is sent to Home Assistant. Use it to look at a part before a screen
 needs it, and to compare styles on the real screen, which looks different from a computer.
 
