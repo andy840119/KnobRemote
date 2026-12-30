@@ -4,7 +4,7 @@
 control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
 and is set up from a web page on the device itself.
 
-> **Status: prototype.** The firmware runs on the first board. It has the pull-down shade with the settings of the device,
+> **Status: in development.** The firmware runs on the first board. It has the pull-down shade with the settings of the device,
 > a web page to set them up, a test for each part of the hardware, and a preview of the
 > [UI library](components/knob_ui/README.md). Home is still empty: pages, controls and the connection to Home Assistant
 > come next, so the pictures and the configuration below show the plan.
@@ -32,7 +32,7 @@ These are design drawings, not photos of a device. The screens are shown in Trad
 
 Every screen is explained in [`design/device/`](design/device/README.md).
 
-Pages, controls and colours are set up in the browser. This is a sketch of the finished page editor:
+Pages, controls and colours are set up in the browser. This is a sketch of the page editor:
 
 <img src="spec/web/images/control-panels.svg" width="700" alt="Page editor: the list of panels and controls, a round preview, and the properties of the selected control">
 
