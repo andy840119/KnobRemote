@@ -1,3 +1,4 @@
+import { t } from "../../common/i18n";
 import type { Brake, Custom, Motor, MotorType, Vibrations } from "../api";
 import { $, h, saveFile } from "../../common/dom";
 import { page, send } from "../page";
@@ -6,8 +7,8 @@ import type { Test } from "./test";
 import { drawRecording, record } from "./vibration-recording";
 import { CUSTOM, MAX_CUSTOMS, MAX_MS, MAX_NAME, MAX_STEPS, readFile, writeFile } from "./vibration-file";
 
-const MOTOR_TYPES: Record<MotorType, string> = { linear: "線性馬達", rotating: "轉子馬達" };
-const BRAKES: Record<Brake, string> = { off: "不煞車", normal: "一般", strong: "強", manual: "反向推（自己設定）" };
+const MOTOR_TYPES: Record<MotorType, string> = { linear: t("hardware_test.vibration.linear_motor"), rotating: t("hardware_test.vibration.rotating_motor") };
+const BRAKES: Record<Brake, string> = { off: t("hardware_test.vibration.brake_off"), normal: t("hardware_test.vibration.brake_normal"), strong: t("hardware_test.vibration.brake_strong"), manual: t("hardware_test.vibration.brake_manual") };
 
 /** What the page shows. Every change goes to the device, which saves it. */
 let shown: Vibrations = { short: 0, long: 0, customs: [] };
@@ -47,17 +48,17 @@ function receive({ short, long, customs }: Motor) {
 // ---------------- Drawing ----------------
 
 function resultText({ checking, ready, result, hz, type }: Motor) {
-  const used = type === result ? "已經套用。" : "目前手動選了另一種。";
-  if (checking) return "檢查中，馬達會震動約 4 秒…";
-  if (result === "linear") return `量到 ${hz.join(" Hz 和 ")} Hz，兩次相近，所以是線性馬達。${used}`;
-  if (result === "rotating") return `沒有固定的共振頻率，應該是轉子馬達。${used}`;
-  if (result === "unknown") return "無法判斷，設定沒有改變。請確認裝置有震動，再檢查一次。";
-  if (result === "no_answer" || !ready) return "震動晶片沒有回應";
-  return "還沒檢查。檢查會量馬達的共振頻率，並校正震動晶片。";
+  const used = type === result ? t("hardware_test.vibration.applied") : t("hardware_test.vibration.other_chosen");
+  if (checking) return t("hardware_test.vibration.checking");
+  if (result === "linear") return t("hardware_test.vibration.is_linear", { hz: hz.join(t("hardware_test.vibration.hz_and")), result: used });
+  if (result === "rotating") return t("hardware_test.vibration.is_rotating", { result: used });
+  if (result === "unknown") return t("hardware_test.vibration.check_failed");
+  if (result === "no_answer" || !ready) return t("hardware_test.vibration.no_answer");
+  return t("hardware_test.vibration.not_checked");
 }
 
 const options = (names: Record<string, string>) => Object.entries(names).map(([value, text]) => h("option", { value }, text));
-const nameOf = (i: number) => shown.customs[i].name || `自訂 ${i + 1}`;
+const nameOf = (i: number) => shown.customs[i].name || t("hardware_test.vibration.custom_number", { number: i + 1 });
 const effectName = (effect: number) => effect >= CUSTOM ? shown.customs[effect - CUSTOM] && nameOf(effect - CUSTOM)
   : Object.values(EFFECT_GROUPS).map((effects) => effects[effect]).find(Boolean);
 
@@ -66,7 +67,7 @@ function drawChoices() {
   for (const key of ["short", "long"] as const) {
     const list = $<HTMLSelectElement>(`motor-${key}`);
     list.replaceChildren(
-      ...(shown.customs.length ? [h("optgroup", { label: "自訂" }, shown.customs.map((_, i) => h("option", { value: CUSTOM + i }, nameOf(i))))] : []),
+      ...(shown.customs.length ? [h("optgroup", { label: t("hardware_test.vibration.custom") }, shown.customs.map((_, i) => h("option", { value: CUSTOM + i }, nameOf(i))))] : []),
       ...Object.entries(EFFECT_GROUPS).map(([label, effects]) =>
         h("optgroup", { label }, Object.entries(effects).map(([id, name]) => h("option", { value: id }, `${id}　${name}`)))));
     list.value = String(shown[key]);
@@ -76,18 +77,18 @@ function drawChoices() {
 function stepView(i: number, j: number) {
   const { steps } = shown.customs[i], step = steps[j];
   const strength = h("span", {}, `${step[0]}%`);
-  return h("div.step", { role: "group", "aria-label": `第 ${j + 1} 段` },
-    h("span.muted.small", {}, `第 ${j + 1} 段`),
-    h("label", {}, "力道 ", h("input", { type: "range", min: canPushBack(shown.customs[i].brake) ? -100 : 0, max: 100, step: 5, value: step[0],
+  return h("div.step", { role: "group", "aria-label": t("hardware_test.vibration.step", { number: j + 1 }) },
+    h("span.muted.small", {}, t("hardware_test.vibration.step", { number: j + 1 })),
+    h("label", {}, `${t("hardware_test.vibration.strength")} `, h("input", { type: "range", min: canPushBack(shown.customs[i].brake) ? -100 : 0, max: 100, step: 5, value: step[0],
       oninput: (e: Event) => { strength.textContent = `${(e.target as HTMLInputElement).value}%`; },
       onchange: (e: Event) => { step[0] = (e.target as HTMLInputElement).valueAsNumber; save(); } }), strength),
-    h("label", {}, "時間 ", h("input", { type: "number", min: 1, max: MAX_MS, value: step[1], onchange: (e: Event) => {
+    h("label", {}, `${t("common.time")} `, h("input", { type: "number", min: 1, max: MAX_MS, value: step[1], onchange: (e: Event) => {
       const input = e.target as HTMLInputElement;
       step[1] = Math.min(MAX_MS, Math.max(1, Math.round(input.valueAsNumber) || 1));
       input.value = String(step[1]);
       save();
     } }), " ms"),
-    h("button", { disabled: steps.length === 1, "aria-label": `移除第 ${j + 1} 段`, onclick: () => { steps.splice(j, 1); save(); drawCustoms(); } }, "移除"));
+    h("button", { disabled: steps.length === 1, "aria-label": t("hardware_test.vibration.remove_step", { number: j + 1 }), onclick: () => { steps.splice(j, 1); save(); drawCustoms(); } }, t("hardware_test.vibration.remove")));
 }
 
 function editor(i: number) {
@@ -97,27 +98,27 @@ function editor(i: number) {
   brake.value = custom.brake;
   brake.querySelector<HTMLOptionElement>("[value=manual]")!.disabled = !page.state?.motor?.can_push_back;
   return h("div.editor", {},
-    h("label.field", {}, "名稱", h("input", { type: "text", maxLength: MAX_NAME, value: custom.name, placeholder: `自訂 ${i + 1}`, onchange: (e: Event) => {
+    h("label.field", {}, t("common.name"), h("input", { type: "text", maxLength: MAX_NAME, value: custom.name, placeholder: t("hardware_test.vibration.custom_number", { number: i + 1 }), onchange: (e: Event) => {
       custom.name = (e.target as HTMLInputElement).value.trim();
       $(`custom-name-${i}`).textContent = nameOf(i);
       save();
       drawChoices();
     } })),
     custom.steps.map((_, j) => stepView(i, j)),
-    h("label.field.brake", {}, "煞車", brake),
+    h("label.field.brake", {}, t("hardware_test.vibration.brake"), brake),
     h("div.actions", {},
-      h("button", { disabled: custom.steps.length >= MAX_STEPS, onclick: () => { custom.steps.push([...custom.steps[custom.steps.length - 1]]); save(); drawCustoms(); } }, "加一段"),
-      h("button", { disabled: isUsed, onclick: () => remove(i) }, isUsed ? "使用中，不能刪除" : "刪除這組")));
+      h("button", { disabled: custom.steps.length >= MAX_STEPS, onclick: () => { custom.steps.push([...custom.steps[custom.steps.length - 1]]); save(); drawCustoms(); } }, t("hardware_test.vibration.add_step")),
+      h("button", { disabled: isUsed, onclick: () => remove(i) }, isUsed ? t("hardware_test.vibration.in_use") : t("hardware_test.vibration.remove_custom"))));
 }
 
 function drawCustoms() {
-  $("customs").replaceChildren(...shown.customs.map((_, i) => h("div.custom", { role: "group", "aria-label": `自訂 ${i + 1}` },
+  $("customs").replaceChildren(...shown.customs.map((_, i) => h("div.custom", { role: "group", "aria-label": t("hardware_test.vibration.custom_number", { number: i + 1 }) },
     h("div.effect", {}, h("span", { id: `custom-name-${i}` }, nameOf(i)),
-      h("button", { "aria-expanded": String(open === i), onclick: () => { open = open === i ? -1 : i; drawCustoms(); } }, open === i ? "收起" : "編輯"),
-      h("button", { onclick: () => play(CUSTOM + i) }, "測試")),
+      h("button", { "aria-expanded": String(open === i), onclick: () => { open = open === i ? -1 : i; drawCustoms(); } }, open === i ? t("hardware_test.vibration.close") : t("hardware_test.vibration.edit")),
+      h("button", { onclick: () => play(CUSTOM + i) }, t("hardware_test.vibration.test"))),
     open === i && editor(i))));
   $<HTMLButtonElement>("custom-add").disabled = shown.customs.length >= MAX_CUSTOMS;
-  $("custom-add").textContent = open >= 0 ? "複製成新的一組" : "加一組";
+  $("custom-add").textContent = open >= 0 ? t("hardware_test.vibration.copy") : t("hardware_test.vibration.add");
 }
 
 function drawVibrations() {
@@ -128,13 +129,13 @@ function drawVibrations() {
 
 function drawMotor(motor: Motor) {
   $("motor-result").textContent = resultText(motor);
-  $("motor-calibrated").textContent = motor.calibrated ? "已校正" : "未校正";
+  $("motor-calibrated").textContent = motor.calibrated ? t("hardware_test.vibration.calibrated") : t("hardware_test.vibration.not_calibrated");
   $<HTMLFieldSetElement>("motor-controls").disabled = motor.checking;
   const type = $<HTMLSelectElement>("motor-type");
   if (type.dataset.shown !== motor.type) type.value = type.dataset.shown = motor.type;
   $("customs").classList.toggle("rotating", motor.type === "rotating");
   const hz = frequency(motor);
-  $("swing").textContent = hz ? `這顆馬達擺動一次約 ${(1000 / hz).toFixed(1)} ms。` : "";
+  $("swing").textContent = hz ? t("hardware_test.vibration.swing", { ms: (1000 / hz).toFixed(1) }) : "";
   receive(motor);
   drawRecording(motor.recording, hz);
 }
@@ -188,16 +189,16 @@ async function importFile(file: File) {
   const motor = page.state?.motor;
   const result = readFile(await file.text());
   if (typeof result === "string") {
-    $("file-message").textContent = `沒有匯入：${result}`;
+    $("file-message").textContent = t("hardware_test.vibration.file.refused", { reason: result });
     return;
   }
   old = shown;
-  const other = motor && motor.type !== result.motor ? `這個檔案是在${MOTOR_TYPES[result.motor]}上做的，這裡是${MOTOR_TYPES[motor.type]}，手感會不同。` : "";
-  replace(result.vibrations, `已匯入 ${result.vibrations.customs.length} 組自訂震動。${other}`);
+  const other = motor && motor.type !== result.motor ? t("hardware_test.vibration.file.other_motor", { from: MOTOR_TYPES[result.motor], here: MOTOR_TYPES[motor.type] }) : "";
+  replace(result.vibrations, t("hardware_test.vibration.file.imported", { count: result.vibrations.customs.length }) + other);
 }
 
 export const vibration: Test = {
-  name: "震動",
+  name: t("common.vibration"),
   picture: () => [],
   setup() {
     $("vibrate-short").onclick = $("motor-short-play").onclick = () => { played = shown.short; queue("vibrate_short"); };
@@ -228,7 +229,7 @@ export const vibration: Test = {
       if (!old) return;
       const before = old;
       old = null;
-      replace(before, "已復原");
+      replace(before, t("hardware_test.vibration.file.undone"));
     };
   },
   draw({ motor }) {

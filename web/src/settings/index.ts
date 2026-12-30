@@ -1,5 +1,5 @@
 // The settings page of a KnobRemote device. Layout: spec/web/.
-import { t } from "../common/i18n";
+import { language, t, useLanguage } from "../common/i18n";
 import { DEMO } from "../common/demo";
 import { $, find, h } from "../common/dom";
 import { hideTests, setupTests, showTests } from "../hardware-test";
@@ -14,8 +14,8 @@ import { complete, systemView } from "./system";
 
 const applyButton = () => $<HTMLButtonElement>("apply");
 const setStatus = (text: string) => { $("status").textContent = text; };
-const TABS = { shade: t("下拉欄"), system: "System" };
-const APPLYING = t("正在套用…");
+const TABS = { shade: t("shade.title"), system: "System" };
+const APPLYING = t("apply.applying");
 
 // ---------------------------------------------------------------- Drawing
 
@@ -26,8 +26,8 @@ function refresh() {
   }
   const dirty = isDirty(), refused = store.deviceErrors.length > 0 && !store.config.shade.some(shadeError);
   applyButton().disabled = !dirty;
-  setStatus(refused ? t("裝置沒有接受設定：") + store.deviceErrors.map((e) => ERRORS[e.code] ?? e.code).join(t("、"))
-    : dirty ? t("有未套用的修改") : t("設定和裝置相同"));
+  setStatus(refused ? t("apply.refused") + store.deviceErrors.map((e) => ERRORS[e.code] ?? e.code).join(t("common.list_separator"))
+    : dirty ? t("apply.changed") : t("apply.unchanged"));
 }
 
 /** The item that is open on the device, while the tab of the shade is open here */
@@ -63,14 +63,14 @@ async function apply() {
   if (name && !validHostName(name)) {
     store.view = { tab: "system", system: "name" };
     render();
-    setStatus(t("還有需要修正的地方，沒有送出"));
+    setStatus(t("apply.has_errors"));
     return;
   }
   const badItem = store.config.shade.find(shadeError);
   if (badItem) {
     store.view = { tab: "shade", shade: badItem.id };
     render();
-    setStatus(t("還有需要修正的地方，沒有送出"));
+    setStatus(t("apply.has_errors"));
     return;
   }
   const body = JSON.stringify(store.config);
@@ -87,10 +87,11 @@ async function apply() {
       if (onDevice !== null) showShade(onDevice);  // new settings close it
     }
     refresh();
-    if (!isDirty()) setStatus(DEMO ? t("已套用（示範，沒有裝置）") : t("已套用"));
+    if (!isDirty() && useLanguage(store.config.system.language)) return;
+    if (!isDirty()) setStatus(DEMO ? t("apply.applied_demo") : t("apply.applied"));
   } catch {
     refresh();
-    setStatus(t("連不上裝置，設定還沒有套用"));
+    setStatus(t("apply.disconnected"));
   }
 }
 
@@ -114,11 +115,11 @@ async function pollStatus() {
     const first = !store.device.name;
     store.device = await readStatus();
     takeFromDevice();
-    if (first ) render();  // now it is known what the device has
-    $("link").textContent = t("已連上裝置");
+    if (first) render();  // now it is known what the device has
+    $("link").textContent = t("connection.connected");
     $("link").classList.add("on");
   } catch {
-    $("link").textContent = t("連不上裝置");
+    $("link").textContent = t("common.disconnected");
     $("link").classList.remove("on");
   }
   setTimeout(pollStatus, 5000);
@@ -133,13 +134,15 @@ export async function startSettings() {
   try {
     const loaded = DEMO ? example() : await readConfig();
     store.config = complete(loaded);
+    if (DEMO) store.config.system.language = language;
+    else if (useLanguage(store.config.system.language)) return;
     store.saved = JSON.stringify(store.config);
     render();
   } catch {
-    $("main").textContent = t("讀不到裝置的設定，請重新整理。");
+    $("main").textContent = t("connection.settings_unreadable");
     applyButton().disabled = true;
   }
-  if (DEMO) $("link").textContent = t("示範模式，沒有連接裝置");
+  if (DEMO) $("link").textContent = t("connection.demo");
   else {
     pollStatus();
     // Another page may have opened the preview

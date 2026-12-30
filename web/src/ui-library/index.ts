@@ -1,5 +1,6 @@
 // Shows parts of the UI library on the device, with values from here. The device decides what is shown, so every open
 // page and the device agree. Nothing here is a setting.
+import { t } from "../common/i18n";
 import icons from "../../../components/knob_remote/icons.json";
 import { $, choices, h, svg } from "../common/dom";
 import { isMeasuring, onMeasuring, pausedNote } from "../debug";
@@ -13,8 +14,8 @@ import "./style.css";
 const POLL_MS = 300;
 const MEASURING_POLL_MS = 1000;  // disturbs the device less
 const OPERATIONS: Partial<Record<Operation, string>> = {
-  turn_left: "往左轉", turn_right: "往右轉", tap_middle: "點中間", tap_button: "點按鈕", swipe_left: "左滑", swipe_right: "右滑", swipe_up: "上滑",
-  swipe_down: "下滑", enter: "播放進場", leave: "播放退場",
+  turn_left: t("ui_library.operations.turn_left"), turn_right: t("ui_library.operations.turn_right"), tap_middle: t("ui_library.operations.tap_middle"), tap_button: t("ui_library.operations.tap_button"), swipe_left: t("ui_library.operations.swipe_left"), swipe_right: t("ui_library.operations.swipe_right"), swipe_up: t("ui_library.operations.swipe_up"),
+  swipe_down: t("ui_library.operations.swipe_down"), enter: t("ui_library.operations.play_enter"), leave: t("ui_library.operations.play_leave"),
 };
 
 /** The views where an operation does something. "panel" stands for all of them. */
@@ -38,7 +39,7 @@ async function send(command: Command) {
     library = await readLibrary();
     message("");
   } catch {
-    message("裝置沒有收到，請再試一次");
+    message(t("common.not_received"));
   }
   sending--;
   draw();
@@ -68,7 +69,7 @@ async function poll(id: number) {
     if (!answer.active) await sendLibrary({ active: true });  // the device was started again
     message("");
   } catch {
-    message("連不上裝置，正在重試");
+    message(t("common.reconnecting"));
   }
   if (!sending) draw();  // not over what the person has just chosen
   setTimeout(() => poll(id), isMeasuring() ? MEASURING_POLL_MS : POLL_MS);
@@ -86,7 +87,7 @@ function drawExamples(kind: Kind, key = CUSTOM) {
   if (list.dataset.shown !== kind) {
     list.dataset.shown = kind;
     list.replaceChildren(...Object.entries(EXAMPLES[kind]).map(([value, { name }]) => h("option", { value }, name)),
-      h("option", { value: CUSTOM, disabled: true, hidden: true }, "自訂"));
+      h("option", { value: CUSTOM, disabled: true, hidden: true }, t("ui_library.custom")));
   }
   setInput("library-example", key);
 }
@@ -99,8 +100,8 @@ function draw() {
   if (kind !== "overlay") lastValues[kind] = { view: now.view };
   choices("library-list", KINDS, kind, (next) => { if (library && next !== kindOf(library)) send(lastValues[next]); });
   drawExamples(kind, example?.[0]);
-  $("library-parts").textContent = partNames(now).join("、");
-  $("library-try").textContent = [panel && UX_HOW[now.ux], example?.[1].try ?? "自己選的組合。"].filter(Boolean).join("");
+  $("library-parts").textContent = partNames(now).join(t("common.list_separator"));
+  $("library-try").textContent = [panel && UX_HOW[now.ux], example?.[1].try ?? t("ui_library.custom_description")].filter(Boolean).join("");
   choices("library-ux", UX, now.ux, (ux) => send({ ux }));
   $("library-canvas").hidden = !now.screen;
   $("library-screen-note").hidden = !now.screen;
@@ -123,7 +124,7 @@ function draw() {
   $<HTMLInputElement>("library-charging").checked = now.on;
   $<HTMLInputElement>("library-no-hue").checked = now.hue < 0;
   if (now.hue >= 0) setInput("library-hue", String(now.hue));
-  $("library-hue-value").textContent = now.hue < 0 ? "沒有顏色" : `${now.hue}°`;
+  $("library-hue-value").textContent = now.hue < 0 ? t("ui_library.no_color") : `${now.hue}°`;
   setInput("library-level", String(now.level));
   $("library-level-value").textContent = `${now.level}%`;
   setInput("library-text", now.text);
@@ -131,7 +132,7 @@ function draw() {
     button.setAttribute("aria-pressed", String(button.dataset.key === now.icon));
 
   const log = $("library-log"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  log.textContent = now.events.map(describe).join("\n") || "轉動旋鈕或點螢幕，這裡會出現元件收到的操作。";
+  log.textContent = now.events.map(describe).join("\n") || t("ui_library.events.empty");
   if (atEnd) log.scrollTop = log.scrollHeight;
 }
 
@@ -148,49 +149,49 @@ const checkbox = (id: string, label: string, props: Record<string, unknown>) =>
 function build() {
   const checked = (event: Event) => (event.target as HTMLInputElement).checked;
   $("ui-library").append(
-    h("div.card", { id: "library-list", "aria-label": "UI 的種類" }),
+    h("div.card", { id: "library-list", "aria-label": t("ui_library.kinds.title") }),
     h("section.card", {},
       h("div.device-picture", { id: "library-picture" },
-        h("canvas", { id: "library-canvas", width: 360, height: 360, role: "img", "aria-label": "裝置的畫面" }),
+        h("canvas", { id: "library-canvas", width: 360, height: 360, role: "img", "aria-label": t("common.device_screen") }),
         pausedNote()),
       h("p.bad.small", { id: "library-message", role: "status" }),
       h("p", { id: "library-try" }),
-      h("h3", {}, h("label", { htmlFor: "library-brightness" }, "裝置的螢幕亮度"), " ", h("span", { id: "library-brightness-value" })),
+      h("h3", {}, h("label", { htmlFor: "library-brightness" }, t("ui_library.screen_brightness")), " ", h("span", { id: "library-brightness-value" })),
       h("input", { type: "range", id: "library-brightness", min: "1", max: "100", oninput: (event: Event) => sendBrightness(Number((event.target as HTMLInputElement).value)) }),
-      h("p.muted.small", {}, "只在這個頁面使用，離開這一頁會恢復。上面的畫面不會跟著變暗。"),
-      h("p.muted.small", {}, "可以直接操作裝置，或用這些按鈕："),
+      h("p.muted.small", {}, t("ui_library.screen_brightness_description")),
+      h("p.muted.small", {}, t("ui_library.operations.description")),
       h("div.actions", { id: "library-operations" }, (Object.entries(OPERATIONS) as [Operation, string][]).map(([key, name]) =>
         h("button", { "data-key": key, "data-views": OPERATED_IN[key], onclick: () => send({ do: key }) }, name))),
       h("div", { id: "library-screen-note" },
-        checkbox("library-live", "在這裡顯示裝置的畫面", { checked: true, onchange: () => { forgetScreen(); draw(); } }),
-        h("p.muted.small", {}, "畫面每秒約更新 2 次。傳送畫面會佔用裝置，所以開啟 FPS 計數器、持續重畫或錄製時會暫停。")),
-      h("h3", {}, "收到的操作"),
+        checkbox("library-live", t("ui_library.live.show"), { checked: true, onchange: () => { forgetScreen(); draw(); } }),
+        h("p.muted.small", {}, t("ui_library.live.description"))),
+      h("h3", {}, t("ui_library.events.title")),
       h("pre", { id: "library-log", tabindex: "0" })),
     h("section.card", { id: "library-content" },
-      h("h2", {}, "預覽內容"),
-      h("p.muted.small", {}, "只用來測試元件，不會儲存，也不會改變任何設定。"),
-      h("label.field", {}, "範例", h("select", { id: "library-example", onchange: (event: Event) => {
+      h("h2", {}, t("ui_library.content")),
+      h("p.muted.small", {}, t("ui_library.content_description")),
+      h("label.field", {}, t("ui_library.example"), h("select", { id: "library-example", onchange: (event: Event) => {
         if (library) send(EXAMPLES[kindOf(library)][(event.target as HTMLSelectElement).value].values);
       } })),
-      h("p.muted.small", {}, "使用的元件：", h("span", { id: "library-parts" })),
+      h("p.muted.small", {}, t("ui_library.parts"), h("span", { id: "library-parts" })),
       h("div", { "data-views": "overlay" },
-        select("library-ring", "外圈", RINGS, (ring) => send({ ring } as Command)),
-        select("library-middle", "中間", MIDDLES, (middle) => send({ middle } as Command)),
-        select("library-button", "按鈕", BUTTONS, (button) => send({ button } as Command)),
-        checkbox("library-check", "需要套用（middle-check）", { onchange: (event: Event) => send({ check: checked(event) }) })),
-      h("div", { "data-views": "panel" }, h("h3", {}, "操作方式"), h("div.actions", { id: "library-ux" })),
+        select("library-ring", t("ui_library.ring"), RINGS, (ring) => send({ ring } as Command)),
+        select("library-middle", t("ui_library.middle"), MIDDLES, (middle) => send({ middle } as Command)),
+        select("library-button", t("ui_library.button"), BUTTONS, (button) => send({ button } as Command)),
+        checkbox("library-check", t("ui_library.needs_check"), { onchange: (event: Event) => send({ check: checked(event) }) })),
+      h("div", { "data-views": "panel" }, h("h3", {}, t("ui_library.ux.title")), h("div.actions", { id: "library-ux" })),
       h("div", { "data-views": "overlay panel card card_text home" },
-        range("library-hue", 360, "色相", (hue) => send({ hue })),
-        checkbox("library-no-hue", "沒有顏色", { onchange: (event: Event) => send({ hue: checked(event) ? -1 : Number($<HTMLInputElement>("library-hue").value) }) })),
+        range("library-hue", 360, t("common.hue"), (hue) => send({ hue })),
+        checkbox("library-no-hue", t("ui_library.no_color"), { onchange: (event: Event) => send({ hue: checked(event) ? -1 : Number($<HTMLInputElement>("library-hue").value) }) })),
       h("div", { "data-views": "overlay card shade" },
-        range("library-level", 100, "數值", (level) => send({ level }))),
+        range("library-level", 100, t("ui_library.value"), (level) => send({ level }))),
       h("div", { "data-views": "shade" },
-        h("p.muted.small", {}, "數值是電池的電量，20% 以下是紅色。"),
-        checkbox("library-charging", "正在充電", { onchange: (event: Event) => send({ on: checked(event) }) })),
+        h("p.muted.small", {}, t("ui_library.battery_description")),
+        checkbox("library-charging", t("ui_library.charging"), { onchange: (event: Event) => send({ on: checked(event) }) })),
       h("div", { "data-views": "overlay card card_text" },
-        h("h3", {}, h("label", { htmlFor: "library-text" }, "文字")),
+        h("h3", {}, h("label", { htmlFor: "library-text" }, t("ui_library.text"))),
         h("input", { type: "text", id: "library-text", maxLength: 20, onchange: (event: Event) => send({ text: (event.target as HTMLInputElement).value }) }),
-        h("h3", {}, "圖示"),
+        h("h3", {}, t("common.icon")),
         h("div", { id: "library-icons" }, Object.entries(icons).map(([name, { path }]) =>
           h("button", { "data-key": name, title: name, "aria-label": name, onclick: () => send({ icon: name }) },
             svg("svg", { viewBox: "0 0 24 24" }, svg("path", { d: path }))))))));

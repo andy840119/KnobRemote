@@ -12,12 +12,12 @@ import { admin, shadeItem, store } from "./store";
 
 /** As look_of() in remote.cpp */
 const LOOKS: Record<ShadeType, [name: string, hint: string, icon: string, hue: number]> = {
-  settings: [t("設定"), t("一個清單，裡面有下面的每一項設定"), "cog", -1],
-  brightness: [t("亮度"), t("調整螢幕亮度，夜間調整的是夜間亮度"), "brightness-6", 45],
-  screen_off: [t("關閉螢幕"), t("選擇多久沒有操作就關閉螢幕"), "sleep", 250],
-  vibration: [t("震動"), t("點一下開啟或關閉"), "vibrate", 320],
-  sound: [t("音量"), t("調整音量，轉到 0 就是靜音"), "volume-high", 175],
-  address: [t("後台網址"), t("顯示這個網頁的網址"), "web", 130],
+  settings: [t("common.settings"), t("shade.items.settings.description"), "cog", -1],
+  brightness: [t("common.brightness"), t("shade.items.brightness.description"), "brightness-6", 45],
+  screen_off: [t("common.screen_off"), t("shade.items.screen_off.description"), "sleep", 250],
+  vibration: [t("common.vibration"), t("shade.items.vibration.description"), "vibrate", 320],
+  sound: [t("common.volume"), t("shade.items.volume.description"), "volume-high", 175],
+  address: [t("shade.items.address.name"), t("shade.items.address.description"), "web", 130],
 };
 const nameOf = (item: ShadeItem) => LOOKS[item.type]?.[0] || item.type;
 const iconOf = (item: ShadeItem) => LOOKS[item.type]?.[2];
@@ -33,16 +33,16 @@ function valueOf(item: ShadeItem) {
   const { system } = store.config, seconds = system.screen_timeout;
   switch (item.type) {
     case "brightness": return `${system.brightness}%`;
-    case "screen_off": return !seconds ? t("永不") : seconds % 60 ? t`${seconds} 秒` : t`${seconds / 60} 分鐘`;
-    case "vibration": return system.vibration ? t("開啟") : t("關閉");
-    case "sound": return system.volume ? `${system.volume}%` : t("靜音");
+    case "screen_off": return !seconds ? t("shade.preview.never") : seconds % 60 ? t("common.duration_seconds", { count: seconds }) : t("common.duration_minutes", { count: seconds / 60 });
+    case "vibration": return system.vibration ? t("common.on") : t("common.off");
+    case "sound": return system.volume ? `${system.volume}%` : t("common.muted");
     default: return nameOf(item);
   }
 }
 
 export function shadeView() {
-  return h("div.columns", {}, h("div.card", {}, h("h2", {}, t("下拉欄")),
-      h("p.muted.small", {}, t("在裝置上往下滑會出現。順序就是轉旋鈕切換的順序，打開時先顯示第 1 個。")), !DEMO && h("p.muted.small", {}, t("打開這個分頁時，裝置也會打開下拉欄，並跟著顯示選到的項目，可以直接在裝置上試。修改後要先套用。")), h("div", { id: "shade-list" })),
+  return h("div.columns", {}, h("div.card", {}, h("h2", {}, t("shade.title")),
+      h("p.muted.small", {}, t("shade.description")), !DEMO && h("p.muted.small", {}, t("shade.follows_device")), h("div", { id: "shade-list" })),
     h("div.middle", {}, h("div", { id: "preview" }), h("div", { id: "notes" })), h("div.card", { id: "properties" }, properties()));
 }
 
@@ -52,9 +52,9 @@ export function shadeRows(): HTMLElement[] {
     const error = shadeError(item);
     return sortable(h("div.row.item" + (item === shadeItem() ? ".selected" : ""), {}, h("span.number", {}, String(i + 1)),
       h("button.name", { onclick: () => { store.view.shade = item.id; admin.render(); } }, nameOf(item)),
-      error ? h("span.bad", { title: ERRORS[error] ?? error }, "!") : isMissing(item.type) && h("span.warned", { title: t("這個裝置沒有這個功能，不會顯示") }, "!")),
+      error ? h("span.bad", { title: ERRORS[error] ?? error }, "!") : isMissing(item.type) && h("span.warned", { title: t("shade.not_supported") }, "!")),
     shade, item, grip());
-  }), h("button", { disabled: !unused().length, onclick: addItem }, t("+ 新增項目"))];
+  }), h("button", { disabled: !unused().length, onclick: addItem }, t("shade.add_item_button"))];
 }
 
 function addItem() {
@@ -66,18 +66,18 @@ function addItem() {
     closeDialog();
     admin.render();
   } }, h("b", {}, LOOKS[type][0]), h("br", {}), h("span.muted.small", {}, LOOKS[type][1]));
-  dialog(t("新增項目"), h("div.choices", {}, unused().map(choice)),
-    h("div.actions", {}, h("button", { onclick: closeDialog }, t("取消"))));
+  dialog(t("shade.add_item"), h("div.choices", {}, unused().map(choice)),
+    h("div.actions", {}, h("button", { onclick: closeDialog }, t("common.cancel"))));
 }
 
 function properties(): Children[] {
   const item = shadeItem(), { shade } = store.config;
-  if (!item) return [h("p.muted", {}, t("清單是空的時候，裝置只顯示「設定」。"))];
+  if (!item) return [h("p.muted", {}, t("shade.empty"))];
   return [h("h3", {}, LOOKS[item.type]?.[0] ?? item.type), h("p.muted.small", {}, LOOKS[item.type]?.[1]),
     h("div.actions", {}, h("button.danger", { onclick: () => confirmDelete(nameOf(item), () => {
       store.view.shade = shade[shade.indexOf(item) + 1]?.id;
       shade.splice(shade.indexOf(item), 1);
-    }) }, t("刪除")))];
+    }) }, t("common.delete")))];
 }
 
 /** The same numbers as in knob_ui/theme.h */
@@ -106,7 +106,7 @@ export function drawShadePreview() {
     const angle = (i - (shown.length - 1) / 2) * 9, half = i === at ? 3 : 1.5;
     inside.append(arc(angle - half, angle + half, 180, i === at ? 26 : 16, i === at ? front : muted));
   }
-  const picture = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t("下拉欄的預覽") },
+  const picture = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t("shade.preview.title") },
     svg("clipPath", { id: "shade-screen" }, svg("circle", { cx: C, cy: C, r: 180 })),
     svg("circle", { cx: C, cy: C, r: 184, fill: bg, stroke: "#6b737d", "stroke-width": 2 }), inside);
   picture.addEventListener("click", (event) => {
@@ -114,7 +114,7 @@ export function drawShadePreview() {
     if (id && id !== chosen?.id) { store.view.shade = id; admin.render(); }
   });
   $("preview").replaceChildren(picture);
-  if (error) notes.push(h("p.message.error", {}, `${nameOf(chosen)}${t("：")}${ERRORS[error] ?? error}`));
-  else if (chosen && isMissing(chosen.type)) notes.push(h("p.message", {}, t("這個裝置沒有這個功能，不會顯示")));
+  if (error) notes.push(h("p.message.error", {}, `${nameOf(chosen)}${t("common.colon")}${ERRORS[error] ?? error}`));
+  else if (chosen && isMissing(chosen.type)) notes.push(h("p.message", {}, t("shade.not_supported")));
   $("notes").replaceChildren(...notes);
 }

@@ -1,4 +1,5 @@
 // The file with the vibrations of a knob, see knobs/JC3636F318/vibration.md
+import { t } from "../../common/i18n";
 import type { Brake, Custom, Motor, MotorType, Vibrations } from "../api";
 
 /** As in the firmware, motor.h. The name has to fit in 31 bytes, 3 for each Chinese character. */
@@ -29,19 +30,19 @@ export function readFile(text: string): { motor: MotorType; vibrations: Vibratio
   try {
     file = JSON.parse(text);
   } catch {
-    return "這不是 JSON 檔案";
+    return t("hardware_test.vibration.file.not_json");
   }
-  if (file?.format !== FORMAT) return "這不是震動設定的檔案";
-  if (file.version !== VERSION) return "檔案的版本不支援";
-  if (!TYPES.includes(file.motor?.type)) return "馬達的種類不正確";
-  if (!Array.isArray(file.customs) || file.customs.length > MAX_CUSTOMS) return `自訂震動最多 ${MAX_CUSTOMS} 組`;
+  if (file?.format !== FORMAT) return t("hardware_test.vibration.file.other_format");
+  if (file.version !== VERSION) return t("hardware_test.vibration.file.other_version");
+  if (!TYPES.includes(file.motor?.type)) return t("hardware_test.vibration.file.bad_motor");
+  if (!Array.isArray(file.customs) || file.customs.length > MAX_CUSTOMS) return t("hardware_test.vibration.file.too_many", { count: MAX_CUSTOMS });
   const customs: Custom[] = [];
   for (const item of file.customs) {
     const custom = readCustom(item);
-    if (!custom) return `第 ${customs.length + 1} 組自訂震動不正確`;
+    if (!custom) return t("hardware_test.vibration.file.bad_custom", { number: customs.length + 1 });
     customs.push(custom);
   }
   const exists = (effect: unknown) => isWhole(effect, 1, MAX_EFFECT) || isWhole(effect, CUSTOM, CUSTOM + customs.length - 1);
-  if (!exists(file.short) || !exists(file.long)) return "短震動或長震動不正確";
+  if (!exists(file.short) || !exists(file.long)) return t("hardware_test.vibration.file.bad_choice");
   return { motor: file.motor.type, vibrations: { short: file.short, long: file.long, customs } };
 }

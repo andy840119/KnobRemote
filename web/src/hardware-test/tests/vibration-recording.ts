@@ -1,4 +1,5 @@
 // Shows how long the motor really moves, from what the microphones hear
+import { t } from "../../common/i18n";
 import type { Recording } from "../api";
 import { $, h, svg } from "../../common/dom";
 
@@ -37,7 +38,7 @@ function chart(samples: number[], rate: number, { start, ms }: Move) {
   const first = Math.max(0, start - Math.round((BEFORE_MS * rate) / 1000)), count = Math.round((SHOWN_MS * rate) / 1000);
   const x = (i: number) => ((i - first) / count) * WIDTH;
   const points = samples.slice(first, first + count).map((sample, i) => `${x(first + i).toFixed(1)},${(HEIGHT / 2 - (sample / 100) * (HEIGHT / 2 - 2)).toFixed(1)}`);
-  return svg("svg", { class: "wave", viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "img", "aria-label": `${SHOWN_MS} ms 的波形` },
+  return svg("svg", { class: "wave", viewBox: `0 0 ${WIDTH} ${HEIGHT}`, role: "img", "aria-label": t("hardware_test.vibration.record.chart", { ms: SHOWN_MS }) },
     svg("rect", { x: x(start), y: 0, width: ((ms * rate) / 1000 / count) * WIDTH, height: HEIGHT }),
     svg("polyline", { points: points.join(" ") }));
 }
@@ -45,13 +46,15 @@ function chart(samples: number[], rate: number, { start, ms }: Move) {
 function show({ samples = [], rate = 1, loudness = 0 }: Recording, hz: number) {
   const move = findMove(samples, rate);
   if (!move) {
-    $("record-message").textContent = "聽不出震動，可能太小聲或周圍太吵。請把裝置放在桌上再量一次。";
+    $("record-message").textContent = t("hardware_test.vibration.record.unclear");
     return;
   }
   $("record-message").textContent = "";
-  const swings = hz ? `，約晃了 ${Math.max(1, Math.round((move.ms * hz) / 1000))} 下` : "";
-  $("recordings").prepend(h("div.recording", {}, h("strong", {}, name), ` 約 ${Math.round(move.ms)} ms${swings}`,
-    h("span.muted.small", {}, `　音量 ${(20 * Math.log10(Math.max(loudness, 1) / 1e6)).toFixed(0)} dB`), chart(samples, rate, move)));
+  const ms = Math.round(move.ms);
+  const duration = hz ? t("hardware_test.vibration.record.duration_swings", { ms, count: Math.max(1, Math.round((move.ms * hz) / 1000)) })
+    : t("hardware_test.vibration.record.duration", { ms });
+  $("recordings").prepend(h("div.recording", {}, h("strong", {}, name), ` ${duration}`,
+    h("span.muted.small", {}, `　${t("hardware_test.vibration.record.loudness", { level: (20 * Math.log10(Math.max(loudness, 1) / 1e6)).toFixed(0) })}`), chart(samples, rate, move)));
   while ($("recordings").children.length > MAX_RESULTS) $("recordings").lastElementChild!.remove();
 }
 
@@ -62,10 +65,10 @@ export function drawRecording(recording: Recording | undefined, hz: number) {
   $<HTMLButtonElement>("record").disabled = state === "recording";
   if (state === "recording") {
     started = true;
-    $("record-message").textContent = "錄音中，請不要碰裝置…";
+    $("record-message").textContent = t("hardware_test.vibration.record.recording");
   } else if (waiting && started) {
     waiting = false;
     if (state === "done") show(recording, hz);
-    else $("record-message").textContent = "沒有錄到聲音，請再試一次。";
+    else $("record-message").textContent = t("hardware_test.vibration.record.no_sound");
   }
 }
