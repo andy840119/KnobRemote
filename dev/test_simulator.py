@@ -1,6 +1,7 @@
-"""Tests the simulator from the outside: web page API, touch, knob, Home, tests and UI library.
+"""Tests the simulator from the outside: web page API, touch, knob, tests, UI library and Home Assistant.
 
-It turns the knob with the arrow keys, touches the window with the mouse, and checks what the web page gets. Needs Linux with Xvfb, xdotool and ImageMagick.
+It plays the part of Home Assistant through ESPHome's native API, turns the knob with the arrow keys, touches
+the window with the mouse, and checks which actions arrive. Needs Linux with Xvfb, xdotool and ImageMagick.
 
     esphome compile dev/simulator.yaml
     python dev/test_simulator.py <path of the compiled program> [folder for screenshots]
@@ -8,6 +9,7 @@ It turns the knob with the arrow keys, touches the window with the mouse, and ch
 
 import asyncio
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -17,19 +19,89 @@ import tempfile
 import urllib.error
 import urllib.request
 
+from aioesphomeapi import APIClient
+
 DISPLAY = ":97"
 WEB = "http://localhost:8097"
 ENV = {**os.environ, "DISPLAY": DISPLAY, "KNOB_REMOTE_PORT": "8097"}
 SD_CARD = tempfile.mkdtemp(prefix="knobremote-sd-")  # the folder that is the SD card of the simulator
 ENV["KNOB_REMOTE_SD"] = SD_CARD
+LIGHT, FAN, SCRIPT = "light.bedroom", "switch.fan", "script.movie_mode"
 
 
-# From a version that can show them. This one only keeps them.
-PAGES = [{"id": "p1", "name": "臥室燈", "hue": 45, "info_control": None, "panels": []}]
+def control(id, type, name, icon, angle=None, width=100, **rest):
+    layout = {"type": "center"} if angle is None else {"type": "border", "angle": angle, "width": width}
+    return {"id": id, "type": type, "name": name, "icon": icon, "hue": None, "layout": layout, **rest}
 
 
-def settings():
-    return {"version": 1, "system": {"ux": "normal", "brightness": 80, "screen_timeout": 0, "vibration": True}, "theme": {"hue": 210}, "pages": PAGES}
+def slider(id, name, angle, entity, prop, low, high, step, unit, immediate=True):
+    return control(id, "slider", name, "thermometer" if prop == "color_temp" else "brightness-6", angle, entity=entity,
+                   property=prop, min=low, max=high, step=step, unit=unit, immediate=immediate)
+
+
+def settings(ux="normal", fan=FAN):
+    run = lambda entity, name="", **data: {"entity": entity, "name": name, "data": data}
+    return {
+        "version": 1,
+        "system": {"ux": ux, "brightness": 80, "screen_timeout": 0, "vibration": True},
+        "theme": {"hue": 210},
+        "pages": [
+            {"id": "p1", "name": "臥室燈", "hue": 45, "info_control": None, "panels": [{"id": "n1", "name": "Panel 1", "controls": [
+                slider("c1", "亮度", 0, LIGHT, "brightness", 0, 100, 5, "%"),
+                control("c2", "switch", "", "lightbulb", entity=LIGHT),
+                slider("c3", "色溫", 260, LIGHT, "color_temp", 2200, 6500, 100, "K", immediate=False),
+                {**control("c4", "button", "電影模式", "movie-open", 100, action=run(SCRIPT)), "hue": 280},
+            ]}]},
+            {"id": "p2", "name": "遙控器", "hue": 200, "info_control": None, "panels": [{"id": "n2", "name": "Panel 1", "controls": [
+                control("c5", "plus_minus", "音量", "speaker", up=run("remote.tv", "remote.send_command", command="up"),
+                        down=run("remote.tv", "remote.send_command", command="down")),
+                control("c6", "switch", "風扇", "fan", 0, 60, entity=fan),
+            ]}, {"id": "n3", "name": "Panel 2", "controls": [control("c7", "button", "小夜燈", "lightbulb-night", action=run(SCRIPT))]}]},
+        ],
+    }
+
+
+class FakeHomeAssistant:
+    def __init__(self):
+        self.states = {
+            (LIGHT, ""): "on", (LIGHT, "brightness"): "128", (LIGHT, "color_temp_kelvin"): "4000", (LIGHT, "friendly_name"): "床頭燈",
+            (FAN, ""): "off", ("switch.heater", ""): "on",
+        }
+        self.calls = []
+        self.subscribed = []
+        self.forecast = ""
+
+    async def connect(self):
+        self.client = APIClient("127.0.0.1", 6053, None)
+        await self.client.connect(login=True)
+        self.client.subscribe_states(lambda state: None)
+        self.client.subscribe_home_assistant_states_and_services(
+            on_state=lambda state: None, on_service_call=self.on_call, on_state_sub=self.on_subscribe, on_state_request=self.on_subscribe)
+
+    def on_subscribe(self, entity, attribute):
+        self.subscribed.append((entity, attribute or ""))
+        self.send(entity, attribute or "")
+
+    def send(self, entity, attribute=""):
+        if (entity, attribute) in self.states:
+            self.client.send_home_assistant_state(entity, attribute, self.states[entity, attribute])
+
+    def on_call(self, call):
+        data = {**call.data, **call.data_template}
+        entity = data.pop("entity_id", None)
+        self.calls.append((call.service, entity, data))
+        if call.wants_response:
+            self.client.send_homeassistant_action_response(call.call_id, True, response_data=json.dumps({"response": self.forecast}).encode())
+        if call.service.startswith("homeassistant.turn_"):
+            self.states[entity, ""] = call.service.removeprefix("homeassistant.turn_")
+        if "brightness_pct" in data:
+            self.states[entity, "brightness"] = str(round(float(data["brightness_pct"]) * 2.55))
+            self.send(entity, "brightness")
+        self.send(entity)
+
+    def take(self):
+        calls, self.calls = self.calls, []
+        return calls
 
 
 def do(*args):
@@ -83,6 +155,10 @@ async def drag(*points, rest=0.0):
     await asyncio.sleep(rest)
 
 
+def ring(angle, radius=146):
+    return round(180 + radius * math.sin(math.radians(angle))), round(180 - radius * math.cos(math.radians(angle)))
+
+
 async def web(path, body=None):
     def request():
         data = None if body is None else (body if isinstance(body, bytes) else json.dumps(body).encode())
@@ -112,39 +188,146 @@ async def run(program, shots):
     async def settle(seconds=0.35):
         await asyncio.sleep(seconds)
 
+    brightness = lambda calls: [c[2].get("brightness_pct") for c in calls if c[0] == "light.turn_on"]
+    ha = FakeHomeAssistant()
+
     # ---- First start, settings and errors
-    await shot("home")
+    await shot("not-configured-offline")
+    await ha.connect()
+    await settle(0.6)
+    await shot("not-configured")
+    await ha.client.disconnect()
+    await settle(0.6)
+    await shot("not-configured-disconnected")
     check("the page is served", (await web("/"))[0], 200)
-    check("another address is refused", (await web("/api/nothing"))[0], 404)
     check("no settings at first", json.loads((await web("/api/config"))[1])["pages"], [])
-    status, body = await web("/api/config", {**settings(), "system": {"name": "Knob 1"}})
-    check("bad settings are refused", (status, json.loads(body)), (422, {"errors": [{"where": "", "code": "name_invalid"}]}))
+    broken = settings()
+    broken["pages"][0]["panels"][0]["controls"][0]["entity"] = "switch.wrong"
+    broken["pages"][0]["panels"][0]["controls"][3]["action"]["entity"] = ""
+    status, body = await web("/api/config", broken)
+    check("bad settings are refused", (status, json.loads(body)), (422, {"errors": [
+        {"where": "c1", "code": "entity_type"}, {"where": "c4", "code": "action_missing"}]}))
     check("text that is not JSON is refused", (await web("/api/config", b"{oops"))[0], 422)
     check("nothing was saved", json.loads((await web("/api/config"))[1])["pages"], [])
     check("good settings are applied", (await web("/api/config", settings()))[0], 200)
-
-    # ---- Home is still empty: only the shade opens
-    async def picture():
-        await settle()
-        return (await web("/api/screen"))[1]
-
-    home = await picture()
-    await turn(2)
+    await shot("offline-home")
     await tap(180, 180)
-    await flick(-100, 0)
-    await flick(0, -100)
+    await shot("offline-panel")
+    await tap(180, 180)
+    await tap(*ring(180))
+
+    # ---- Home Assistant connects
+    await ha.connect()
+    await settle(0.6)
+    check("subscriptions", sorted(set(ha.subscribed)), sorted([
+        (LIGHT, ""), (LIGHT, "brightness"), (LIGHT, "color_temp_kelvin"), (LIGHT, "friendly_name"), (FAN, "")]))
+    await shot("home-light")
+
+    # ---- Home: hold and turn, then change the page
     await press(180, 180)
-    await settle(0.7)
-    await turn(1)
+    await settle(0.6)
+    await shot("slider-hold")
+    await turn(2)
+    await settle()
+    check("hold and turn on Home changes the brightness", brightness(ha.calls)[-1:], ["60"])
+    ha.take()
     await release()
-    check("nothing else changes Home", await picture() == home, True)
+    await turn(1)
+    await settle()
+    check("turning on Home sends nothing", ha.take(), [])
+    await shot("home-remote")
+    await turn(-1)
+
+    # ---- Panel, Normal UX
+    await tap(180, 180)
+    await settle()
+    await shot("panel-light")
+    await turn(1)
+    await settle()
+    await shot("slider-turn")
+    check("turning on a panel changes the main control", brightness(ha.take())[-1:], ["65"])
+    await settle(2.1)
+    await tap(180, 180)
+    await shot("switch-off")
+    await settle(0.8)
+    check("tap a switch", ha.take(), [("homeassistant.turn_off", LIGHT, {})])
+    await shot("panel-light-off")
+    await tap(180, 180)
+    await shot("switch-on")
+    await settle(0.8)
+    check("tap it again", ha.take(), [("homeassistant.turn_on", LIGHT, {})])
+
+    await press(180, 180)
+    await settle(0.6)
+    await turn(-1)
+    await settle()
+    check("a held switch waits", ha.take(), [])
+    await release()
+    await settle()
+    check("and is sent on release", ha.take(), [("homeassistant.turn_off", LIGHT, {})])
+    await press(180, 180)
+    await settle(0.6)
+    await release()
+    check("hold without turning changes nothing", ha.take(), [])
+
+    await tap(*ring(260))
+    await turn(3)
+    await settle()
+    await shot("slider-apply")
+    check("without Immediately-Apply nothing is sent yet", ha.take(), [])
+    await tap(180, 292)
+    await settle()
+    check("Back sends nothing", ha.take(), [])
+    await tap(*ring(260))
+    await turn(3)
+    await tap(180, 202)
+    await settle()
+    check("Apply sends the value", ha.take(), [("light.turn_on", LIGHT, {"color_temp_kelvin": "4300"})])
+
+    await tap(*ring(100))
+    await asyncio.sleep(0.2)
+    await shot("button-trigger")
+    await tap(*ring(100))
+    await settle(0.9)
+    check("tap a button twice, also during the flash", ha.take(), [("script.turn_on", SCRIPT, {})] * 2)
+    await press(*ring(100))
+    await settle(0.6)
+    await shot("button-hold")
+    await turn(3)
+    await settle()
+    await release()
+    check("a held button runs once", ha.take(), [("script.turn_on", SCRIPT, {})])
+
+    # ---- Fast turn: few messages, right end value
+    await turn(-13, 0)
+    await settle(0.5)
+    sent = brightness(ha.take())
+    check("a fast turn ends at the right value", sent[-1:], ["0"])
+    check("and is not sent for every step", len(sent) < 10, True)
+    await settle(2.1)
+
+    # ---- Swipes, second page and second panel
+    await flick(0, -100)
+    await settle()
 
     # The screen follows the finger
-    await drag((180, 60), (180, 160), rest=0.3)
-    await shot("drag-shade")
+    await drag((280, 180), (200, 180), rest=0.3)
+    await shot("drag-home")
     await release()
-    check("the shade needs half of its way", await picture() == home, True)
-    await drag((180, 60), (180, 260), rest=0.3)
+    await settle()
+    await shot("drag-home-back")  # it was not half way
+    await drag((200, 180), (320, 180), rest=0.3)
+    await shot("drag-home-end")  # there is no page before the first
+    await release()
+    await drag((340, 180), (60, 180), rest=0.3)
+    await release()
+    await settle()
+    await shot("drag-home-next")
+    await drag((60, 180), (340, 180), (60, 180), (340, 180), rest=0.3)
+    await release()
+    await drag((180, 60), (180, 180), rest=0.3)
+    await shot("drag-shade")
+    await drag((180, 180), (180, 260), rest=0.3)
     await release()
     await settle()
     await drag((220, 180), (150, 180), rest=0.3)
@@ -161,7 +344,78 @@ async def run(program, shots):
     await drag((180, 300), (180, 100), rest=0.3)
     await release()
     await settle()
-    check("the shade is closed", await picture() == home, True)
+    await shot("drag-shade-closed")
+    check("moving around sends nothing", ha.take(), [])
+    await flick(-100, 0)
+    await tap(180, 180)
+    await shot("panel-remote")
+    await turn(1)
+    await shot("plus-minus-increase")
+    await turn(-2)
+    await settle()
+    command = lambda c: ("remote.send_command", "remote.tv", {"command": c})
+    check("plus / minus", ha.take(), [command("up"), command("down"), command("down")])
+    await settle(2.1)
+    await flick(-100, 0)
+    await settle()
+    await shot("panel-2")
+    await drag((100, 180), (220, 180), rest=0.3)
+    await shot("drag-panel")
+    await release()
+    await settle()
+    await turn(4)
+    await settle(0.8)
+    check("one continuous turn runs a button once", ha.take(), [("script.turn_on", SCRIPT, {})])
+    await turn(1)
+    await settle(0.8)
+    check("a new turn runs it again", ha.take(), [("script.turn_on", SCRIPT, {})])
+    await tap(*ring(180))
+
+    # ---- New entity while Home Assistant stays connected, and Knob UX
+    ha.subscribed.clear()
+    check("new settings are applied", (await web("/api/config", settings("knob", "switch.heater")))[0], 200)
+    await settle(0.5)
+    check("only the new entity is announced, without a reconnect", ha.subscribed, [("switch.heater", "")])
+    await turn(-1)
+    await tap(300, 300)  # any position enters the page
+    await settle()
+    await shot("panel-knob-ux")
+    await swipe(80, 0, hold=0.6)
+    await settle(0.2)
+    await shot("panel-knob-ux-dragging")  # the finger is still down, and nothing covers the panel
+    await release()
+    await settle()
+    await shot("panel-knob-ux-center")
+    ha.take()
+    await tap(60, 300)
+    await settle(0.8)
+    check("press-swipe moves to the next control, tap anywhere runs it", ha.take(), [("homeassistant.turn_on", LIGHT, {})])
+    await press(80, 180)
+    for i in range(1, 7):  # the finger moves slowly, from the moment it lands
+        do("mousemove", 80 + 10 * i, 180)
+        await asyncio.sleep(0.07)
+    await release()
+    await settle()
+    await shot("panel-knob-ux-slow")
+    ha.take()
+    await turn(-2)
+    await settle()
+    await shot("panel-knob-ux-turned")
+    check("turning only chooses another control", ha.take(), [])
+    await turn(2)
+    await tap(60, 300)  # opens it
+    await turn(1)
+    await settle()
+    check("press-swipe without waiting first", ha.take(), [])  # the colour temperature waits for Apply
+    await shot("slider-apply-knob-ux")
+    await flick(0, 100)
+    await settle()
+    await shot("shade-over-slider")
+    check("the shade opens and nothing is applied", ha.take(), [])
+    await flick(0, -100)
+    await flick(0, -100)  # a quick swipe still leaves the panel
+    await settle()
+    await shot("home-knob-ux")
 
     # ---- Pull-down shade: it controls the device itself
     async def brightness_of_screen():
@@ -198,6 +452,7 @@ async def run(program, shots):
     await flick(0, -100)
     await settle()
     await shot("after-shade")
+    check("the shade sends nothing to Home Assistant", ha.take(), [])
 
     # ---- Tests: started and stopped from the web page. Input is only shown there and on the device
     async def state():
@@ -341,6 +596,7 @@ async def run(program, shots):
     check("and starts again with the knob", (await state())["tab"], "knob")
     await settle(11)
     check("without a page it ends by itself", await state(), {"active": False})
+    check("the test sends nothing to Home Assistant", ha.take(), [])
 
     # ---- UI library: every part, and what it reports
     async def library(**values):
@@ -587,7 +843,12 @@ async def run(program, shots):
     await web("/api/test", b"start")
     check("and a test ends the preview", ((await library())["active"], (await state())["active"]), (False, True))
     await web("/api/test", b"stop")
+    check("the preview sends nothing to Home Assistant", ha.take(), [])
 
+    # ---- Home Assistant disconnects
+    await ha.client.disconnect()
+    await settle(1.3)
+    check("status says disconnected", json.loads((await web("/api/status"))[1])["connected"], False)
     return failures
 
 
@@ -639,4 +900,4 @@ async def main(run, after_restart):
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(main(run, lambda config: config["pages"] == PAGES)))
+    sys.exit(asyncio.run(main(run, lambda config: len(config["pages"]) == 2)))

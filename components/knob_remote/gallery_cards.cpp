@@ -49,11 +49,11 @@ struct Day {
   const char *degrees, *low, *range;  ///< the first one has the whole range instead of the lowest one
 };
 static constexpr Day DAYS[] = {
-    {Text::UI_LIBRARY_WEATHER_TODAY, Text::UI_LIBRARY_WEATHER_CLOUDY, "\U000F0595", 200, "28", nullptr, "24° / 31°"},
-    {Text::UI_LIBRARY_WEATHER_MONDAY, Text::UI_LIBRARY_WEATHER_SUNNY, "\U000F0599", 45, "31", "24", nullptr},
-    {Text::UI_LIBRARY_WEATHER_TUESDAY, Text::UI_LIBRARY_WEATHER_RAIN, "\U000F0597", 222, "24", "21", nullptr},
-    {Text::UI_LIBRARY_WEATHER_WEDNESDAY, Text::UI_LIBRARY_WEATHER_THUNDERSTORM, "\U000F067E", 280, "26", "22", nullptr},
-    {Text::UI_LIBRARY_WEATHER_THURSDAY, Text::UI_LIBRARY_WEATHER_OVERCAST, "\U000F0590", HUE_NONE, "25", "20", nullptr},
+    {Text::WEATHER_TODAY, Text::WEATHER_PARTLY_CLOUDY, "\U000F0595", 200, "28", nullptr, "24° / 31°"},
+    {Text::WEATHER_MONDAY, Text::WEATHER_SUNNY, "\U000F0599", 45, "31", "24", nullptr},
+    {Text::WEATHER_TUESDAY, Text::WEATHER_RAIN, "\U000F0597", 222, "24", "21", nullptr},
+    {Text::WEATHER_WEDNESDAY, Text::WEATHER_THUNDERSTORM, "\U000F067E", 280, "26", "22", nullptr},
+    {Text::WEATHER_THURSDAY, Text::WEATHER_CLOUDY, "\U000F0590", HUE_NONE, "25", "20", nullptr},
 };
 
 void GalleryCards::setup(lv_obj_t *screen) {
@@ -89,7 +89,7 @@ void GalleryCards::show(Kind kind, const Values &values) {
       value.value = std::to_string(values.level);
       value.unit = "%";
     } else {
-      value.text = tr(Text::UI_LIBRARY_CARD_RUNNING);
+      value.text = tr(Text::STATE_RUNNING);
     }
     reading.set(value);
     return;
@@ -120,7 +120,7 @@ CarouselSlide::Card GalleryCards::slide_card_(int index) {
               .value = day.degrees,
               .unit = "°",
               .text = std::string(tr(day.weather)) + "    " +
-                      (day.low != nullptr ? tr(Text::UI_LIBRARY_WEATHER_LOW, day.low) : day.range)});
+                      (day.low != nullptr ? tr(Text::WEATHER_LOW, day.low) : day.range)});
   };
   return {build, Palette::option(day.hue)};
 }

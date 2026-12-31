@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Global theme | 深色或淺色 | 整台裝置 |
 | Global theme | UI 大小：小、中、大 | 整台裝置的文字和元件，info card 的文字除外 |
-| Home theme | 主要配色 | Home |
+| Home theme | 主要配色 | Home 下方的 page 刻度，和沒有 page、連線中的畫面。Info card 跟隨自己的 page |
 | Global page theme | 主要配色 | 所有 page 的預設值 |
 | Page theme | 主要配色 | 該 page |
 | Control 的 theme | 配色 | 該 control |
@@ -33,6 +33,8 @@
 要顯示白色或灰色時，選「無色」。點選後打開的全螢幕 UI，之後可能也會參考這個顏色。
 
 ## UI 大小
+
+> 還沒有實作，見 [open-questions.md](../open-questions.md)。
 
 文字和元件一起縮放，讓使用者依自己的偏好調整。中文字型很占空間，所以只提供固定幾種大小。
 

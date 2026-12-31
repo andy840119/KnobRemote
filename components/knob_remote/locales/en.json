@@ -31,6 +31,117 @@
     "paused": "Paused",
     "finished": "Time is up"
   },
+  "home": {
+    "not_set_up": "Not set up",
+    "add_page": "Add a page here",
+    "connecting": "Connecting",
+    "wait_for_ha": "Waiting for HA"
+  },
+  "control": {
+    "turn_to_run": "Turn to run"
+  },
+  "ago": {
+    "just_now": "Now",
+    "minutes": "{count} min ago",
+    "hours": "{count} h ago",
+    "days": "{count} days ago",
+    "minutes_short": "{count} min",
+    "hours_short": "{count} h",
+    "days_short": "{count} d"
+  },
+  "state": {
+    "unknown": "—",
+    "unavailable": "Unavailable",
+    "open": "Open",
+    "closed": "Closed",
+    "unlocked": "Unlocked",
+    "locked": "Locked",
+    "motion": "Motion",
+    "no_motion": "Clear",
+    "occupied": "Occupied",
+    "not_occupied": "Clear",
+    "home": "Home",
+    "not_home": "Away",
+    "wet": "Wet",
+    "dry": "Dry",
+    "detected": "Detected",
+    "not_detected": "Clear",
+    "problem": "Problem",
+    "ok": "OK",
+    "connected": "Connected",
+    "disconnected": "Offline",
+    "battery_low": "Low",
+    "charging": "Charging",
+    "not_charging": "Not charging",
+    "plugged_in": "Plugged in",
+    "unplugged": "Unplugged",
+    "running": "Running",
+    "stopped": "Stopped",
+    "light": "Light",
+    "no_light": "Dark",
+    "sound": "Sound",
+    "no_sound": "Quiet",
+    "update_available": "Update",
+    "up_to_date": "Up to date"
+  },
+  "event": {
+    "press": "Pressed",
+    "double_press": "Double press",
+    "triple_press": "Triple press",
+    "long_press": "Long press",
+    "release": "Released",
+    "doorbell": "Doorbell"
+  },
+  "option": {
+    "auto": "Auto",
+    "heat": "Heat",
+    "cool": "Cool",
+    "heat_cool": "Heat/Cool",
+    "dry": "Dry",
+    "fan_only": "Fan",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "focus": "Focus",
+    "diffuse": "Diffuse",
+    "quiet": "Quiet",
+    "none": "None",
+    "eco": "Eco",
+    "boost": "Boost",
+    "away": "Away",
+    "sleep": "Sleep",
+    "comfort": "Comfort",
+    "activity": "Activity",
+    "vertical": "Vertical",
+    "horizontal": "Horizontal",
+    "both": "Both"
+  },
+  "weather": {
+    "today": "Today",
+    "sunday": "Sun",
+    "monday": "Mon",
+    "tuesday": "Tue",
+    "wednesday": "Wed",
+    "thursday": "Thu",
+    "friday": "Fri",
+    "saturday": "Sat",
+    "low": "Low {value}°",
+    "sunny": "Sunny",
+    "partly_cloudy": "Partly cloudy",
+    "cloudy": "Cloudy",
+    "fog": "Fog",
+    "rain": "Rain",
+    "heavy_rain": "Heavy rain",
+    "lightning": "Lightning",
+    "thunderstorm": "Thunderstorm",
+    "snow": "Snow",
+    "sleet": "Sleet",
+    "hail": "Hail",
+    "windy": "Windy",
+    "windy_cloudy": "Windy, cloudy",
+    "clear_night": "Clear night",
+    "extreme": "Extreme"
+  },
   "hardware_test": {
     "use_web_page": "Use the web page",
     "tabs": {
@@ -94,7 +205,6 @@
     }
   },
   "ui_library": {
-    "turn_to_run": "Turn to run",
     "on_short": "On",
     "off_short": "Off",
     "home": {
@@ -103,28 +213,6 @@
       "now": "Now {value}°",
       "movie_mode": "Movie",
       "living_room": "Living room"
-    },
-    "card": {
-      "running": "Running"
-    },
-    "weather": {
-      "today": "Today",
-      "monday": "Mon",
-      "tuesday": "Tue",
-      "wednesday": "Wed",
-      "thursday": "Thu",
-      "cloudy": "Cloudy",
-      "sunny": "Sunny",
-      "rain": "Rain",
-      "thunderstorm": "Storm",
-      "overcast": "Overcast",
-      "low": "Low {value}°"
-    },
-    "modes": {
-      "cool": "Cool",
-      "dry": "Dry",
-      "fan": "Fan",
-      "heat": "Heat"
     },
     "effects": {
       "solid": "Solid",
