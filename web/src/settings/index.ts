@@ -24,7 +24,7 @@ import { complete, systemView } from "./system";
 
 const applyButton = () => $<HTMLButtonElement>("apply");
 const setStatus = (text: string) => { $("status").textContent = text; };
-const TABS = { home: "Home", shade: t("shade.title"), system: "System" };
+const TABS = { home: "Home", shade: t("shade.title"), system: t("system.title") };
 const APPLYING = t("apply.applying");
 
 // ---------------------------------------------------------------- Drawing
@@ -107,7 +107,7 @@ function render() {
   const plain = view.tab !== "home" && view.tab !== "page";
   $("bubble").hidden = plain;
   if (plain) toggleTheme(false);
-  $("theme").replaceChildren(h("h2", {}, "Theme"), h("div", {},
+  $("theme").replaceChildren(h("h2", {}, t("theme.title")), h("div", {},
     selectField(t("theme.mode"), store.config.theme.light ? "light" : "dark", [["dark", t("theme.dark")], ["light", t("theme.light")]], (value) => { store.config.theme.light = value === "light"; changed(); }),
     p ? hueField(t("theme.this_page"), p, t("theme.same_as_all_pages"))
       : [hueField(t("theme.all_pages"), store.config.theme), hueField("Home", { get hue() { return store.config.theme.home_hue ?? -1; }, set hue(hue) { store.config.theme.home_hue = hue; } }),

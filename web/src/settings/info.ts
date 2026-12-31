@@ -104,7 +104,7 @@ function properties(p: Page): Children[] {
   if (item.type !== "icon") out.push(numberField(t("info_card.width"), item, "width", { ...limits, min: 10 }, "info-width"), numberField(t("info_card.height"), item, "height", { ...limits, min: 10 }, "info-height"));
   const size = selectField(item.type === "icon" ? t("info_card.icon_size") : t("info_card.text_size"), String(closestSize(item.type, item.size)), SIZES[item.type].map((s): [string, string] => [String(s), String(s)]),
     (value) => { item.size = Number(value); keepInside(item); admin.render(); });
-  out.push(size, h("h3", {}, "Theme"), hueField(t("info_card.color"), item, t("theme.same_as_page")),
+  out.push(size, h("h3", {}, t("theme.title")), hueField(t("info_card.color"), item, t("theme.same_as_page")),
     h("div.actions", {}, h("button", { onclick: () => {
       const copy = { ...item, id: newId("i"), y: item.y + 30 };
       keepInside(copy);

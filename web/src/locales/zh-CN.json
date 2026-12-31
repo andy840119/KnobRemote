@@ -183,8 +183,8 @@
     "new_plus_minus": "增减",
     "show": "在 panel 显示",
     "state": "状态",
-    "border": "border（外圈）",
-    "center": "center（中心）",
+    "border": "外圈",
+    "center": "中心",
     "angle": "角度",
     "width": "宽度",
     "name_from_ha": "使用 HA 的名称",
@@ -196,14 +196,34 @@
     "step": "每格变化",
     "options": "可以选的文字，一行一个",
     "event_description": "显示最近一次事件，和多久以前发生。",
-    "immediate": "Immediately-Apply（转动时立即送出）",
-    "entity_of": "{name} 的 Entity ID"
+    "immediate": "转动时立即送出",
+    "entity_of": "{name} 的 Entity ID",
+    "layout": "布局",
+    "position": "位置",
+    "info": "基本信息",
+    "type_names": {
+      "slider": "滑杆",
+      "switch": "开关",
+      "button": "按钮",
+      "plus_minus": "加减滑杆",
+      "select": "菜单",
+      "text_select": "文字菜单",
+      "color": "颜色",
+      "date": "日期",
+      "time": "时间",
+      "datetime": "日期和时间",
+      "sensor": "传感器",
+      "binary_sensor": "二元传感器",
+      "event": "事件",
+      "device_tracker": "设备追踪器",
+      "weather": "天气"
+    }
   },
   "templates": {
-    "lights_group": "Lights 灯光",
+    "lights_group": "灯光",
     "lights_group_description": "亮度、开关、色温和颜色",
     "color_temperature": "色温",
-    "climate_group": "Climate 空调",
+    "climate_group": "空调",
     "climate_group_description": "目标温度、目前温度、模式和风速",
     "target_temperature": "目标温度",
     "current_temperature": "目前温度",
@@ -236,7 +256,8 @@
     "all_pages": "所有 page",
     "home_description": "Home 的配色用在下方的 page 刻度，和还没有 page 时的画面。",
     "same_as_page": "跟随 page",
-    "color": "配色"
+    "color": "配色",
+    "title": "主题"
   },
   "shade": {
     "title": "下拉栏",
@@ -287,7 +308,7 @@
       "choose_on_device": "在设备上选",
       "hours": "时",
       "minutes": "分",
-      "choose_description": "点进去后转旋钮选时间，再点中间开始。转一格是多少时间，在 System 分页设置。",
+      "choose_description": "点进去后转旋钮选时间，再点中间开始。转一格是多少时间，在“系统”分页设置。",
       "fixed_description": "点一下就开始倒数。要取消时，先暂停再点「取消」。",
       "color": "配色",
       "name_description": "有名称的计时，开始前显示名称，开始后显示剩下的时间。"
@@ -398,7 +419,8 @@
     "groups": {
       "apps": "应用程序",
       "developer_tools": "工程测试"
-    }
+    },
+    "title": "系统"
   },
   "validation": {
     "type_unknown": "这个版本不支持这种组件",
@@ -508,7 +530,7 @@
       "sending_description": "看到闪烁或线条时，一次改一项，看会不会消失。离开这个测试时，亮度和这些设置都会恢复原状。",
       "measuring": "测量",
       "measure": "测量 fps 和撕裂",
-      "measure_description": "在右上角的 Debug 勾选 FPS 后，那里会显示设备量到的数字。测量在每一页都能用，不只这个测试。",
+      "measure_description": "在右上角的“调试”勾选 FPS 后，那里会显示设备量到的数字。测量在每一页都能用，不只这个测试。",
       "patterns": {
         "pointer": "转动的指针",
         "pointer_note": "和旋钮画面相同的指针和数字。看指针的边缘有没有闪烁的线条。",
@@ -676,7 +698,7 @@
     },
     "examples": {
       "slider_description": "转动调整数值，转过头时指针会闪红色。按 OK 会关闭，再重新打开。",
-      "slider_check": "Slider，需要应用",
+      "slider_check": "滑杆，需要应用",
       "slider_check_description": "转动后右下角出现勾，点中间才应用。按返回会放弃。",
       "color_temperature": "色温",
       "color_temperature_description": "转动从暖光调到冷光，中间显示色温。",
@@ -685,9 +707,9 @@
       "movie_mode": "电影模式",
       "switch_description": "往右转打开，往左转关闭，也可以点中间。",
       "bedroom_light": "卧室灯",
-      "select_few": "Select，少量选项",
+      "select_few": "菜单，少量选项",
       "select_few_description": "转动或上下拖动换选项。到底时刻度会闪红色。",
-      "select_many": "Select，很多选项",
+      "select_many": "菜单，很多选项",
       "select_many_description": "和少量选项相同，外圈一次最多显示 10 个刻度，会跟着滚动。",
       "color_description": "转动换颜色，右下角出现勾，点中间才应用。",
       "light_color": "灯光颜色",
@@ -764,7 +786,8 @@
     "live": {
       "show": "在这里显示设备的画面",
       "description": "画面每秒约更新 2 次。发送画面会占用设备，所以打开 FPS 计数器、持续重画或录制时会暂停。"
-    }
+    },
+    "title": "UI 组件库"
   },
   "debug": {
     "not_available": "这块板子没有提供这些工具。",
@@ -806,7 +829,7 @@
     },
     "paused": {
       "title": "预览已暂停",
-      "description": "FPS 计数器、持续重画或录制打开时，这里不会更新。请看设备，或在右上角的 Debug 关闭。"
+      "description": "FPS 计数器、持续重画或录制打开时，这里不会更新。请看设备，或在右上角的“调试”关闭。"
     },
     "recording": {
       "no_result": "没有收到录制结果，请再试一次。",
@@ -820,9 +843,10 @@
       "running": "录制中，剩 {seconds} 秒。请操作设备。"
     },
     "status": {
-      "recording": "Debug：录制中",
-      "redrawing": "Debug：持续重画中",
-      "showing_fps": "Debug：显示 FPS 中"
-    }
+      "recording": "调试：录制中",
+      "redrawing": "调试：持续重画中",
+      "showing_fps": "调试：显示 FPS 中"
+    },
+    "title": "调试"
   }
 }

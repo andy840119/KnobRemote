@@ -154,7 +154,7 @@ async function press(name: string, command: string) {
 }
 /** A part of System that is not a setting */
 async function openTool(name: string) {
-  await button("System").click();
+  await button("系統").click();
   await button(name).click();
 }
 async function start() {
@@ -183,7 +183,7 @@ const choose = (name: string) => page.locator("dialog .choice", { has: page.loca
 
 test("settings: change a control and apply", async () => {
   await has("#link.on", "已連上 Home Assistant");
-  assert.deepEqual(await page.locator("#tabs button").allTextContents(), ["Home", "下拉欄", "System"]);
+  assert.deepEqual(await page.locator("#tabs button").allTextContents(), ["Home", "下拉欄", "系統"]);
   assert.ok(await page.locator("#apply").isDisabled());
   await edit("臥室燈");
   await field("名稱").fill("床頭燈");
@@ -205,7 +205,7 @@ test("settings: add a page and controls, delete and sort", async () => {
   await choose("空白");
   await page.locator("dialog input").fill("風扇");
   await button("確定").click();
-  for (const name of ["Slider", "Switch", "Button", "Plus / Minus Slider"]) {
+  for (const name of ["滑桿", "開關", "按鈕", "加減滑桿"]) {
     await button("+ 新增 control").click();
     await page.locator("dialog .choice", { has: page.locator(`b:text-is("${name}")`) }).click();
   }
@@ -226,16 +226,16 @@ test("settings: every type of control", async () => {
     await page.locator("dialog .choice", { has: page.locator(`b:text-is("${name}")`) }).click();
     for (const [label, value] of Object.entries(values)) await field(label).fill(value);
   };
-  await add("Sensor", { "Entity ID": "sensor.humidity", 單位: "%" });
+  await add("感測器", { "Entity ID": "sensor.humidity", 單位: "%" });
   await field("小數位數").selectOption("1");
   assert.match((await page.locator("#notes").textContent())!, /只有唯讀/);
-  await add("Select", { "Entity ID": "climate.living" });
+  await add("選單", { "Entity ID": "climate.living" });
   assert.match((await page.locator("#notes").textContent())!, /類型不符合/);
   await field("調整項目").selectOption("hvac_mode");
-  await add("Text-select", { "Entity ID": "text.sign", "可以選的文字，一行一個": "營業中\n\n 休息中 " });
-  await add("Color", { "Entity ID": "light.bedroom" });
-  for (const [name, entity] of [["Date", "date.day"], ["Time", "time.alarm"], ["Datetime", "datetime.day"], ["Binary Sensor", "binary_sensor.window"],
-    ["Event", "event.button"], ["Device tracker", "person.me"], ["Weather", "weather.home"]]) await add(name, { "Entity ID": entity });
+  await add("文字選單", { "Entity ID": "text.sign", "可以選的文字，一行一個": "營業中\n\n 休息中 " });
+  await add("顏色", { "Entity ID": "light.bedroom" });
+  for (const [name, entity] of [["日期", "date.day"], ["時間", "time.alarm"], ["日期和時間", "datetime.day"], ["二元感測器", "binary_sensor.window"],
+    ["事件", "event.button"], ["裝置追蹤器", "person.me"], ["天氣", "weather.home"]]) await add(name, { "Entity ID": entity });
   assert.equal(await page.locator(".preview [data-id]").count(), 11);
   await page.click("#apply");
   await has("#status", "已套用");
@@ -253,12 +253,12 @@ test("settings: every type of control", async () => {
 test("settings: control groups, templates, copy and paste", async () => {
   await edit("冷氣");
   await button("+ 新增 control").click();
-  await choose("Climate 空調");
+  await choose("空調");
   await button("+ 新增 control").click();
-  await choose("Button");
+  await choose("按鈕");
   await field("Entity ID").fill("script.night");
   await page.locator("#tree .group .name").first().click();
-  await field("Climate 空調 的 Entity ID").fill("climate.living");
+  await field("空調 的 Entity ID").fill("climate.living");
   assert.equal(await field("最小值").count(), 0);  // fixed
   // Within the group, and the group as a whole
   await page.locator(".group .handle").nth(1).press("ArrowDown");
@@ -270,7 +270,7 @@ test("settings: control groups, templates, copy and paste", async () => {
   await page.locator("#tree").getByRole("button", { name: "複製" }).click();
   await button("+ 新增 panel").click();
   await choose("燈光");
-  await field("Lights 燈光 的 Entity ID").fill("light.bedroom");
+  await field("燈光 的 Entity ID").fill("light.bedroom");
   await page.click("#apply");
   await has("#status", "已套用");
   await saved(({ pages }) => pages[1].panels.length === 3);
@@ -334,7 +334,7 @@ test("settings: place things on the info card", async () => {
   await has("#status", "還有需要修正的地方");
   await field("Entity ID").fill("sensor.humidity");
   await button("+ 只用在 info card 的 control").click();
-  await choose("Switch");
+  await choose("開關");
   await field("Entity ID").fill("switch.lamp");
   await page.click("#apply");
   await has("#status", "已套用");
@@ -362,7 +362,7 @@ test("settings: info card, system, and the brightness set on the device", async 
   await field("選擇").selectOption("c2");
   await has(".preview text", "開啟");
   await button("‹ Home").click();
-  await button("System").click();
+  await button("系統").click();
   status.brightness = 45;
   await button("螢幕").click();
   await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#main input[type=range]")?.value === "45", null, { timeout: 8000 });
@@ -376,9 +376,9 @@ test("settings: info card, system, and the brightness set on the device", async 
 test("settings: the System page", async () => {
   Object.assign(status, { has_battery: true, speaker: true, update: true, volume: 40, night_brightness: 20, built: "2026-12-29", esphome: "2026.12.0" });
   await page.reload();
-  await button("System").click();
+  await button("系統").click();
   assert.deepEqual(await page.locator("#system-list h3, #system-list button").allTextContents(),
-    ["設定", "操作與回饋", "螢幕", "聲音", "電池", "名稱與語言", "備份", "韌體與維護", "應用程式", "倒數計時", "工程測試", "硬體測試", "UI library"]);
+    ["設定", "操作與回饋", "螢幕", "聲音", "電池", "名稱與語言", "備份", "韌體與維護", "應用程式", "倒數計時", "工程測試", "硬體測試", "UI 元件庫"]);
   await button("聲音").click();
   await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#main input[type=range]")?.value === "40", null, { timeout: 8000 });
   await field("時間到的音效").selectOption("bell");
@@ -432,7 +432,7 @@ test("settings: the System page", async () => {
 test("settings: the voltages of the battery", async () => {
   Object.assign(status, { has_battery: true, use_adc_battery_calculator: true, battery_state: "usb", battery_default_empty_mv: 3400, battery_default_full_mv: 4150 });
   await page.reload();
-  await button("System").click();
+  await button("系統").click();
   await button("電池").click();
   await has("#battery-now", "用 USB 供電");
   assert.equal(await button("還沒有紀錄").count(), 2);
@@ -458,13 +458,13 @@ test("settings: the voltages of the battery", async () => {
   // With a sensor for the level there are no voltages, and without a battery nothing at all
   status = { ...status, use_adc_battery_calculator: false, battery_mv: undefined, battery_percent: 64 };
   await page.reload();
-  await button("System").click();
+  await button("系統").click();
   await button("電池").click();
   await has("#battery-now", "現在 64%");
   assert.equal(await page.locator("#system-battery input, #system-battery button").count(), 0);
   status = { ...status, has_battery: false };
   await page.reload();
-  await button("System").click();
+  await button("系統").click();
   await button("聲音").waitFor();
   await has("#link", "已連上 Home Assistant");
   assert.equal(await button("電池").count(), 0);
@@ -521,7 +521,7 @@ test("settings: the pull-down shade", async () => {
 });
 
 test("settings: how much one step of the knob adds to a timer", async () => {
-  await button("System").click();
+  await button("系統").click();
   await button("倒數計時").click();
   const parts = page.locator("#timer-steps .step"), texts = () => parts.locator("b").allTextContents();
   assert.deepEqual(await texts(), ["15 秒", "30 秒", "1 分鐘", "5 分鐘", "10 分鐘", "15 分鐘", "30 分鐘", "1 小時", "2 小時"]);
@@ -560,7 +560,7 @@ test("settings: a device from before the shade could be changed", async () => {
 });
 
 test("settings: the languages of the page", async () => {
-  await button("System").click();
+  await button("系統").click();
   await button("名稱與語言").click();
   await field("語言").selectOption("en");
   assert.equal(await page.locator("#apply").textContent(), "套用設定");
@@ -597,7 +597,7 @@ test("settings: characters that the device does not have", async () => {
 
 test("settings: Theme", async () => {
   const theme = (name: string) => page.locator("#theme label.field", { has: page.locator(`span:text-is("${name}")`) }).locator("select");
-  await button("Theme").click();
+  await button("主題").click();
   await theme("深淺色").selectOption("light");
   await theme("Home").selectOption("hue");
   await edit("臥室燈");
@@ -724,7 +724,7 @@ test("log: restart of the device and download", async () => {
 });
 
 async function openLibrary() {
-  await openTool("UI library");
+  await openTool("UI 元件庫");
   await sent('{"active":true}');
   await has("#library-list [aria-pressed=true]", "全螢幕 UI");
 }
@@ -799,7 +799,7 @@ test("UI library: values and operations", async () => {
 test("UI library: the debug menu pauses the copy of the screen", async () => {
   await openLibrary();
   assert.equal(await page.locator("#library-picture .paused-note").isVisible(), false);
-  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "除錯" }).click();
   await page.getByLabel("FPS", { exact: true }).check();
   await has("#library-picture .paused-note", "預覽已暫停");
   const before = screenReads;
@@ -833,30 +833,30 @@ test("UI library: opens again after loading the page, and another item closes it
 });
 
 test("debug: the device shows its speed", async () => {
-  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "除錯" }).click();
   const fps = page.getByLabel("FPS", { exact: true }), chart = page.getByLabel("每張畫面的時間");
   assert.equal(await chart.isDisabled(), true, "only together with FPS");
   measured.movement = { pictures: 12, longest: 30000, busy: 20000, draw: 15000, send: 5000, wait: 3500, other: 1500, idle: 0 };
   measured.touch_rate = 60;
   await fps.check();
   await sent('{"monitor":{"fps":true}}');
-  await has("#debug-open", "Debug：顯示 FPS 中");
+  await has("#debug-open", "除錯：顯示 FPS 中");
   await has("#debug-touch-rate", "每秒回報 60 次");
   await has("#debug-screen", "可能撕裂：1 / 200 張 (0.5%)");
   await chart.check();
   await sent('{"monitor":{"chart":true}}');
   await has("#debug-frames-summary", "50 fps，每張平均花 20 ms，最慢 30 ms，共 12 張");
-  await button("System").click();
+  await button("系統").click();
   assert.equal(await fps.isVisible(), true, "it stays open with the rest of the page");
   await fps.uncheck();
-  await page.waitForFunction(() => document.getElementById("debug-open")!.textContent === "Debug");
+  await page.waitForFunction(() => document.getElementById("debug-open")!.textContent === "除錯");
   await page.keyboard.press("Escape");
   assert.equal(await fps.isVisible(), false);
   assert.deepEqual(errors, []);
 });
 
 test("debug: the results are only asked for while something is measured", async () => {
-  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "除錯" }).click();
   await page.waitForTimeout(200);
   const before = debugReads;
   await page.waitForTimeout(1500);
@@ -868,7 +868,7 @@ test("debug: the results are only asked for while something is measured", async 
 });
 
 test("debug: drawing all the time is a choice of its own", async () => {
-  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "除錯" }).click();
   const redraw = page.getByLabel("持續重畫整個畫面");
   await page.getByLabel("FPS", { exact: true }).check();
   await has("#debug-drawing", "沒有在繪製");
@@ -877,7 +877,7 @@ test("debug: drawing all the time is a choice of its own", async () => {
   await redraw.check();
   await sent('{"redraw":true}');
   await has("#debug-drawing", "正在繪製，最近 1 秒畫了 44 張");
-  await has("#debug-open", "Debug：持續重畫中");
+  await has("#debug-open", "除錯：持續重畫中");
   await page.getByLabel("FPS", { exact: true }).uncheck();
   assert.equal(await redraw.isChecked(), true, "also without the FPS");
   assert.deepEqual(errors, []);
@@ -887,7 +887,7 @@ test("debug: the picture of the test waits while the device measures", async () 
   await show("knob");
   const note = page.locator("#dial-area .paused-note"), picture = () => page.locator("#dial").innerHTML();
   assert.equal(await note.isVisible(), false);
-  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "除錯" }).click();
   await page.getByLabel("FPS", { exact: true }).check();
   await has("#dial-area", "預覽已暫停");
   const before = await picture();
@@ -902,7 +902,7 @@ test("debug: the picture of the test waits while the device measures", async () 
 });
 
 test("debug: records the speed and exports it", async () => {
-  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "除錯" }).click();
   assert.equal(await page.locator("#debug-record-save").isVisible(), false);
   await page.getByRole("button", { name: "錄製 30 秒" }).click();
   await sent('{"record":30}');
@@ -915,7 +915,7 @@ test("debug: records the speed and exports it", async () => {
 
 test("debug: copies the picture of the device", async () => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "除錯" }).click();
   await page.getByRole("button", { name: "複製裝置畫面" }).click();
   await has("#debug-copy-state", "已複製");
   const copied = await page.evaluate(async () => {
@@ -929,7 +929,7 @@ test("debug: copies the picture of the device", async () => {
 
 test("debug: without HTTPS, the picture can be copied by hand", async () => {
   await page.evaluate(() => Object.defineProperty(window, "isSecureContext", { value: false }));
-  await page.getByRole("button", { name: "Debug" }).click();
+  await page.getByRole("button", { name: "除錯" }).click();
   await page.getByRole("button", { name: "複製裝置畫面" }).click();
   await has("#debug-copy-state", "按右鍵，選「複製圖片」");
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "下載 PNG" }).click()]);

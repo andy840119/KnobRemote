@@ -173,9 +173,21 @@ export const usualSteps = (): TimerStep[] => [[180, 15], [300, 30], [600, 60], [
   .map(([until, step]) => ({ until: until!, step: step! }));
 
 export const TYPES: Record<ControlType, string> = {
-  slider: "Slider", switch: "Switch", button: "Button", plus_minus: "Plus / Minus Slider",
-  select: "Select", text_select: "Text-select", color: "Color", date: "Date", time: "Time", datetime: "Datetime",
-  sensor: "Sensor", binary_sensor: "Binary Sensor", event: "Event", device_tracker: "Device tracker", weather: "Weather",
+  slider: t("control.type_names.slider"),
+  switch: t("control.type_names.switch"),
+  button: t("control.type_names.button"),
+  plus_minus: t("control.type_names.plus_minus"),
+  select: t("control.type_names.select"),
+  text_select: t("control.type_names.text_select"),
+  color: t("control.type_names.color"),
+  date: t("control.type_names.date"),
+  time: t("control.type_names.time"),
+  datetime: t("control.type_names.datetime"),
+  sensor: t("control.type_names.sensor"),
+  binary_sensor: t("control.type_names.binary_sensor"),
+  event: t("control.type_names.event"),
+  device_tracker: t("control.type_names.device_tracker"),
+  weather: t("control.type_names.weather"),
 };
 export const READ_ONLY: ControlType[] = ["sensor", "binary_sensor", "event", "device_tracker", "weather"];
 export const isReadOnly = (c: Control): c is Reading => READ_ONLY.includes(c.type);

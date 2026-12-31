@@ -183,8 +183,8 @@
     "new_plus_minus": "More / less",
     "show": "On the panel, show",
     "state": "State",
-    "border": "border (ring)",
-    "center": "center (middle)",
+    "border": "Ring",
+    "center": "Middle",
     "angle": "Angle",
     "width": "Width",
     "name_from_ha": "The name of HA",
@@ -196,8 +196,28 @@
     "step": "Step",
     "options": "Texts to choose from, one per line",
     "event_description": "Shows the last event, and how long ago it was.",
-    "immediate": "Immediately-Apply (send while turning)",
-    "entity_of": "Entity ID of {name}"
+    "immediate": "Send while turning",
+    "entity_of": "Entity ID of {name}",
+    "layout": "Layout",
+    "position": "Position",
+    "info": "Info",
+    "type_names": {
+      "slider": "Slider",
+      "switch": "Switch",
+      "button": "Button",
+      "plus_minus": "Plus / minus slider",
+      "select": "Select",
+      "text_select": "Text select",
+      "color": "Colour",
+      "date": "Date",
+      "time": "Time",
+      "datetime": "Date and time",
+      "sensor": "Sensor",
+      "binary_sensor": "Binary sensor",
+      "event": "Event",
+      "device_tracker": "Device tracker",
+      "weather": "Weather"
+    }
   },
   "templates": {
     "lights_group": "Lights",
@@ -236,7 +256,8 @@
     "all_pages": "All pages",
     "home_description": "The colour of Home is used for the page marks at the bottom, and for the screen without any page.",
     "same_as_page": "Same as the page",
-    "color": "Colour"
+    "color": "Colour",
+    "title": "Theme"
   },
   "shade": {
     "title": "Shade",
@@ -398,7 +419,8 @@
     "groups": {
       "apps": "Apps",
       "developer_tools": "Developer tools"
-    }
+    },
+    "title": "System"
   },
   "validation": {
     "type_unknown": "This version does not know this control",
@@ -764,7 +786,8 @@
     "live": {
       "show": "Show the screen of the device here",
       "description": "The picture changes about twice a second. Sending it takes time from the device, so it is paused while the FPS counter, constant drawing or a recording is on."
-    }
+    },
+    "title": "UI library"
   },
   "debug": {
     "not_available": "This board does not have these tools.",
@@ -823,6 +846,7 @@
       "recording": "Debug: recording",
       "redrawing": "Debug: drawing all the time",
       "showing_fps": "Debug: showing FPS"
-    }
+    },
+    "title": "Debug"
   }
 }

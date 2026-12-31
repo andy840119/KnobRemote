@@ -39,8 +39,8 @@ const run = (): Action => ({ name: "", entity: "", data: {} });
 const button = (name: string, icon: string, angle: number) => make("button", name, icon, at(angle, 50), { action: run() });
 export const TEMPLATES: { name: string; hint: string; fill: (p: Panel) => void }[] = [
   { name: t("templates.empty"), hint: t("templates.empty_description"), fill: () => {} },
-  { name: t("templates.light"), hint: "Lights：" + GROUPS.lights.hint, fill: (p) => { addGroup(p, "lights"); } },
-  { name: t("templates.air_conditioner"), hint: "Climate：" + GROUPS.climate.hint, fill: (p) => { addGroup(p, "climate"); } },
+  { name: t("templates.light"), hint: GROUPS.lights.hint, fill: (p) => { addGroup(p, "lights"); } },
+  { name: t("templates.air_conditioner"), hint: GROUPS.climate.hint, fill: (p) => { addGroup(p, "climate"); } },
   { name: t("templates.ceiling_light_remote"), hint: t("templates.ceiling_light_remote_description"), fill: (p) => {
     p.controls.push(make("plus_minus", t("common.brightness"), "brightness-6", center, { up: run(), down: run() }),
       make("plus_minus", t("templates.color_temperature"), "thermometer", at(0, 60), { up: run(), down: run() }),

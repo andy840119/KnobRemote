@@ -147,7 +147,7 @@ const GROUPS: { name: string; items: { id: SystemItem; name: string; content?: (
   // These have their own part of index.html, shown by index.ts
   { name: t("system.groups.developer_tools"), items: [
     { id: "test", name: t("hardware_test.title") },
-    ...(DEMO ? [] : [{ id: "library" as const, name: "UI library" }])] },
+    ...(DEMO ? [] : [{ id: "library" as const, name: t("ui_library.title") }])] },
 ];
 
 export function systemView() {

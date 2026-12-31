@@ -93,7 +93,7 @@ function timerFields(timer: Timer): Children[] {
     selectField(t("common.time"), timer.seconds === null ? "free" : "fixed", [["fixed", t("shade.timer.fixed_time")], ["free", t("shade.timer.choose_on_device")]], (value) => { timer.seconds = value === "free" ? null : 300; admin.render(); }),
     timer.seconds !== null && [numberField(t("shade.timer.hours"), part(3600, 24), "value", { min: 0, max: 23, step: 1 }), numberField(t("shade.timer.minutes"), part(60, 60), "value", { min: 0, max: 59, step: 1 }), numberField(t("common.seconds"), part(1, 60), "value", { min: 0, max: 59, step: 1 })],
     h("p.muted.small", {}, timer.seconds === null ? t("shade.timer.choose_description") : t("shade.timer.fixed_description")),
-    h("h3", {}, t("common.icon")), iconPicker(timer, true, TIMER_ICONS), h("h3", {}, "Theme"), hueField(t("shade.timer.color"), timer, t("common.default"))];
+    h("h3", {}, t("common.icon")), iconPicker(timer, true, TIMER_ICONS), h("h3", {}, t("theme.title")), hueField(t("shade.timer.color"), timer, t("common.default"))];
 }
 
 function properties(): Children[] {

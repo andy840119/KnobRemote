@@ -100,12 +100,12 @@ function properties() {
     out.splice(2, 0, selectField(t("control.show"), showState(c) ? "state" : "name", [["name", t("common.name")], ["state", t("control.state")]], (value) => { c.show = value; admin.render(); }));
   }
 
-  out.push(h("h3", {}, "Layout"), selectField("Type", c.layout.type, [["border", t("control.border")], ["center", t("control.center")]], (type) => { c.layout.type = type; admin.render(); }));
+  out.push(h("h3", {}, t("control.layout")), selectField(t("control.position"), c.layout.type, [["border", t("control.border")], ["center", t("control.center")]], (type) => { c.layout.type = type; admin.render(); }));
   if (c.layout.type === "border") {
     out.push(numberField(t("control.angle"), c.layout, "angle", { min: 0, max: 360, step: 5 }, "layout-angle"),
       numberField(t("control.width"), c.layout, "width", { min: 10, max: 300, step: 5 }, "layout-width"));
   }
-  out.push(h("h3", {}, "Theme"), hueField(t("theme.color"), c, t("theme.same_as_page")),
+  out.push(h("h3", {}, t("theme.title")), hueField(t("theme.color"), c, t("theme.same_as_page")),
     h("div.actions", {}, h("button", { onclick: () => { store.clipboard = structuredClone(single(c)); admin.render(); } }, t("common.copy")),
       h("button", { onclick: () => { store.clipboard = structuredClone(single(c)); remove(); admin.render(); } }, t("common.cut")),
       h("button.danger", { onclick: () => confirmDelete(titleOf(c), remove) }, t("common.delete"))));
@@ -120,7 +120,7 @@ export function iconPicker(object: { icon: string }, optional = true, icons = IC
 }
 /** Info and Control: what a control also has without a place on a panel */
 export function controlProperties(c: Control, pan?: Panel, group?: Group): Children[] {
-  return [h("h3", {}, "Info"), textField(t("common.name"), c, "name", { placeholder: "entity" in c ? t("control.name_from_ha") : "", maxLength: 40 }), iconPicker(c),
+  return [h("h3", {}, t("control.info")), textField(t("common.name"), c, "name", { placeholder: "entity" in c ? t("control.name_from_ha") : "", maxLength: 40 }), iconPicker(c),
     h("h3", {}, "Control"), pan && group && groupFields(pan, group), field(t("control.type"), h("input", { type: "text", value: TYPES[c.type] || c.type, disabled: true })),
     !group && controlFields(c)];
 }
