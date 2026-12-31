@@ -4,10 +4,10 @@
 control for one room in Home Assistant. It aims to control your devices in as few steps as possible,
 and is set up from a web page on the device itself.
 
-> **Status: in development.** The firmware runs on the first board. It has the pull-down shade with timers and the settings of the
-> device, a web page to set them up, a test for each part of the hardware, and a preview of the
-> [UI library](components/knob_ui/README.md). Home is still empty: pages, controls and the connection to Home Assistant
-> come next, so the pictures and the configuration below show the plan.
+> **Status: in development.** The firmware runs on the first board. Every control works: buttons, switches, sliders, selects,
+> colours, dates and what can only be read, such as sensors and the weather. There is also the pull-down shade with timers and
+> settings, a web page to set everything up, a test for each part of the hardware, and a preview of the
+> [UI library](components/knob_ui/README.md). The configuration below may still change.
 
 To try it without a knob, see [`dev/`](dev/README.md).
 
@@ -36,7 +36,7 @@ Pages, controls and colours are set up in the browser. This is a sketch of the p
 
 <img src="spec/web/images/control-panels.svg" width="700" alt="Page editor: the list of panels and controls, a round preview, and the properties of the selected control">
 
-## Usage (planned)
+## Usage
 
 You load KnobRemote directly from GitHub in your ESPHome configuration. A preset in
 [`knobs/`](knobs/README.md) describes your hardware and loads the components, so you only pass what you want to change.
@@ -82,7 +82,7 @@ See [`knobs/`](knobs/README.md). The first board is the JC3636F318.
 | Folder | Content |
 | --- | --- |
 | [`knobs/`](knobs/README.md) | Supported knobs. One folder per board, with its hardware notes and preset (ESPHome package) |
-| [`components/`](components/) | The `knob_remote` ESPHome component (screens, web page and hardware test), `es8389` for the audio chip, `esp32s31_adc` for voltages, and `adc_battery_calculator` for the battery level |
+| [`components/`](components/) | The `knob_remote` ESPHome component (screens, web page, Home Assistant connection and hardware test), `es8389` for the audio chip, `esp32s31_adc` for voltages, and `adc_battery_calculator` for the battery level |
 | [`examples/`](examples/) | Complete device configurations |
 | [`design/device/`](design/device/README.md) | Drawings of every device screen and the shared UI components (SVG, Traditional Chinese) |
 | [`spec/`](spec/README.md) | UI and feature specification (Traditional Chinese) |

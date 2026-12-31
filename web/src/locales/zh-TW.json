@@ -45,12 +45,16 @@
     "battery": "電池",
     "knob": "旋鈕",
     "microphone": "麥克風",
-    "light_ring": "燈環"
+    "light_ring": "燈環",
+    "copy": "複製",
+    "ok": "確定",
+    "cut": "剪下"
   },
   "connection": {
-    "connected": "已連上裝置",
     "settings_unreadable": "讀不到裝置的設定，請重新整理。",
-    "demo": "示範模式，沒有連接裝置"
+    "demo": "示範模式，沒有連接裝置",
+    "home_assistant": "已連上 Home Assistant",
+    "no_home_assistant": "還沒連上 Home Assistant"
   },
   "apply": {
     "applying": "正在套用…",
@@ -63,6 +67,197 @@
     "applied": "已套用",
     "disconnected": "連不上裝置，設定還沒有套用",
     "button": "套用設定"
+  },
+  "home": {
+    "has_errors": "有需要修正的地方",
+    "rename_page": "重新命名 page",
+    "rename": "重新命名",
+    "edit": "編輯 ›",
+    "description": "一個 page 通常是一個電器。順序就是在裝置上轉旋鈕切換的順序。",
+    "max_pages": "最多 20 個 page",
+    "add_page_button": "+ 新增 page",
+    "add_page": "新增 page",
+    "name_page": "新的 page 叫什麼？"
+  },
+  "info_card": {
+    "drag_description": "點選後可以拖曳移動，拖曳四個角改變大小。數值是示範，裝置會顯示 HA 的狀態。",
+    "fixed_text": "固定文字",
+    "entity_value": "Entity 的數值",
+    "text": "文字",
+    "content": "內容",
+    "layout": "排版",
+    "automatic": "自動",
+    "custom": "自己排",
+    "automatic_description": "自動顯示圖示、page 名稱，和 control 的狀態。選「自己排」後，從現在的內容開始修改。",
+    "control_description": "在 Home 按住螢幕並轉旋鈕，就能操作這個 control。",
+    "choose": "選擇",
+    "main_control": "第一個 panel 的主要 control",
+    "add_control_button": "+ 只用在 info card 的 control",
+    "add_control": "只用在 info card 的 control",
+    "nothing_selected": "從左邊或預覽選一個項目。",
+    "place_and_size": "位置和大小（px）",
+    "width": "寬",
+    "height": "高",
+    "icon_size": "圖示大小",
+    "text_size": "文字大小",
+    "color": "顏色",
+    "only_here": "只在這裡：{name}",
+    "shows_state_of": "現在顯示「{name}」的狀態。"
+  },
+  "panel": {
+    "overlapping_controls": "位置重疊：",
+    "can_still_apply": "。仍然可以套用。",
+    "no_controls": "這個 panel 沒有 control，轉旋鈕不會有作用。",
+    "only_read_only": "這個 panel 只有唯讀的 control，直接轉旋鈕不會有作用。",
+    "drag_description": "點選後可以拖曳移動，拖曳兩端改變寬度。",
+    "turn_switches": "直接轉旋鈕時，依清單的順序切換 control。",
+    "turn_adjusts": "直接轉旋鈕時，調整清單裡第 1 個可以操作的 control。",
+    "overlapping": "位置重疊",
+    "rename_title": "重新命名 panel",
+    "rename": "改名",
+    "add_control_button": "+ 新增 control",
+    "add_panel": "新增 panel",
+    "add_panel_button": "+ 新增 panel",
+    "add_control": "新增 control",
+    "can_operate": "可以操作",
+    "read_only": "只能看",
+    "control_groups": "一組 control，用在同一個家電",
+    "nothing_selected": "從左邊或預覽選一個 control。",
+    "delete_group": "刪除整組",
+    "copy_name": "{name} 複製",
+    "paste": "貼上「{name}」"
+  },
+  "control": {
+    "action": {
+      "optional": "可以留空",
+      "name_optional": "script、button 可以留空",
+      "data": "參數",
+      "press": "按下時",
+      "left": "往左轉一格（減）",
+      "right": "往右轉一格（增）",
+      "data_description": "參數寫成「名稱: 數值」，多個用分號隔開。"
+    },
+    "attribute": "屬性",
+    "attribute_empty": "不填：顯示狀態",
+    "unit": "單位",
+    "unit_from_ha": "使用 HA 的單位",
+    "decimals": "小數位數",
+    "decimals_from_ha": "照 HA 傳來的",
+    "types": {
+      "slider": "調整一個數值，例如亮度或目標溫度",
+      "switch": "開或關",
+      "button": "執行一個動作，例如 script 或情境",
+      "plus_minus": "往左、往右各執行一個動作，適合紅外線遙控器",
+      "select": "從 HA 提供的選項選一個，例如冷氣的模式",
+      "text_select": "從你預先輸入的文字選一個，送到 text",
+      "color": "調整燈光的色相",
+      "date": "調整日期",
+      "time": "調整時間，例如鬧鐘",
+      "datetime": "調整日期和時間",
+      "sensor": "顯示數值或文字，例如濕度",
+      "binary_sensor": "顯示兩種狀態，例如窗戶是開還是關",
+      "event": "顯示最近發生的事件，例如按了哪個按鍵",
+      "device_tracker": "顯示在哪裡、是否在家",
+      "weather": "顯示天氣和預報"
+    },
+    "properties": {
+      "brightness": "燈光的亮度",
+      "saturation": "燈光的飽和度",
+      "color_temperature": "燈光的色溫",
+      "temperature": "空調的目標溫度",
+      "fan_speed": "風扇的風速",
+      "cover_position": "窗簾的位置",
+      "number": "number 的數值"
+    },
+    "sources": {
+      "select": "select 的選項",
+      "climate_mode": "空調的模式",
+      "climate_fan": "空調的風速",
+      "climate_swing": "空調的擺動",
+      "preset": "空調、風扇的預設模式",
+      "humidifier_mode": "除濕機、加濕器的模式",
+      "light_effect": "燈光的特效",
+      "media_source": "播放器的來源"
+    },
+    "new_button": "新按鈕",
+    "new_plus_minus": "增減",
+    "show": "在 panel 顯示",
+    "state": "狀態",
+    "border": "外圈",
+    "center": "中心",
+    "angle": "角度",
+    "width": "寬度",
+    "name_from_ha": "使用 HA 的名稱",
+    "type": "元件",
+    "group_description": "這一組的 control 共用這個 entity，元件和它的設定是固定的。",
+    "property": "調整項目",
+    "min": "最小值",
+    "max": "最大值",
+    "step": "每格變化",
+    "options": "可以選的文字，一行一個",
+    "event_description": "顯示最近一次事件，和多久以前發生。",
+    "immediate": "轉動時立即送出",
+    "entity_of": "{name} 的 Entity ID",
+    "layout": "版面",
+    "position": "位置",
+    "info": "基本資料",
+    "type_names": {
+      "slider": "滑桿",
+      "switch": "開關",
+      "button": "按鈕",
+      "plus_minus": "加減滑桿",
+      "select": "選單",
+      "text_select": "文字選單",
+      "color": "顏色",
+      "date": "日期",
+      "time": "時間",
+      "datetime": "日期和時間",
+      "sensor": "感測器",
+      "binary_sensor": "二元感測器",
+      "event": "事件",
+      "device_tracker": "裝置追蹤器",
+      "weather": "天氣"
+    }
+  },
+  "templates": {
+    "lights_group": "燈光",
+    "lights_group_description": "亮度、開關、色溫和顏色",
+    "color_temperature": "色溫",
+    "climate_group": "空調",
+    "climate_group_description": "目標溫度、目前溫度、模式和風速",
+    "target_temperature": "目標溫度",
+    "current_temperature": "目前溫度",
+    "mode": "模式",
+    "fan_speed": "風速",
+    "empty": "空白",
+    "empty_description": "自己加入 control",
+    "light": "燈光",
+    "air_conditioner": "空調",
+    "ceiling_light_remote": "吸頂燈遙控器",
+    "ceiling_light_remote_description": "適合紅外線或 2.4G 遙控器：開、關、小夜燈、切換模式、亮度和色溫的增減",
+    "on": "開",
+    "night_light": "小夜燈",
+    "off": "關"
+  },
+  "preview": {
+    "option": "選項",
+    "minutes": "3 分",
+    "press": "按一下",
+    "at_home": "在家",
+    "info_card": "Info card 的預覽",
+    "panel": "{name} 的預覽"
+  },
+  "theme": {
+    "mode": "深淺色",
+    "dark": "深色",
+    "light": "淺色",
+    "this_page": "這個 page",
+    "same_as_all_pages": "跟隨所有 page",
+    "all_pages": "所有 page",
+    "home_description": "Home 的配色用在下方的 page 刻度，和還沒有 page 時的畫面。",
+    "same_as_page": "跟隨 page",
+    "color": "配色",
+    "title": "主題"
   },
   "shade": {
     "title": "下拉欄",
@@ -113,7 +308,7 @@
       "choose_on_device": "在裝置上選",
       "hours": "時",
       "minutes": "分",
-      "choose_description": "點進去後轉旋鈕選時間，再點中間開始。轉一格是多少時間，在 System 分頁設定。",
+      "choose_description": "點進去後轉旋鈕選時間，再點中間開始。轉一格是多少時間，在「系統」分頁設定。",
       "fixed_description": "點一下就開始倒數。要取消時，先暫停再點「取消」。",
       "color": "配色",
       "name_description": "有名稱的計時，開始前顯示名稱，開始後顯示剩下的時間。"
@@ -154,9 +349,6 @@
       "after_1_minute": "1 分鐘後",
       "after_5_minutes": "5 分鐘後",
       "never_off": "不關閉",
-      "theme": "深淺色",
-      "dark": "深色",
-      "light": "淺色",
       "day_brightness": "日間亮度",
       "use_night_brightness": "夜間使用另一個亮度",
       "night_brightness": "夜間亮度",
@@ -227,7 +419,8 @@
     "groups": {
       "apps": "應用程式",
       "developer_tools": "工程測試"
-    }
+    },
+    "title": "系統"
   },
   "validation": {
     "type_unknown": "這個版本不支援這種元件",
@@ -238,7 +431,17 @@
     "json_invalid": "設定檔的格式不對",
     "name_invalid": "裝置名稱只能用小寫英文、數字和連字號，而且不能用連字號開頭或結尾",
     "save_failed": "裝置儲存失敗，可能是空間不足",
-    "too_big": "設定太大，裝置放不下"
+    "too_big": "設定太大，裝置放不下",
+    "entity_missing": "還沒有填 Entity ID",
+    "entity_invalid": "Entity ID 的格式不對，例如 light.bedroom",
+    "entity_type": "Entity ID 的類型不符合這個元件",
+    "action_missing": "還沒有填 HA action",
+    "action_invalid": "HA action 的格式不對，例如 light.toggle",
+    "range_invalid": "最大值要大於最小值，每格的變化量要大於 0",
+    "property_missing": "還沒有選擇要調整的項目",
+    "options_missing": "還沒有輸入可以選的文字",
+    "no_panel": "這個 page 沒有 panel",
+    "too_many_pages": "Page 最多 20 個"
   },
   "sounds": {
     "chime": "叮咚",
@@ -327,7 +530,7 @@
       "sending_description": "看到閃爍或線條時，一次改一項，看會不會消失。離開這個測試時，亮度和這些設定都會恢復原狀。",
       "measuring": "測量",
       "measure": "測量 fps 和撕裂",
-      "measure_description": "在右上角的 Debug 勾選 FPS 後，那裡會顯示裝置量到的數字。測量在每一頁都能用，不只這個測試。",
+      "measure_description": "在右上角的「除錯」勾選 FPS 後，那裡會顯示裝置量到的數字。測量在每一頁都能用，不只這個測試。",
       "patterns": {
         "pointer": "轉動的指標",
         "pointer_note": "和旋鈕畫面相同的指標和數字。看指標的邊緣有沒有閃爍的線條。",
@@ -585,7 +788,7 @@
     },
     "examples": {
       "slider_description": "轉動調整數值，轉過頭時指標會閃紅色。按 OK 會關閉，再重新打開。",
-      "slider_check": "Slider，需要套用",
+      "slider_check": "滑桿，需要套用",
       "slider_check_description": "轉動後右下角出現勾，點中間才套用。按返回會放棄。",
       "color_temperature": "色溫",
       "color_temperature_description": "轉動從暖光調到冷光，中間顯示色溫。",
@@ -594,9 +797,9 @@
       "movie_mode": "電影模式",
       "switch_description": "往右轉開啟，往左轉關閉，也可以點中間。",
       "bedroom_light": "臥室燈",
-      "select_few": "Select，少量選項",
+      "select_few": "選單，少量選項",
       "select_few_description": "轉動或上下拖動換選項。到底時刻度會閃紅色。",
-      "select_many": "Select，很多選項",
+      "select_many": "選單，很多選項",
       "select_many_description": "和少量選項相同，外圈一次最多顯示 10 個刻度，會跟著捲動。",
       "color_description": "轉動換顏色，右下角出現勾，點中間才套用。",
       "light_color": "燈光顏色",
@@ -673,7 +876,8 @@
     "live": {
       "show": "在這裡顯示裝置的畫面",
       "description": "畫面每秒約更新 2 次。傳送畫面會佔用裝置，所以開啟 FPS 計數器、持續重畫或錄製時會暫停。"
-    }
+    },
+    "title": "UI 元件庫"
   },
   "debug": {
     "not_available": "這塊板子沒有提供這些工具。",
@@ -715,7 +919,7 @@
     },
     "paused": {
       "title": "預覽已暫停",
-      "description": "FPS 計數器、持續重畫或錄製開啟時，這裡不會更新。請看裝置，或在右上角的 Debug 關閉。"
+      "description": "FPS 計數器、持續重畫或錄製開啟時，這裡不會更新。請看裝置，或在右上角的「除錯」關閉。"
     },
     "recording": {
       "no_result": "沒有收到錄製結果，請再試一次。",
@@ -729,9 +933,10 @@
       "running": "錄製中，剩 {seconds} 秒。請操作裝置。"
     },
     "status": {
-      "recording": "Debug：錄製中",
-      "redrawing": "Debug：持續重畫中",
-      "showing_fps": "Debug：顯示 FPS 中"
-    }
+      "recording": "除錯：錄製中",
+      "redrawing": "除錯：持續重畫中",
+      "showing_fps": "除錯：顯示 FPS 中"
+    },
+    "title": "除錯"
   }
 }

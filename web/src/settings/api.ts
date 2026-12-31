@@ -2,6 +2,7 @@
 import type { Config } from "./model";
 
 export interface Status {
+  connected: boolean;
   vibration: boolean;
   name: string;
   // These can also be changed on the device
@@ -36,7 +37,7 @@ export interface Status {
   esphome?: string;
 }
 export interface DeviceError {
-  where: string;  // id of the item in the shade, or empty
+  where: string;  // id of the control, or empty
   code: string;
 }
 

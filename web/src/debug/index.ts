@@ -78,7 +78,7 @@ function draw() {
   const { screen, monitor, redraw, recording, measured } = debug;
   const { pictures = 0, refresh = 0, tearing, movement, touch_rate: touchRate } = measured ?? {};
   $("debug-open").classList.toggle("active", isMeasuring());
-  $("debug-open").textContent = recording === "running" ? t("debug.status.recording") : redraw ? t("debug.status.redrawing") : monitor.fps ? t("debug.status.showing_fps") : "Debug";
+  $("debug-open").textContent = recording === "running" ? t("debug.status.recording") : redraw ? t("debug.status.redrawing") : monitor.fps ? t("debug.status.showing_fps") : t("debug.title");
   $("debug-missing").hidden = !!screen;
   $<HTMLButtonElement>("debug-copy").disabled = !screen;
 
@@ -123,7 +123,7 @@ function draw() {
 
 function build() {
   $("debug").append(
-    h("button", { id: "debug-open", "aria-expanded": "false", "aria-controls": "debug-menu", onclick: () => toggle() }, "Debug"),
+    h("button", { id: "debug-open", "aria-expanded": "false", "aria-controls": "debug-menu", onclick: () => toggle() }, t("debug.title")),
     h("div.card", { id: "debug-menu", hidden: true },
       h("p.bad.small", { id: "debug-message", role: "status" }),
       h("p.muted.small", { id: "debug-missing" }, t("debug.not_available")),

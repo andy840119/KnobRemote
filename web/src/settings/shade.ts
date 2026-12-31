@@ -5,10 +5,11 @@ import { arc, C, text } from "../common/drawing";
 import { t } from "../common/i18n";
 import { ERRORS, shadeError } from "./checks";
 import { look, optionColor, palette } from "./colors";
-import { hueField, iconPicker, numberField, selectField, textField } from "./fields";
+import { hueField, numberField, selectField, textField } from "./fields";
 import { SHADE_ICONS } from "virtual:icons";
 import { closeDialog, confirmDelete, dialog, grip, sortable } from "./lists";
 import { MAX_SHADE_ITEMS, newId, newTimer, type ShadeItem, type ShadeType, type Timer } from "./model";
+import { iconPicker } from "./page";
 import { fit, glyph } from "./preview";
 import { admin, shadeItem, store } from "./store";
 
@@ -92,7 +93,7 @@ function timerFields(timer: Timer): Children[] {
     selectField(t("common.time"), timer.seconds === null ? "free" : "fixed", [["fixed", t("shade.timer.fixed_time")], ["free", t("shade.timer.choose_on_device")]], (value) => { timer.seconds = value === "free" ? null : 300; admin.render(); }),
     timer.seconds !== null && [numberField(t("shade.timer.hours"), part(3600, 24), "value", { min: 0, max: 23, step: 1 }), numberField(t("shade.timer.minutes"), part(60, 60), "value", { min: 0, max: 59, step: 1 }), numberField(t("common.seconds"), part(1, 60), "value", { min: 0, max: 59, step: 1 })],
     h("p.muted.small", {}, timer.seconds === null ? t("shade.timer.choose_description") : t("shade.timer.fixed_description")),
-    h("h3", {}, t("common.icon")), iconPicker(timer, TIMER_ICONS), h("h3", {}, "Theme"), hueField(t("shade.timer.color"), timer, t("common.default"))];
+    h("h3", {}, t("common.icon")), iconPicker(timer, true, TIMER_ICONS), h("h3", {}, t("theme.title")), hueField(t("shade.timer.color"), timer, t("common.default"))];
 }
 
 function properties(): Children[] {
@@ -122,8 +123,8 @@ export function drawShadePreview() {
     const part = svg("g", { class: "part", "data-item": item.id },
       svg("path", { d: `M${x(from, ROW)} ${ROW}L${x(to, ROW)} ${ROW}L${x(to, ROW_END)} ${ROW_END}L${x(from, ROW_END)} ${ROW_END}Z`,
         fill: optionColor(hueOf(item), i === at ? 0.3 : 0.08), stroke: bg, "stroke-width": 2 }));
-    if (i === at) part.append(glyph(iconOf(item), middle, 148, 76, palette(hueOf(item)).line), text(middle, 220, 40, front, fit(valueOf(item), 40, 176)));
-    else part.append(glyph(iconOf(item), middle, C, 44, muted));
+    if (i === at) part.append(glyph(iconOf(item), middle, 148, 76, palette(hueOf(item)).line, SHADE_ICONS), text(middle, 220, 40, front, fit(valueOf(item), 40, 176)));
+    else part.append(glyph(iconOf(item), middle, C, 44, muted, SHADE_ICONS));
     inside.append(part);
   }
   inside.append(text(C, 62, 40, front, "21:30"));

@@ -33,6 +33,23 @@ test("every key is used, and index.html has no others", () => {
   assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->/g, ""), CHINESE, "a text without a key");
 });
 
+// Names that are the same in every language. The spec uses them too.
+const NAMES = ["Home", "Page", "Panel", "Control", "Info card", "Control panels", "Entity ID", "HA action", "Knob UX", "English"];
+
+test("no text is written in the sources instead of the languages", () => {
+  const found = (readdirSync(new URL("../src", import.meta.url), { recursive: true }) as string[])
+    .filter((file) => file.endsWith(".ts") && !file.endsWith("example.ts"))  // the example has names from a user
+    .flatMap((file) => read(`src/${file}`).split("\n")
+      .filter((line) => !/^\s*(\/\/|\*|\/\*)|new Error\(/.test(line))
+      .flatMap((line) => [...line.matchAll(/"([^"]*)"/g)].map(([, text]) => text))
+      .filter((text) => /^[‹+ ]*[A-Z][a-z]+(?![A-Za-z-])/.test(text) && !/^(Enter|Escape|Content-Type)$/.test(text))
+      .filter((text) => !NAMES.includes(text.replace(/^‹ | \d+$/g, "")))
+      .map((text) => `${file}: ${text}`));
+  assert.deepEqual(found, []);
+  const body = read("index.html").replace(/^[\s\S]*<body>/, "").replace(/<!--[\s\S]*?-->/g, "");
+  assert.deepEqual([...body.matchAll(/>([^<]*)</g)].map(([, text]) => text.trim()).filter(Boolean), []);
+});
+
 test("no language has characters of another one", () => {
   assert.deepEqual([...others.en.values()].filter((text) => CHINESE.test(text)), []);
   // GB 2312 has the simplified characters only

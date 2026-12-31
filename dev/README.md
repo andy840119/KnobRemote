@@ -96,7 +96,7 @@ does not need Node. Do not edit it by hand.
 | --- | --- |
 | `common/` | Elements, shapes of the round screen, colours and basic styles, for every part of the page |
 | `locales/` | The texts, one file for each language with the same keys. `common/i18n.ts` explains how to use them |
-| `settings/` | The pull-down shade and system settings, with the types of its own API (`/api/config`, `/api/status`) |
+| `settings/` | Pages, panels, controls, the pull-down shade and system settings, with the types of its own API (`/api/config`, `/api/status`) |
 | `hardware-test/` | The hardware test, with the types of its own API (`/api/test`) |
 | `ui-library/` | The preview of the [UI library](../components/knob_ui/README.md) (`/api/library`) |
 | `debug/` | The **Debug** menu, for every part of the page (`/api/debug`): the speed on the screen of the device, a recording of it as JSON, and a copy of the picture |
