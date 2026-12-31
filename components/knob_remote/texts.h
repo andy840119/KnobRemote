@@ -3,14 +3,14 @@
 #include <cstdint>
 #include <string>
 
-#include "texts_table.h"
+#include "knob_remote_texts.h"  // made from locales/ when ESPHome compiles, see build_texts.py
 
-// The texts of the device in every language. They are in locales/, one file for each language with the same keys, and
-// dev/build_texts.py makes texts_table.h from them. The key timer.paused is Text::TIMER_PAUSED here.
+// The texts of the device in every language. They are in locales/, one file for each language with the same keys. The
+// key timer.paused is Text::TIMER_PAUSED here.
 
 namespace esphome::knob_remote {
 
-/// In the order of LANGUAGES in dev/build_texts.py
+/// In the order of LANGUAGES in build_texts.py
 enum class Language : uint8_t { TRADITIONAL_CHINESE, SIMPLIFIED_CHINESE, ENGLISH };
 
 /// The one in use. Changes with the settings.

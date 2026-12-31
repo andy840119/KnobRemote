@@ -1,5 +1,6 @@
 // Tests of moment.h and states.cpp, without a device:
-//   g++ -std=c++20 -Wall -o /tmp/test_states dev/test_states.cpp && /tmp/test_states
+//   python components/knob_remote/build_texts.py > /tmp/knob_remote_texts.h
+//   g++ -std=c++20 -Wall -I/tmp -o /tmp/test_states dev/test_states.cpp && /tmp/test_states
 #include "../components/knob_remote/moment.h"
 #include "../components/knob_remote/states.cpp"
 

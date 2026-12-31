@@ -1,4 +1,4 @@
-"""Checks the texts of the device: the languages have the same keys, the fonts have every character, and texts_table.h is up to date."""
+"""Checks the texts of the device: the languages have the same keys, the fonts have every character, and every key is used."""
 
 from pathlib import Path
 import re
@@ -6,16 +6,17 @@ import sys
 
 import yaml
 
-from build_texts import FOLDER, LANGUAGES, constant, header, load
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "components/knob_remote"))
+from build_texts import FOLDER, LANGUAGES, constant, load
+
 failures = []
 # Options that people name in Home Assistant. They are compared, not shown.
 NAMES_IN_HA = {"關閉", "关闭", "關", "关"}
 glyphs = {char for name in ("chinese", "simplified")
           for char in "".join(yaml.safe_load((ROOT / f"knobs/common/glyphs-{name}.yaml").read_text(encoding="utf-8")))}
 sources = {path.name: re.sub(r"//.*", "", path.read_text(encoding="utf-8"))
-           for path in sorted(FOLDER.iterdir()) if path.suffix in (".h", ".cpp") and path.name != "texts_table.h"}
+           for path in sorted(FOLDER.iterdir()) if path.suffix in (".h", ".cpp")}
 
 languages = {language: load(language) for language in LANGUAGES}
 main = languages[LANGUAGES[0]]
@@ -41,8 +42,6 @@ for name, source in sources.items():
     for text in re.findall(r'"((?:[^"\\\n]|\\.)*)"', source):
         if text not in NAMES_IN_HA and any("\u4e00" <= char <= "\u9fff" for char in text):
             failures.append(f"{name}: {text} belongs in locales/")
-if not failures and (FOLDER / "texts_table.h").read_text(encoding="utf-8") != header():
-    failures.append("texts_table.h is old. Run dev/build_texts.py")
 
 for failure in failures:
     print("FAIL", failure)
