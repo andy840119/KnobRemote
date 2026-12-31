@@ -4,15 +4,13 @@ from pathlib import Path
 import re
 import sys
 
-import yaml
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "components/knob_remote"))
 from build_texts import FOLDER, LANGUAGES, constant, load
+from glyphs import common_chinese
 
 failures = []
-glyphs = {char for name in ("chinese", "simplified")
-          for char in "".join(yaml.safe_load((ROOT / f"knobs/common/glyphs-{name}.yaml").read_text(encoding="utf-8")))}
+glyphs = common_chinese()
 sources = {path.name: re.sub(r"//.*", "", path.read_text(encoding="utf-8"))
            for path in sorted(FOLDER.iterdir()) if path.suffix in (".h", ".cpp")}
 

@@ -3,6 +3,8 @@ secrets.yaml
 # The texts of the device as C++. ESPHome makes this file from components/knob_remote/locales/ every time it compiles, so
 # a committed copy would only get old
 knob_remote_texts.h
+# Pictures of the tests in dev/, when they are written into this folder like in GitHub Actions
+screenshots/
 # Downloads and previews of the drawing scripts
 design/device/source/.assets/
 design/device/source/preview/
