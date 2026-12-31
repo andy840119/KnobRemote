@@ -30,7 +30,7 @@ board, not with the YAML. If it reports a chip mismatch, choose **Change board**
 | Screen | 1.8" round, 360 × 360, ST77916 (QSPI) |
 | Touch | CST816 (I2C, 0x15) |
 | Knob | One switch per direction, closed while the knob moves from one step to the next. Not a quadrature encoder |
-| Vibration | DRV2605 (I2C, 0x5A), probably with a linear motor (LRA) |
+| Vibration | DRV2605 (I2C, 0x5A) with a linear motor (LRA), measured at 172 and 175 Hz |
 | Audio | ES8389 (I2C, 0x10) with an NS4150B amplifier. Driven by the [`es8389`](../../components/es8389) component of this repository |
 | Headphones | 3.5 mm jack on the same output. Plugging in disconnects the speaker |
 | Microphones | Two, on the ES8389. They and the speaker take turns, because they share the clock lines |
@@ -61,7 +61,6 @@ This information comes from a hardware test configuration for this board.
 
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **SD card:** the test has not run on the board yet. It expects that the slot has its own 3.3 V supply, not one that the chip switches on.
-- **Vibration:** the kind of motor. The hardware test can measure it.
 
 ## Knob signal
 

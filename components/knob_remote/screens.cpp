@@ -34,7 +34,7 @@ std::string format_time(uint32_t ms) {
 static std::string format_number(const Control &control) {
   const float value = control.shown();
   if (std::isnan(value))
-    return style::TEXT_UNKNOWN;
+    return tr(Text::STATE_UNKNOWN);
   // As many decimals as the step needs, up to two
   int decimals = 0;
   for (float step = control.whole ? 1 : control.step; decimals < 2 && std::fabs(step - std::round(step)) > 0.001f; step *= 10)
@@ -70,7 +70,7 @@ static std::string option_text(const Control &control, size_t index) {
   const std::string &option = control.options[index];
   if (control.source != nullptr && control.source->translated)
     return translate_option(option);
-  return is_off_option(option) ? tr(texts::OFF) : option;
+  return is_off_option(option) ? tr(Text::COMMON_OFF) : option;
 }
 
 static std::vector<MiddleOptions::Option> options_of(const Control &control) {
@@ -101,17 +101,17 @@ static std::string short_date(const Moment &moment) {
 static std::string state_text(const Control &control) {
   switch (control.type) {
     case ControlType::SWITCH:
-      return tr(control.is_on ? texts::ON : texts::OFF);
+      return tr(control.is_on ? Text::COMMON_ON : Text::COMMON_OFF);
     case ControlType::SLIDER:
       return format_short(control);
     case ControlType::SELECT:
     case ControlType::TEXT_SELECT:
-      return std::isnan(control.shown()) ? style::TEXT_UNKNOWN : option_text(control, std::lround(control.shown()));
+      return std::isnan(control.shown()) ? tr(Text::STATE_UNKNOWN) : option_text(control, std::lround(control.shown()));
     case ControlType::DATE:
     case ControlType::DATETIME:
-      return control.moment_known ? short_date(control.shown_moment()) : style::TEXT_UNKNOWN;
+      return control.moment_known ? short_date(control.shown_moment()) : tr(Text::STATE_UNKNOWN);
     case ControlType::TIME:
-      return control.moment_known ? control.shown_moment().time().substr(0, 5) : style::TEXT_UNKNOWN;
+      return control.moment_known ? control.shown_moment().time().substr(0, 5) : tr(Text::STATE_UNKNOWN);
     default:
       return control.is_read_only() ? read(control).short_text : control.title();
   }
@@ -210,9 +210,9 @@ void Screens::show_empty(const std::string &url, bool connected, int hue) {
   canvas.circle(this->base_, C, C, C, Palette(hue).inactive);
   MiddleStatus(canvas, this->base_)  // it has no animations, so LVGL keeps the rest
       .set({.hue = hue, .icon = canvas.glyph(connected ? "monitor-dashboard" : "wifi-sync"),
-            .text = connected ? tr(texts::EMPTY) : tr(texts::CONNECTING)});
+            .text = connected ? tr(Text::HOME_NOT_SET_UP) : tr(Text::HOME_CONNECTING)});
   // The web page also works without Home Assistant, so its address is always there
-  canvas.label(this->base_, canvas.text_s, connected ? tr(texts::ADD_PAGE) : tr(texts::WAIT_FOR_HA), style::text(), C,
+  canvas.label(this->base_, canvas.text_s, connected ? tr(Text::HOME_ADD_PAGE) : tr(Text::HOME_WAIT_FOR_HA), style::text(), C,
                42, 228);
   canvas.label(this->base_, canvas.text_s, url.c_str(), style::text(), C, 318, 228);
 }
@@ -342,7 +342,7 @@ void Screens::home_card_(lv_obj_t *card, const Config &config, size_t page_index
   if (offline) {
     canvas.label(card, canvas.text_s, page.name.c_str(), style::muted(), C, 44, 190);
     MiddleStatus(canvas, card)
-        .set({.hue = style::HUE_DANGER, .icon = canvas.glyph("wifi-off"), .text = tr(texts::OFFLINE)});
+        .set({.hue = style::HUE_DANGER, .icon = canvas.glyph("wifi-off"), .text = tr(Text::STATE_DISCONNECTED)});
   } else if (page.info_control == nullptr && !page.info_free) {
     canvas.label(card, canvas.text_m, page.name.c_str(), style::text(), C, C, 290);
   } else {
@@ -436,7 +436,7 @@ void Screens::panel_card_(lv_obj_t *card, const Config &config, const Page &page
   auto layout = std::make_unique<PanelLayout>(this->canvas_, card, items);
   if (offline) {
     MiddleStatus(this->canvas_, card)
-        .set({.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("wifi-off"), .text = tr(texts::OFFLINE)});
+        .set({.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("wifi-off"), .text = tr(Text::STATE_DISCONNECTED)});
   }
   if (!current)
     return;  // LVGL keeps the objects
@@ -525,7 +525,7 @@ void Screens::show_overlay(const Control &control, int hue, bool held) {
   view.control = &control;
   view.hue = hue;
   view.held = held;
-  const char *button = control.needs_apply() ? tr(texts::BACK) : style::TEXT_OK;
+  const char *button = control.needs_apply() ? tr(Text::COMMON_BACK) : tr(Text::COMMON_OK);
   switch (control.type) {
     case ControlType::SELECT:
     case ControlType::TEXT_SELECT: {
@@ -569,7 +569,7 @@ void Screens::show_overlay(const Control &control, int hue, bool held) {
     case ControlType::PLUS_MINUS:
       view.spin = this->overlay_.add<RingSpinDirection>(hue);
       view.icon = this->overlay_.add<MiddleIcon>(hue, MiddleIcon::Kind::PLUS_MINUS);
-      this->overlay_.add<RingBottomButton>()->set({.text = style::TEXT_OK});
+      this->overlay_.add<RingBottomButton>()->set({.text = tr(Text::COMMON_OK)});
       break;
     case ControlType::SWITCH:
       view.trigger = this->overlay_.add<RingTrigger>(hue);
@@ -620,7 +620,7 @@ void Screens::refresh_overlay() {
   if (view.value != nullptr && control.type == ControlType::SLIDER)
     view.value->set({.title = control.title(), .value = format_number(control), .unit = unit_of(control)});
   if (view.value != nullptr && control.is_select())
-    view.value->set({.title = control.title(), .value = style::TEXT_UNKNOWN});
+    view.value->set({.title = control.title(), .value = tr(Text::STATE_UNKNOWN)});
   if (view.color != nullptr)
     view.color->set(control.title(), std::isnan(control.shown()) ? style::surface() : color_of_hue(control.shown()));
   if (view.fields != nullptr)
@@ -638,9 +638,9 @@ void Screens::refresh_overlay() {
     view.trigger->set_waiting(!on);
   if (view.icon != nullptr) {
     view.icon->set({.icon = this->control_glyph_(control),
-                    .text = is_switch ? tr(on ? texts::ON : texts::OFF) : control.title().c_str(),
+                    .text = is_switch ? tr(on ? Text::COMMON_ON : Text::COMMON_OFF) : control.title().c_str(),
                     .title = control.title(),
-                    .hint = view.held && view.trigger != nullptr ? tr(texts::TURN_TO_RUN) : "",
+                    .hint = view.held && view.trigger != nullptr ? tr(Text::CONTROL_TURN_TO_RUN) : "",
                     .off = is_switch && !on,
                     .filled = on});
   }
@@ -770,16 +770,16 @@ void Screens::show_countdown(const Countdown &countdown, const TimeSteps &steps,
     this->view_.level = this->overlay_.add<RingLevel>(hue);
   }
   this->view_.fields = this->overlay_.add<MiddleFields>(hue);
-  this->view_.title = !set && !running ? tr(texts::COUNTDOWN_PAUSED)
+  this->view_.title = !set && !running ? tr(Text::TIMER_PAUSED)
                       : !name.empty()  ? name
-                                       : tr(set ? texts::COUNTDOWN : texts::COUNTDOWN_RUNNING);
+                                       : tr(set ? Text::TIMER_TITLE : Text::TIMER_RUNNING);
   this->view_.action = this->canvas_.icon(this->overlay_.middle(), 56, this->canvas_.glyph(running ? "pause" : "play"),
                                           Palette(hue).line, C, 250);
   auto *button = this->overlay_.add<RingBottomButton>();
   if (running) {
     button->set({.icon = this->canvas_.glyph("home-variant"), .icon_size = 36});
   } else {
-    button->set({.text = tr(set ? texts::BACK : texts::CANCEL)});
+    button->set({.text = tr(set ? Text::COMMON_BACK : Text::COMMON_CANCEL)});
   }
   this->refresh_countdown(countdown, steps, held, 0, now);
   if (enter) {
@@ -810,8 +810,10 @@ static std::string format_added(int seconds) {
   } else {
     snprintf(number, sizeof(number), "%d", size < 60 ? size : size / 60);
   }
-  const char *unit = size < 60 ? tr(texts::SECONDS_UNIT) : size % 60 == 0 ? tr(texts::MINUTES_UNIT) : "";
-  return std::string(seconds > 0 ? "+" : "-") + number + unit;
+  const char *sign = seconds > 0 ? "+" : "-";
+  if (size > 60 && size % 60 != 0)
+    return std::string(sign) + number;
+  return sign + tr(size < 60 ? Text::COMMON_SECONDS : Text::COMMON_MINUTES, number);
 }
 
 void Screens::refresh_countdown(const Countdown &countdown, const TimeSteps &steps, TimeField held, int added,
@@ -890,8 +892,9 @@ void Screens::show_time_is_up(const std::string &name) {
   this->open_overlay_(true);
   this->overlay_.set_tone({.hue = style::HUE_DANGER});
   this->overlay_.add<RingAlert>(style::HUE_DANGER);
-  this->overlay_.add<MiddleStatus>()->set(
-      {.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("bell-ring"), .text = name.empty() ? tr(texts::TIME_IS_UP) : name});
+  this->overlay_.add<MiddleStatus>()->set({.hue = style::HUE_DANGER,
+                                           .icon = this->canvas_.glyph("bell-ring"),
+                                           .text = name.empty() ? tr(Text::TIMER_FINISHED) : name});
   this->overlay_.enter();
 }
 
@@ -902,10 +905,11 @@ void Screens::show_address(const std::string &name, const std::string &ip, int h
   Canvas &canvas = this->canvas_;
   lv_obj_t *middle = this->overlay_.middle();
   canvas.icon(middle, 56, canvas.glyph("monitor-dashboard"), Palette(hue).line, C, 74);
-  canvas.label(middle, canvas.text_s, tr(texts::WEB_PAGE), style::muted(), C, 124);
-  canvas.label(middle, canvas.text_m, ip.empty() ? tr(texts::NO_ADDRESS) : ip.c_str(), style::text(), C, 172, 320);
+  canvas.label(middle, canvas.text_s, tr(Text::SETTINGS_WEB_PAGE), style::muted(), C, 124);
+  canvas.label(middle, canvas.text_m, ip.empty() ? tr(Text::SETTINGS_NO_NETWORK) : ip.c_str(), style::text(), C, 172,
+               320);
   canvas.label(middle, canvas.text_s, ip.empty() ? "" : name.c_str(), style::text(), C, 222, 300);
-  this->overlay_.add<RingBottomButton>()->set({.text = style::TEXT_OK});
+  this->overlay_.add<RingBottomButton>()->set({.text = tr(Text::COMMON_OK)});
   this->overlay_.enter();
 }
 

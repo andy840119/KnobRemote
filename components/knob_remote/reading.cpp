@@ -116,15 +116,18 @@ void ReadingCard::refresh(const char *glyph) {
                        .text = reading.number.empty() ? reading.text : ""});
 }
 
+static constexpr Text WEEKDAYS[] = {Text::WEATHER_SUNDAY,    Text::WEATHER_MONDAY,   Text::WEATHER_TUESDAY,
+                                    Text::WEATHER_WEDNESDAY, Text::WEATHER_THURSDAY, Text::WEATHER_FRIDAY,
+                                    Text::WEATHER_SATURDAY};
+
 CarouselSlide::Card ReadingCard::day_card_(size_t index) const {
   const WeatherDay &day = this->control_->days[index];
   auto build = [this, &day](lv_obj_t *card) {
-    const std::string high = with_degrees(day.high), low = with_degrees(day.low);
     std::string text = translate_state("weather", "", day.condition);
-    if (!low.empty())
-      text += std::string("    ") + tr(texts::LOWEST) + " " + low;
+    if (!day.low.empty())
+      text += "    " + tr(Text::WEATHER_LOW, day.low);
     MiddleReading(this->canvas_, card, MiddleReading::Kind::DAY)  // it has no animations, so LVGL keeps the rest
-        .set({.title = day.offset == 0 ? tr(texts::TODAY) : tr(texts::WEEKDAYS[day.weekday]),
+        .set({.title = day.offset == 0 ? tr(Text::WEATHER_TODAY) : tr(WEEKDAYS[day.weekday]),
               .icon = this->canvas_.glyph(weather_of(day.condition).icon),
               .hue = hue_of(day),
               .value = day.high,
