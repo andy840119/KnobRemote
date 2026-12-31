@@ -20,4 +20,4 @@ Control 可以重疊。後台會顯示警告並標出重疊的 control，但不�
 
 ## Back button
 
-Back button 固定在外圈的底部，是外圈的一段。這個區域會鎖定，不能放 control。未來可能會開放編輯。
+Back button 固定在外圈的底部，佔 60°，從 150° 到 210°。這個區域會鎖定，不能放 control。未來可能會開放編輯。
