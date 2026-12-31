@@ -6,7 +6,7 @@ import { t } from "../common/i18n";
 import { ERRORS, shadeError } from "./checks";
 import { look, optionColor, palette } from "./colors";
 import { hueField, numberField, selectField, textField } from "./fields";
-import { SHADE_ICONS } from "./icons";
+import { SHADE_ICONS } from "virtual:icons";
 import { closeDialog, confirmDelete, dialog, grip, sortable } from "./lists";
 import { MAX_SHADE_ITEMS, newId, newTimer, type ShadeItem, type ShadeType, type Timer } from "./model";
 import { iconPicker } from "./page";

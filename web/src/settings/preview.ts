@@ -4,7 +4,7 @@ import { svg } from "../common/dom";
 import { arc, C, polar, text } from "../common/drawing";
 import { controlError, itemError, overlapping } from "./checks";
 import { hueOf, look, palette } from "./colors";
-import { ICONS } from "./icons";
+import { ICONS } from "virtual:icons";
 import type { Control, InfoItem, Page, Panel, Property, Slider } from "./model";
 import { controlsOf, DEFAULT_ICONS, isReadOnly, mainControl, newId, TYPES } from "./model";
 import { control, store } from "./store";

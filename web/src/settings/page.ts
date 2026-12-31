@@ -3,7 +3,7 @@ import { t } from "../common/i18n";
 import { h, svg, type Children } from "../common/dom";
 import { controlError, ERRORS, overlapping } from "./checks";
 import { actionFields, changed, field, hueField, numberField, selectField, textField } from "./fields";
-import { ICONS } from "./icons";
+import { ICONS } from "virtual:icons";
 import { closeDialog, confirmDelete, dialog, grip, rename, sortable } from "./lists";
 import type { Control, ControlType, Group, GroupKind, Panel, Property, Source } from "./model";
 import { copyControl, copyPanel, domainsOf, dropEmptyGroups, groupOf, newControl, newPanel, PROPERTIES, READ_ONLY, SOURCES, TYPE_HINTS, TYPES, unitsOf } from "./model";

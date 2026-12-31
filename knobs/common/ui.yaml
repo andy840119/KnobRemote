@@ -20,27 +20,24 @@ font:
     glyphs: *latin
 
   # Common traditional and simplified Chinese characters. These take most of the flash.
+  # The fonts without `glyphs` get them from KnobRemote while compiling, see `glyphs` at the end of this file.
   - file: "gfonts://Noto Sans TC@600"
     id: knob_chinese_24
     size: 24
     bpp: 2
-    glyphs: &chinese !include glyphs-chinese.yaml
   - file: "gfonts://Noto Sans TC@600"
     id: knob_chinese_40
     size: 40
     bpp: 2
-    glyphs: *chinese
 
   - file: "gfonts://Noto Sans SC@600"
     id: knob_simplified_24
     size: 24
     bpp: 2
-    glyphs: &simplified !include glyphs-simplified.yaml
   - file: "gfonts://Noto Sans SC@600"
     id: knob_simplified_40
     size: 40
     bpp: 2
-    glyphs: *simplified
 
   # Large numbers
   - file: "gfonts://Barlow@600"
@@ -83,37 +80,30 @@ font:
     id: knob_icons_32
     size: 32
     bpp: 4
-    glyphs: &icons !include glyphs-icons.yaml
   - file: *mdi
     id: knob_icons_36
     size: 36
     bpp: 4
-    glyphs: *icons
   - file: *mdi
     id: knob_icons_56
     size: 56
     bpp: 4
-    glyphs: *icons
   - file: *mdi
     id: knob_icons_72
     size: 72
     bpp: 4
-    glyphs: *icons
   - file: *mdi
     id: knob_icons_80
     size: 80
     bpp: 4
-    glyphs: *icons
   - file: *mdi
     id: knob_icons_96
     size: 96
     bpp: 4
-    glyphs: *icons
   - file: *mdi
     id: knob_icons_120
     size: 120
     bpp: 4
-    glyphs: *icons
   # Only the plus-minus sign
   - file: *mdi
     id: knob_icons_22
@@ -140,7 +130,6 @@ font:
     id: knob_icons_44
     size: 44
     bpp: 4
-    glyphs: &shade_icons !include glyphs-shade-icons.yaml
   - file: *mdi
     id: knob_icons_48
     size: 48
@@ -153,7 +142,6 @@ font:
     id: knob_icons_76
     size: 76
     bpp: 4
-    glyphs: *shade_icons
 
 knob_remote:
   id: knob_main
@@ -177,3 +165,15 @@ knob_remote:
       - knob_icons_80
       - knob_icons_96
       - knob_icons_120
+  glyphs:  # which of these fonts get which characters
+    chinese: [knob_chinese_24, knob_chinese_40]
+    simplified: [knob_simplified_24, knob_simplified_40]  # only what the ones above do not have
+    icons:  # components/knob_remote/icons.json
+      - knob_icons_32
+      - knob_icons_36
+      - knob_icons_56
+      - knob_icons_72
+      - knob_icons_80
+      - knob_icons_96
+      - knob_icons_120
+    shade_icons: [knob_icons_44, knob_icons_76]  # components/knob_remote/shade-icons.json
