@@ -37,6 +37,11 @@ psram:
   mode: octal
   speed: 200MHz
 
+# While the screen is off, the processor slows down to 40 MHz whenever it has nothing to do. KnobRemote keeps it at the
+# full speed while the screen is on.
+power_management:
+  - platform: esp32_power_management
+
 # ---------------- Buses ----------------
 
 ota:
@@ -190,6 +195,7 @@ knob_remote:                      # This component
   amplifier_pin: GPIO49           # On only while a sound plays
   microphone: codec_microphones
   backlight: backlight
+  sleeping_screen: lcd            # Its chip sleeps while the screen is off
   light_ring: light_ring
   light_ring_top: 6               # The first LED is at the bottom
   vibration: ${enable_vibration}

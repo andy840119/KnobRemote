@@ -247,6 +247,17 @@ async def run(program, shots):
     check("Knob UX", (await system())["screen_timeout"], 15)
     await flick(0, -100)
     await shot("shade-knob-ux")
+
+    # ---- While the screen is off, nothing is drawn, and the first input only turns it on
+    await web("/api/config", settings([{"id": "s1", "type": "vibration"}], screen_timeout=3))
+    await flick(0, 100)
+    await asyncio.sleep(4)
+    await tap(180, 180)
+    await shot("screen-on-again")
+    check("a tap only turns the screen on", (await system())["vibration"], True)
+    await tap(180, 180)
+    await asyncio.sleep(0.4)
+    check("the next one is used", (await system())["vibration"], False)
     await web("/api/config", settings(SHADE))
     return failures
 

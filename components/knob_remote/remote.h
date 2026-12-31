@@ -39,6 +39,8 @@ class Remote final : public GestureListener {
   void set_on_sound(std::function<void(int sound, int volume)> callback) { this->on_sound_ = std::move(callback); }
   /// Called with the settings when they change, for the web page
   void set_on_config(std::function<void(const std::string &json)> callback) { this->on_config_ = std::move(callback); }
+  /// Called when the screen turns off or on, before its light changes
+  void set_on_screen(std::function<void(bool on)> callback) { this->on_screen_ = std::move(callback); }
   /// Without it, the shade does not show the battery
   void set_battery(Battery *battery) { this->battery_ = battery; }
   Battery *battery() const { return this->battery_; }
@@ -170,6 +172,7 @@ class Remote final : public GestureListener {
   std::function<void(bool strong)> on_vibrate_;
   std::function<void(int sound, int volume)> on_sound_;
   std::function<void(const std::string &json)> on_config_;
+  std::function<void(bool on)> on_screen_;
   Battery *battery_{nullptr};
 #ifdef USE_TIME
   time::RealTimeClock *time_{nullptr};

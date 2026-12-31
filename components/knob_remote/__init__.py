@@ -19,6 +19,7 @@ from esphome.components import (
 )
 from esphome.components.lvgl import defines as lvgl_defines, lv_validation
 from esphome.components.lvgl.lvcode import LvglComponent
+from esphome.components.mipi_spi.display import MipiSpi
 import esphome.config_validation as cv
 from esphome.const import CONF_CLK_PIN, CONF_DATA_PINS, CONF_ID, CONF_MICROPHONE, CONF_SIZE
 from esphome.core import CORE, HexInt
@@ -55,6 +56,7 @@ CONF_ON_VIBRATE = "on_vibrate"
 CONF_PAGE_DATA_ID = "page_data_id"
 CONF_PULSES_PER_STEP = "pulses_per_step"
 CONF_SD_CARD = "sd_card"
+CONF_SLEEPING_SCREEN = "sleeping_screen"
 CONF_SOUND = "sound"
 CONF_SPEAKER = "speaker"
 CONF_STEPS = "steps"
@@ -153,6 +155,8 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_MICROPHONE): cv.All(cv.only_on_esp32, cv.use_id(microphone.Microphone)),
             # The light of the screen. Its brightness can be changed while the screen is tested.
             cv.Optional(CONF_BACKLIGHT): cv.All(cv.only_on_esp32, cv.use_id(light.LightState)),
+            # The chip of the screen, which sleeps while the screen is off. Only for `bus_mode: quad`.
+            cv.Optional(CONF_SLEEPING_SCREEN): cv.All(cv.only_on_esp32, cv.use_id(MipiSpi)),
             # Addressable LEDs. They are only used while their test is shown.
             cv.Optional(CONF_LIGHT_RING): cv.All(cv.only_on_esp32, cv.use_id(light.AddressableLightState)),
             # The LED at the top of the ring, counted from 0. The others follow clockwise.
@@ -221,6 +225,8 @@ async def to_code(config):
         cg.add(var.set_microphone(await cg.get_variable(config[CONF_MICROPHONE])))
     if CONF_BACKLIGHT in config:
         cg.add(var.set_backlight(await cg.get_variable(config[CONF_BACKLIGHT])))
+    if CONF_SLEEPING_SCREEN in config:
+        cg.add(var.set_sleeping_screen(await cg.get_variable(config[CONF_SLEEPING_SCREEN])))
     if CONF_LIGHT_RING in config:
         ring = await cg.get_variable(config[CONF_LIGHT_RING])
         cg.add(var.set_light_ring(ring, config[CONF_LIGHT_RING_TOP]))
