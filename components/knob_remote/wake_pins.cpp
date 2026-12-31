@@ -58,7 +58,9 @@ void WakePins::disarm() {
 void IRAM_ATTR WakePins::on_level_(void *pin) {
   gpio_intr_disable(static_cast<gpio_num_t>(reinterpret_cast<intptr_t>(pin)));
   woken_ = true;
-  Application::wake_loop_isrsafe();
+  BaseType_t task_woken = pdFALSE;
+  Application::wake_loop_isrsafe(&task_woken);
+  portYIELD_FROM_ISR(task_woken);
 }
 
 /// The touchscreen can have finished its short pulse before the chip is awake enough for an interrupt. This runs in the
