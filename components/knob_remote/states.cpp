@@ -2,163 +2,170 @@
 
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 
 #include "texts.h"
 
 namespace esphome::knob_remote {
 
-// ---------------- Binary sensor ----------------
-
 namespace {
 
-struct BinaryClass {
-  const char *classes;  ///< space separated
-  Phrase on, off;
+// The words that Home Assistant sends, and the text on the screen for each of them. The texts are in locales/. Several
+// words can share a text: "press", "single" and "click" all are Text::EVENT_PRESS.
+struct Word {
+  const char *word;
+  Text text;
+};
+
+constexpr Word STATES[] = {
+    {"on", Text::COMMON_ON},
+    {"off", Text::COMMON_OFF},
+    {"unavailable", Text::STATE_UNAVAILABLE},
+    {"unknown", Text::STATE_UNKNOWN},
+};
+
+// Where a person or a phone is. The name of any other zone stays as it is.
+constexpr Word PLACES[] = {
+    {"home", Text::STATE_HOME},
+    {"not_home", Text::STATE_NOT_HOME},
+};
+
+// What a button, a doorbell or a remote control reports
+constexpr Word EVENTS[] = {
+    {"press", Text::EVENT_PRESS},
+    {"pressed", Text::EVENT_PRESS},
+    {"single", Text::EVENT_PRESS},
+    {"single_press", Text::EVENT_PRESS},
+    {"short_press", Text::EVENT_PRESS},
+    {"click", Text::EVENT_PRESS},
+    {"double", Text::EVENT_DOUBLE_PRESS},
+    {"double_press", Text::EVENT_DOUBLE_PRESS},
+    {"double_click", Text::EVENT_DOUBLE_PRESS},
+    {"triple", Text::EVENT_TRIPLE_PRESS},
+    {"triple_press", Text::EVENT_TRIPLE_PRESS},
+    {"hold", Text::EVENT_LONG_PRESS},
+    {"long", Text::EVENT_LONG_PRESS},
+    {"long_press", Text::EVENT_LONG_PRESS},
+    {"release", Text::EVENT_RELEASE},
+    {"long_release", Text::EVENT_RELEASE},
+    {"ring", Text::EVENT_DOORBELL},
+    {"motion", Text::STATE_MOTION},
+};
+
+// Modes and speeds of an air conditioner or a fan
+constexpr Word OPTIONS[] = {
+    {"off", Text::COMMON_OFF},
+    {"on", Text::COMMON_ON},
+    {"auto", Text::OPTION_AUTO},
+    {"heat", Text::OPTION_HEAT},
+    {"cool", Text::OPTION_COOL},
+    {"heat_cool", Text::OPTION_HEAT_COOL},
+    {"dry", Text::OPTION_DRY},
+    {"fan_only", Text::OPTION_FAN_ONLY},
+    {"low", Text::OPTION_LOW},
+    {"medium", Text::OPTION_MEDIUM},
+    {"middle", Text::OPTION_MEDIUM},
+    {"high", Text::OPTION_HIGH},
+    {"focus", Text::OPTION_FOCUS},
+    {"diffuse", Text::OPTION_DIFFUSE},
+    {"quiet", Text::OPTION_QUIET},
+    {"silent", Text::OPTION_QUIET},
+    {"none", Text::OPTION_NONE},
+    {"eco", Text::OPTION_ECO},
+    {"boost", Text::OPTION_BOOST},
+    {"away", Text::OPTION_AWAY},
+    {"home", Text::STATE_HOME},
+    {"sleep", Text::OPTION_SLEEP},
+    {"comfort", Text::OPTION_COMFORT},
+    {"activity", Text::OPTION_ACTIVITY},
+    {"vertical", Text::OPTION_VERTICAL},
+    {"horizontal", Text::OPTION_HORIZONTAL},
+    {"both", Text::OPTION_BOTH},
+};
+
+// The states of a weather entity. The icons and colours are the same as in design/device/source/build.py
+struct WeatherWord {
+  const char *word;
+  Text text;
+  Weather look;
+};
+constexpr WeatherWord WEATHER[] = {
+    {"sunny", Text::WEATHER_SUNNY, {"weather-sunny", 45}},
+    {"partlycloudy", Text::WEATHER_PARTLY_CLOUDY, {"weather-partly-cloudy", 200}},
+    {"cloudy", Text::WEATHER_CLOUDY, {"weather-cloudy", -1}},
+    {"fog", Text::WEATHER_FOG, {"weather-fog", -1}},
+    {"rainy", Text::WEATHER_RAIN, {"weather-rainy", 222}},
+    {"pouring", Text::WEATHER_HEAVY_RAIN, {"weather-pouring", 222}},
+    {"lightning", Text::WEATHER_LIGHTNING, {"weather-lightning", 280}},
+    {"lightning-rainy", Text::WEATHER_THUNDERSTORM, {"weather-lightning-rainy", 280}},
+    {"snowy", Text::WEATHER_SNOW, {"weather-snowy", 178}},
+    {"snowy-rainy", Text::WEATHER_SLEET, {"weather-snowy-rainy", 178}},
+    {"hail", Text::WEATHER_HAIL, {"weather-hail", 178}},
+    {"windy", Text::WEATHER_WINDY, {"weather-windy", 145}},
+    {"windy-variant", Text::WEATHER_WINDY_CLOUDY, {"weather-windy-variant", 145}},
+    {"clear-night", Text::WEATHER_CLEAR_NIGHT, {"weather-night", 250}},
+    {"exceptional", Text::WEATHER_EXTREME, {"weather-cloudy-alert", 0}},
+};
+
+// A binary sensor only sends "on" or "off". What that means depends on its device class: "on" is Open for a window, and
+// Wet for a leak sensor.
+struct BinarySensor {
+  const char *device_class;
+  Text on, off;
   const char *icon_on, *icon_off;  ///< nullptr: the one of the control
 };
-constexpr BinaryClass BINARY_CLASSES[] = {
-    {"window", {"開啟", "开启", "Open"}, {"關閉", "关闭", "Closed"}, "window-open-variant", "window-closed-variant"},
-    {"door opening", {"開啟", "开启", "Open"}, {"關閉", "关闭", "Closed"}, "door-open", "door-closed"},
-    {"garage_door", {"開啟", "开启", "Open"}, {"關閉", "关闭", "Closed"}, "garage-open-variant", "garage-variant"},
-    {"lock", {"未上鎖", "未上锁", "Unlocked"}, {"已上鎖", "已上锁", "Locked"}, "lock-open-variant", "lock"},
-    {"motion moving vibration", {"有動靜", "有动静", "Motion"}, {"沒有動靜", "没有动静", "Clear"}, "motion-sensor",
-     "motion-sensor-off"},
-    {"occupancy", {"有人", "有人", "Occupied"}, {"沒有人", "没有人", "Clear"}, "motion-sensor", "motion-sensor-off"},
-    {"presence", {"在家", "在家", "Home"}, {"不在家", "不在家", "Away"}, "home-account", "map-marker"},
-    {"moisture", {"潮濕", "潮湿", "Wet"}, {"乾燥", "干燥", "Dry"}, "water", "water-off"},
-    {"smoke gas carbon_monoxide", {"偵測到", "检测到", "Detected"}, {"正常", "正常", "Clear"}, "fire", "smoke-detector"},
-    {"problem safety tamper heat cold", {"異常", "异常", "Problem"}, {"正常", "正常", "OK"}, "alert-circle",
-     "check-circle"},
-    {"connectivity", {"已連線", "已连接", "Connected"}, {"已斷線", "已断线", "Offline"}, nullptr, "wifi-off"},
-    {"battery", {"電量低", "电量低", "Low"}, {"正常", "正常", "OK"}, nullptr, nullptr},
-    {"battery_charging", {"充電中", "充电中", "Charging"}, {"沒有充電", "没有充电", "Not charging"}, nullptr, nullptr},
-    {"plug", {"已插入", "已插入", "Plugged in"}, {"未插入", "未插入", "Unplugged"}, "power-plug", "power-plug-off"},
-    {"power running", {"運轉中", "运行中", "Running"}, {"停止", "停止", "Stopped"}, nullptr, nullptr},
-    {"light", {"有光", "有光", "Light"}, {"沒有光", "没有光", "Dark"}, nullptr, nullptr},
-    {"sound", {"有聲音", "有声音", "Sound"}, {"安靜", "安静", "Quiet"}, "volume-high", "volume-off"},
-    {"update", {"有更新", "有更新", "Update"}, {"已是最新", "已是最新", "Up to date"}, nullptr, nullptr},
+constexpr BinarySensor BINARY_SENSORS[] = {
+    {"window", Text::STATE_OPEN, Text::STATE_CLOSED, "window-open-variant", "window-closed-variant"},
+    {"door", Text::STATE_OPEN, Text::STATE_CLOSED, "door-open", "door-closed"},
+    {"opening", Text::STATE_OPEN, Text::STATE_CLOSED, "door-open", "door-closed"},
+    {"garage_door", Text::STATE_OPEN, Text::STATE_CLOSED, "garage-open-variant", "garage-variant"},
+    {"lock", Text::STATE_UNLOCKED, Text::STATE_LOCKED, "lock-open-variant", "lock"},
+    {"motion", Text::STATE_MOTION, Text::STATE_NO_MOTION, "motion-sensor", "motion-sensor-off"},
+    {"moving", Text::STATE_MOTION, Text::STATE_NO_MOTION, "motion-sensor", "motion-sensor-off"},
+    {"vibration", Text::STATE_MOTION, Text::STATE_NO_MOTION, "motion-sensor", "motion-sensor-off"},
+    {"occupancy", Text::STATE_OCCUPIED, Text::STATE_NOT_OCCUPIED, "motion-sensor", "motion-sensor-off"},
+    {"presence", Text::STATE_HOME, Text::STATE_NOT_HOME, "home-account", "map-marker"},
+    {"moisture", Text::STATE_WET, Text::STATE_DRY, "water", "water-off"},
+    {"smoke", Text::STATE_DETECTED, Text::STATE_NOT_DETECTED, "fire", "smoke-detector"},
+    {"gas", Text::STATE_DETECTED, Text::STATE_NOT_DETECTED, "fire", "smoke-detector"},
+    {"carbon_monoxide", Text::STATE_DETECTED, Text::STATE_NOT_DETECTED, "fire", "smoke-detector"},
+    {"problem", Text::STATE_PROBLEM, Text::STATE_OK, "alert-circle", "check-circle"},
+    {"safety", Text::STATE_PROBLEM, Text::STATE_OK, "alert-circle", "check-circle"},
+    {"tamper", Text::STATE_PROBLEM, Text::STATE_OK, "alert-circle", "check-circle"},
+    {"heat", Text::STATE_PROBLEM, Text::STATE_OK, "alert-circle", "check-circle"},
+    {"cold", Text::STATE_PROBLEM, Text::STATE_OK, "alert-circle", "check-circle"},
+    {"connectivity", Text::STATE_CONNECTED, Text::STATE_DISCONNECTED, nullptr, "wifi-off"},
+    {"battery", Text::STATE_BATTERY_LOW, Text::STATE_OK, nullptr, nullptr},
+    {"battery_charging", Text::STATE_CHARGING, Text::STATE_NOT_CHARGING, nullptr, nullptr},
+    {"plug", Text::STATE_PLUGGED_IN, Text::STATE_UNPLUGGED, "power-plug", "power-plug-off"},
+    {"power", Text::STATE_RUNNING, Text::STATE_STOPPED, nullptr, nullptr},
+    {"running", Text::STATE_RUNNING, Text::STATE_STOPPED, nullptr, nullptr},
+    {"light", Text::STATE_LIGHT, Text::STATE_NO_LIGHT, nullptr, nullptr},
+    {"sound", Text::STATE_SOUND, Text::STATE_NO_SOUND, "volume-high", "volume-off"},
+    {"update", Text::STATE_UPDATE_AVAILABLE, Text::STATE_UP_TO_DATE, nullptr, nullptr},
 };
 
-bool in_list(const char *list, const std::string &word) {
-  for (const char *at = list; !word.empty() && (at = std::strstr(at, word.c_str())) != nullptr; at++) {
-    const char end = at[word.size()];
-    if ((at == list || at[-1] == ' ') && (end == ' ' || end == '\0'))
-      return true;
+template<size_t N> const char *find_text(const Word (&words)[N], const std::string &word) {
+  for (const Word &entry : words) {
+    if (word == entry.word)
+      return tr(entry.text);
   }
-  return false;
+  return nullptr;
 }
 
-const BinaryClass *binary_class(const std::string &device_class) {
-  for (const auto &entry : BINARY_CLASSES) {
-    if (in_list(entry.classes, device_class))
+const WeatherWord *find_weather(const std::string &condition) {
+  for (const WeatherWord &entry : WEATHER) {
+    if (condition == entry.word)
       return &entry;
   }
   return nullptr;
 }
 
-// ---------------- Words ----------------
-
-struct Word {
-  const char *key;
-  Phrase text;
-};
-
-const char *find_word(const Word *words, size_t count, const std::string &key) {
-  for (size_t i = 0; i < count; i++) {
-    if (key == words[i].key)
-      return tr(words[i].text);
+const BinarySensor *find_binary_sensor(const std::string &device_class) {
+  for (const BinarySensor &entry : BINARY_SENSORS) {
+    if (device_class == entry.device_class)
+      return &entry;
   }
   return nullptr;
-}
-
-constexpr Word COMMON[] = {
-    {"on", texts::ON},
-    {"off", texts::OFF},
-    {"unavailable", {"無法使用", "不可用", "Unavailable"}},
-    {"unknown", {"—", "—", "—"}},
-};
-constexpr Word TRACKER[] = {
-    {"home", {"在家", "在家", "Home"}},
-    {"not_home", {"不在家", "不在家", "Away"}},
-};
-constexpr Word EVENTS[] = {
-    {"press", {"按一下", "按一下", "Pressed"}},
-    {"pressed", {"按一下", "按一下", "Pressed"}},
-    {"single", {"按一下", "按一下", "Single press"}},
-    {"single_press", {"按一下", "按一下", "Single press"}},
-    {"short_press", {"按一下", "按一下", "Short press"}},
-    {"click", {"按一下", "按一下", "Click"}},
-    {"double", {"按兩下", "按两下", "Double press"}},
-    {"double_press", {"按兩下", "按两下", "Double press"}},
-    {"double_click", {"按兩下", "按两下", "Double click"}},
-    {"triple", {"按三下", "按三下", "Triple press"}},
-    {"triple_press", {"按三下", "按三下", "Triple press"}},
-    {"hold", {"長按", "长按", "Hold"}},
-    {"long", {"長按", "长按", "Long press"}},
-    {"long_press", {"長按", "长按", "Long press"}},
-    {"release", {"放開", "松开", "Released"}},
-    {"long_release", {"放開", "松开", "Released"}},
-    {"ring", {"門鈴響了", "门铃响了", "Doorbell"}},
-    {"motion", {"有動靜", "有动静", "Motion"}},
-};
-// Modes and speeds of an air conditioner or a fan
-constexpr Word OPTIONS[] = {
-    {"off", texts::OFF},
-    {"on", texts::ON},
-    {"auto", {"自動", "自动", "Auto"}},
-    {"heat", {"暖氣", "制热", "Heat"}},
-    {"cool", {"冷氣", "制冷", "Cool"}},
-    {"heat_cool", {"冷暖", "冷暖", "Heat/Cool"}},
-    {"dry", {"除濕", "除湿", "Dry"}},
-    {"fan_only", {"送風", "送风", "Fan"}},
-    {"low", {"弱", "低", "Low"}},
-    {"medium", {"中", "中", "Medium"}},
-    {"middle", {"中", "中", "Medium"}},
-    {"high", {"強", "高", "High"}},
-    {"focus", {"集中", "集中", "Focus"}},
-    {"diffuse", {"分散", "分散", "Diffuse"}},
-    {"quiet", {"安靜", "安静", "Quiet"}},
-    {"silent", {"安靜", "安静", "Silent"}},
-    {"none", {"無", "无", "None"}},
-    {"eco", {"節能", "节能", "Eco"}},
-    {"boost", {"強力", "强力", "Boost"}},
-    {"away", {"外出", "离家", "Away"}},
-    {"home", {"在家", "在家", "Home"}},
-    {"sleep", {"睡眠", "睡眠", "Sleep"}},
-    {"comfort", {"舒適", "舒适", "Comfort"}},
-    {"activity", {"活動", "活动", "Activity"}},
-    {"vertical", {"上下", "上下", "Vertical"}},
-    {"horizontal", {"左右", "左右", "Horizontal"}},
-    {"both", {"上下左右", "上下左右", "Both"}},
-};
-
-// The states of Home Assistant's weather entities, the same as in design/device/source/build.py
-struct WeatherWord {
-  const char *key;
-  Phrase text;
-  Weather look;
-};
-constexpr WeatherWord WEATHER[] = {
-    {"sunny", {"晴", "晴", "Sunny"}, {"weather-sunny", 45}},
-    {"partlycloudy", {"多雲", "多云", "Partly cloudy"}, {"weather-partly-cloudy", 200}},
-    {"cloudy", {"陰", "阴", "Cloudy"}, {"weather-cloudy", -1}},
-    {"fog", {"霧", "雾", "Fog"}, {"weather-fog", -1}},
-    {"rainy", {"雨", "雨", "Rain"}, {"weather-rainy", 222}},
-    {"pouring", {"大雨", "大雨", "Heavy rain"}, {"weather-pouring", 222}},
-    {"lightning", {"閃電", "闪电", "Lightning"}, {"weather-lightning", 280}},
-    {"lightning-rainy", {"雷雨", "雷雨", "Thunderstorm"}, {"weather-lightning-rainy", 280}},
-    {"snowy", {"雪", "雪", "Snow"}, {"weather-snowy", 178}},
-    {"snowy-rainy", {"雨夾雪", "雨夹雪", "Sleet"}, {"weather-snowy-rainy", 178}},
-    {"hail", {"冰雹", "冰雹", "Hail"}, {"weather-hail", 178}},
-    {"windy", {"強風", "大风", "Windy"}, {"weather-windy", 145}},
-    {"windy-variant", {"強風多雲", "大风多云", "Windy, cloudy"}, {"weather-windy-variant", 145}},
-    {"clear-night", {"晴朗的夜晚", "晴朗的夜晚", "Clear night"}, {"weather-night", 250}},
-    {"exceptional", {"劇烈天氣", "恶劣天气", "Extreme"}, {"weather-cloudy-alert", 0}},
-};
-
-template<size_t N> const char *find_word(const Word (&words)[N], const std::string &key) {
-  return find_word(words, N, key);
 }
 
 }  // namespace
@@ -166,27 +173,24 @@ template<size_t N> const char *find_word(const Word (&words)[N], const std::stri
 std::string translate_state(const std::string &domain, const std::string &device_class, const std::string &state) {
   const char *text = nullptr;
   if (domain == "binary_sensor" && (state == "on" || state == "off")) {
-    if (const BinaryClass *known = binary_class(device_class))
-      return tr(state == "on" ? known->on : known->off);
-  }
-  if (domain == "device_tracker" || domain == "person")
-    text = find_word(TRACKER, state);
-  if (domain == "event")
-    text = find_word(EVENTS, state);
-  if (domain == "weather") {
-    for (const auto &word : WEATHER) {
-      if (state == word.key)
-        return tr(word.text);
-    }
+    if (const BinarySensor *known = find_binary_sensor(device_class))
+      text = tr(state == "on" ? known->on : known->off);
+  } else if (domain == "device_tracker" || domain == "person") {
+    text = find_text(PLACES, state);
+  } else if (domain == "event") {
+    text = find_text(EVENTS, state);
+  } else if (domain == "weather") {
+    if (const WeatherWord *known = find_weather(state))
+      text = tr(known->text);
   }
   if (text == nullptr)
-    text = find_word(COMMON, state);
+    text = find_text(STATES, state);
   return text == nullptr ? state : text;
 }
 
 const char *state_icon(const std::string &domain, const std::string &device_class, const std::string &state) {
   if (domain == "binary_sensor") {
-    const BinaryClass *known = binary_class(device_class);
+    const BinarySensor *known = find_binary_sensor(device_class);
     return known == nullptr ? nullptr : state == "on" ? known->icon_on : known->icon_off;
   }
   if (domain == "device_tracker" || domain == "person")
@@ -197,11 +201,8 @@ const char *state_icon(const std::string &domain, const std::string &device_clas
 }
 
 Weather weather_of(const std::string &condition) {
-  for (const auto &word : WEATHER) {
-    if (condition == word.key)
-      return word.look;
-  }
-  return {"weather-cloudy", -1};
+  const WeatherWord *known = find_weather(condition);
+  return known == nullptr ? Weather{"weather-cloudy", -1} : known->look;
 }
 
 bool is_off_option(const std::string &option) {
@@ -213,18 +214,18 @@ bool is_off_option(const std::string &option) {
 }
 
 std::string translate_option(const std::string &option) {
-  const char *text = find_word(OPTIONS, option);
+  const char *text = find_text(OPTIONS, option);
   return text == nullptr ? option : text;
 }
 
 std::string time_ago(int64_t seconds, bool short_text) {
   if (seconds < 60)
-    return tr(texts::JUST_NOW);
-  const bool minutes = seconds < 3600, hours = seconds < 86400;
-  const int number = static_cast<int>(seconds / (minutes ? 60 : hours ? 3600 : 86400));
-  const Phrase &unit = short_text ? (minutes ? texts::MINUTES_SHORT : hours ? texts::HOURS_SHORT : texts::DAYS_SHORT)
-                                  : (minutes ? texts::MINUTES : hours ? texts::HOURS : texts::DAYS);
-  return std::to_string(number) + tr(unit);
+    return tr(Text::AGO_JUST_NOW);
+  if (seconds < 3600)
+    return tr(short_text ? Text::AGO_MINUTES_SHORT : Text::AGO_MINUTES, seconds / 60);
+  if (seconds < 86400)
+    return tr(short_text ? Text::AGO_HOURS_SHORT : Text::AGO_HOURS, seconds / 3600);
+  return tr(short_text ? Text::AGO_DAYS_SHORT : Text::AGO_DAYS, seconds / 86400);
 }
 
 // ---------------- Lists ----------------

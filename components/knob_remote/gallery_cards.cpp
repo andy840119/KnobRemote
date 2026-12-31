@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <iterator>
 
+#include "texts.h"
+
 namespace esphome::knob_remote {
 
 using namespace knob_ui;
@@ -16,7 +18,7 @@ static std::vector<ContainerInfoCard::Item> home_items(const Canvas &canvas, int
     return ContainerInfoCard::Item{
         .kind = Kind::ICON, .x = x, .y = y, .size = size, .color = Palette(icon_hue).line, .text = canvas.glyph(name)};
   };
-  auto text = [](const char *words, float y, int size, lv_color_t color, float x = knob_ui::style::C) {
+  auto text = [](const std::string &words, float y, int size, lv_color_t color, float x = knob_ui::style::C) {
     return ContainerInfoCard::Item{.kind = Kind::TEXT, .x = x, .y = y, .size = size, .color = color, .text = words};
   };
   auto number = [](const char *value, const char *unit, float y, int size) {
@@ -25,30 +27,33 @@ static std::vector<ContainerInfoCard::Item> home_items(const Canvas &canvas, int
   const lv_color_t muted = knob_ui::style::muted(), white = knob_ui::style::text();
   switch (card) {
     case 0:
-      return {icon("lightbulb-on", 180, 95, 56, hue), text("臥室燈", 148, 24, muted), number("80", "%", 214, 96),
-              text("4000 K", 283, 24, muted)};
+      return {icon("lightbulb-on", 180, 95, 56, hue), text(tr(Text::UI_LIBRARY_HOME_BEDROOM_LIGHT), 148, 24, muted),
+              number("80", "%", 214, 96), text("4000 K", 283, 24, muted)};
     case 1:
-      return {icon("snowflake", 180, 95, 56, 200), text("冷氣", 148, 24, muted), number("26", "°C", 214, 96),
-              text("目前 27.5°", 283, 24, muted)};
+      return {icon("snowflake", 180, 95, 56, 200), text(tr(Text::UI_LIBRARY_HOME_AIR_CONDITIONER), 148, 24, muted),
+              number("26", "°C", 214, 96), text(tr(Text::UI_LIBRARY_HOME_NOW, "27.5"), 283, 24, muted)};
     case 2:
-      return {icon("movie-open", 180, 128, 96, 280), text("電影模式", 226, 40, white)};
+      return {icon("movie-open", 180, 128, 96, 280), text(tr(Text::UI_LIBRARY_HOME_MOVIE_MODE), 226, 40, white)};
     default:
-      return {text("客廳", 92, 24, muted), icon("thermometer", 125, 160, 56, 25), text("28°C", 160, 40, white, 208),
-              icon("water-percent", 125, 235, 56, 222), text("65%", 235, 40, white, 208)};
+      return {text(tr(Text::UI_LIBRARY_HOME_LIVING_ROOM), 92, 24, muted), icon("thermometer", 125, 160, 56, 25),
+              text("28°C", 160, 40, white, 208), icon("water-percent", 125, 235, 56, 222),
+              text("65%", 235, 40, white, 208)};
   }
 }
 static constexpr int HOME_HUES[] = {HUE_NONE, 200, 280, 150};  // the first one comes from the web page
 
 struct Day {
-  const char *name, *weather;
+  Text name, weather;
   const char *icon;  ///< mdi weather-..., only in the font of 48 px
   int hue;
-  const char *degrees, *rest;
+  const char *degrees, *low, *range;  ///< the first one has the whole range instead of the lowest one
 };
 static constexpr Day DAYS[] = {
-    {"今天", "多雲", "\U000F0595", 200, "28", "24° / 31°"}, {"週一", "晴", "\U000F0599", 45, "31", "最低 24°"},
-    {"週二", "雨", "\U000F0597", 222, "24", "最低 21°"},    {"週三", "雷雨", "\U000F067E", 280, "26", "最低 22°"},
-    {"週四", "陰", "\U000F0590", HUE_NONE, "25", "最低 20°"},
+    {Text::WEATHER_TODAY, Text::WEATHER_PARTLY_CLOUDY, "\U000F0595", 200, "28", nullptr, "24° / 31°"},
+    {Text::WEATHER_MONDAY, Text::WEATHER_SUNNY, "\U000F0599", 45, "31", "24", nullptr},
+    {Text::WEATHER_TUESDAY, Text::WEATHER_RAIN, "\U000F0597", 222, "24", "21", nullptr},
+    {Text::WEATHER_WEDNESDAY, Text::WEATHER_THUNDERSTORM, "\U000F067E", 280, "26", "22", nullptr},
+    {Text::WEATHER_THURSDAY, Text::WEATHER_CLOUDY, "\U000F0590", HUE_NONE, "25", "20", nullptr},
 };
 
 void GalleryCards::setup(lv_obj_t *screen) {
@@ -84,7 +89,7 @@ void GalleryCards::show(Kind kind, const Values &values) {
       value.value = std::to_string(values.level);
       value.unit = "%";
     } else {
-      value.text = "運轉中";
+      value.text = tr(Text::STATE_RUNNING);
     }
     reading.set(value);
     return;
@@ -109,8 +114,13 @@ CarouselSlide::Card GalleryCards::slide_card_(int index) {
   const Day &day = DAYS[index];
   auto build = [this, &day](lv_obj_t *card) {
     MiddleReading(this->canvas_, card, MiddleReading::Kind::DAY)
-        .set({.title = day.name, .icon = day.icon, .hue = day.hue, .value = day.degrees, .unit = "°",
-              .text = std::string(day.weather) + "    " + day.rest});
+        .set({.title = tr(day.name),
+              .icon = day.icon,
+              .hue = day.hue,
+              .value = day.degrees,
+              .unit = "°",
+              .text = std::string(tr(day.weather)) + "    " +
+                      (day.low != nullptr ? tr(Text::WEATHER_LOW, day.low) : day.range)});
   };
   return {build, Palette::option(day.hue)};
 }
@@ -158,7 +168,7 @@ bool GalleryCards::move(int steps) {
 
 // ---------------- Shade ----------------
 
-static const char *sound_text(bool on) { return on ? "開" : "關"; }
+static const char *sound_text(bool on) { return tr(on ? Text::UI_LIBRARY_ON_SHORT : Text::UI_LIBRARY_OFF_SHORT); }
 static constexpr int SOUND = 1;  // its place in the shade
 
 void GalleryCards::open_shade(const Values &values) {
