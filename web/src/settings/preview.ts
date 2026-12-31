@@ -1,6 +1,6 @@
 // For pictures of the round screen of the device
 import { svg } from "../common/dom";
-import { SHADE_ICONS } from "./icons";
+import { SHADE_ICONS } from "virtual:icons";
 
 export function glyph(name: string, x: number, y: number, size: number, fill: string) {
   return svg("path", { class: "glyph", d: SHADE_ICONS[name], fill, transform: `translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})` });
