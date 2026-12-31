@@ -1,7 +1,7 @@
 // Form fields. They change the settings while typing, and only the preview, list and footer are drawn again.
 import { t } from "../common/i18n";
-import { h, svg, type Children } from "../common/dom";
-import type { Hue } from "./model";
+import { h, type Children } from "../common/dom";
+import type { Action, Hue } from "./model";
 import { admin, store } from "./store";
 
 type Props = Record<string, unknown>;
@@ -39,9 +39,16 @@ export function hueField(label: string, object: { hue: Hue }, inherit?: string):
       oninput: (e: Event) => { object.hue = Number(valueOf(e)); changed(); } }),
   ];
 }
-/** A second click on the same one goes back to the usual one */
-export function iconPicker(object: { icon: string }, icons: Partial<Record<string, string>>) {
-  const button = (name: string) => h("button", { type: "button", title: name, "aria-label": name, "aria-pressed": String(object.icon === name),
-    onclick: () => { object.icon = object.icon === name ? "" : name; admin.render(); } }, svg("svg", { viewBox: "0 0 24 24" }, svg("path", { d: icons[name] })));
-  return h("div.icons", { role: "group", "aria-label": t("common.icon") }, Object.keys(icons).map(button));
+export function actionFields(title: string, action: Action, onlyOne = false): Children[] {
+  const data = h("input", { type: "text", value: Object.entries(action.data || {}).map(([k, v]) => `${k}: ${v}`).join("; "), placeholder: t("control.action.optional"),
+    spellcheck: false, oninput: (e: Event) => {
+      action.data = Object.fromEntries(valueOf(e).split(";").map((part) => part.split(/:(.*)/s).slice(0, 2).map((s) => s.trim())).filter(([k, v]) => k && v));
+      changed();
+    } });
+  return [
+    h("h3", {}, title),
+    textField("Entity ID", action, "entity", { placeholder: onlyOne ? "script.movie_mode" : "remote.bedroom" }),
+    textField("HA action", action, "name", { placeholder: onlyOne ? t("control.action.name_optional") : "remote.send_command" }),
+    field(t("control.action.data"), data),
+  ];
 }
