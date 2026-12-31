@@ -1,5 +1,6 @@
 {
   "common": {
+    "never": "永不",
     "device_screen": "设备的画面",
     "reconnecting": "连不上设备，正在重试",
     "not_received": "设备没有收到，请再试一次",
@@ -298,7 +299,6 @@
       }
     },
     "preview": {
-      "never": "永不",
       "title": "下拉栏的预览"
     },
     "timer": {
@@ -316,6 +316,9 @@
   },
   "system": {
     "battery": {
+      "deep_sleep": "深度睡眠",
+      "deep_sleep_after": "多久没使用后进入",
+      "deep_sleep_description": "只在使用电池时进入。耗电最少，但 HA 和后台都会断线，只有转旋钮能唤醒，触控不行。唤醒后会重新启动，需要等几秒。有倒数计时或这个网页开着时不会进入。",
       "description": "设备会自动记住用电池时量过的最高和最低电压。充饱后拔掉 USB，用到设备自己关机，再接上 USB 回来这里填入。",
       "voltage_full": "100% 的电压（V）",
       "voltage_empty": "0% 的电压（V）",

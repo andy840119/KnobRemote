@@ -108,6 +108,7 @@ void KnobRemote::setup() {
   }
   this->set_status_();
   this->web_.set_on_command(Web::STATUS, [this](const std::string &command) { this->on_status_command_(command); });
+  this->web_.set_on_read(Web::STATUS, [this]() { this->status_asked_ = true; });
   this->set_interval("status", 1000, [this]() {
     this->set_status_();
     this->save_battery_seen_();
@@ -136,6 +137,7 @@ void KnobRemote::loop() {
   this->remote_.loop(now);
   this->backlight_.loop();
   this->standby_.loop(now);
+  this->loop_deep_sleep_(now);
   if (this->tests_.is_active())
     this->gestures_.loop(now);
   if (this->tests_.is_active() && this->tests_.is_timed_out(now))
@@ -156,6 +158,26 @@ void KnobRemote::loop() {
   // enough, and unlike a loop without a rest it leaves time to other tasks, and the processor is not always busy.
   const bool fast = this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS;
   this->set_loop_interval_(this->standby_.is_resting() ? RESTING_LOOP_MS : fast ? 1 : this->loop_interval_);
+}
+
+/// Also without a battery, where it is not offered
+bool KnobRemote::can_deep_sleep_() const {
+#if defined(USE_ESP32) && defined(USE_SENSOR)
+  return this->deep_sleep_ != nullptr && this->deep_sleep_->is_possible();
+#elif defined(USE_HOST)
+  return true;  // the simulator only shows the setting
+#else
+  return false;
+#endif
+}
+
+void KnobRemote::loop_deep_sleep_(uint32_t now) {
+  if (this->status_asked_.exchange(false))
+    this->remote_.keep_awake(now);
+#if defined(USE_ESP32) && defined(USE_SENSOR)
+  if (this->standby_.is_resting() && this->can_deep_sleep_() && this->remote_.wants_deep_sleep(now))
+    this->deep_sleep_->start();
+#endif
 }
 
 void KnobRemote::set_loop_interval_(uint32_t ms) {
@@ -221,6 +243,7 @@ void KnobRemote::set_status_() {
     if (battery->state() == Battery::State::BATTERY)
       doc["battery_percent"] = battery->percent();
   }
+  doc["can_deep_sleep"] = this->can_deep_sleep_();
   doc["use_adc_battery_calculator"] = this->use_adc_battery_calculator_;  // from its voltage, not from a sensor for the level
   if (this->use_adc_battery_calculator_) {
     if (battery->state() == Battery::State::BATTERY)

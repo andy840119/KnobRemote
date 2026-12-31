@@ -39,7 +39,7 @@ function valueOf(item: ShadeItem) {
   const { system } = store.config, seconds = system.screen_timeout;
   switch (item.type) {
     case "brightness": return `${system.brightness}%`;
-    case "screen_off": return !seconds ? t("shade.preview.never") : seconds % 60 ? t("common.duration_seconds", { count: seconds }) : t("common.duration_minutes", { count: seconds / 60 });
+    case "screen_off": return !seconds ? t("common.never") : seconds % 60 ? t("common.duration_seconds", { count: seconds }) : t("common.duration_minutes", { count: seconds / 60 });
     case "vibration": return system.vibration ? t("common.on") : t("common.off");
     case "sound": return system.volume ? `${system.volume}%` : t("common.muted");
     case "timer": return item.name || clock(item.seconds ?? 300);

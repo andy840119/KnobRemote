@@ -17,6 +17,8 @@ export interface Status {
   speaker?: boolean;
   /** Its level is known */
   has_battery?: boolean;
+  /** The knob can end the deep sleep */
+  can_deep_sleep?: boolean;
   battery_state?: "unknown" | "battery" | "usb" | "implausible";
   /** Only while it runs on the battery */
   battery_percent?: number;

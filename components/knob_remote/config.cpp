@@ -308,6 +308,7 @@ static void read_system(JsonVariantConst system, Config &config, std::vector<Con
   config.night_to = read_time(system["night_to"], config.night_to);
   config.night_brightness = std::clamp(system["night_brightness"] | 20, 5, 100);
   config.battery_timeout_s = std::clamp(system["battery_timeout"] | -1, -1, 3600);
+  config.deep_sleep_after_s = std::clamp(system["deep_sleep"] | 0, 0, 24 * 60 * 60);
   config.battery_empty_mv = system["battery_empty"] | 0;
   config.battery_full_mv = system["battery_full"] | 0;
   const bool own_battery_range = config.battery_empty_mv != 0 || config.battery_full_mv != 0;

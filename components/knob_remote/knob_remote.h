@@ -7,6 +7,7 @@
 
 #include "backlight.h"
 #include "debug.h"
+#include "deep_sleep.h"
 #include "frame.h"
 #include "gallery.h"
 #include "gesture.h"
@@ -71,6 +72,9 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   }
   /// The chip of the screen, which sleeps while the screen is off
   template<typename T> void set_sleeping_screen(T *screen) { this->standby_.set_screen(screen); }
+#if defined(USE_ESP32) && defined(USE_SENSOR)
+  void set_deep_sleep(DeepSleep *deep_sleep) { this->deep_sleep_ = deep_sleep; }
+#endif
   void set_pulses_per_step(int pulses) { this->pulses_per_step_ = pulses; }
   void set_steps_per_turn(int steps) {
     this->tests_.set_steps_per_turn(steps);
@@ -153,6 +157,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_library_answer_();
   void setup_light_sleep_();
   void set_loop_interval_(uint32_t ms);
+  bool can_deep_sleep_() const;
+  void loop_deep_sleep_(uint32_t now);
   void answer_debug_(uint32_t now);
   void set_debug_answer_();
   void run_vibration_(bool strong);
@@ -194,6 +200,10 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   bool library_changed_{false};
   std::string host_name_;  // the second address, and where it leads
   std::string host_address_;
+  std::atomic<bool> status_asked_{false};   // by the page, in the task of the web server
+#if defined(USE_ESP32) && defined(USE_SENSOR)
+  DeepSleep *deep_sleep_{nullptr};
+#endif
   std::atomic<bool> library_asked_{false};  // by the page, in the task of the web server
   uint32_t library_asked_at_{0};
   bool has_finger_{false};
