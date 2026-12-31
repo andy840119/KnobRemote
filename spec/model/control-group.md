@@ -48,6 +48,6 @@
 | 位置 | Control | 元件 |
 | --- | --- | --- |
 | 外圈上方 | 目標溫度 | Slider |
-| 中心 | 目前溫度 | Sensor |
+| 中心 | 目前溫度，讀取空調的 `current_temperature` 屬性 | Sensor |
 | 外圈左側 | 模式，包含關閉 | Select |
 | 外圈右側 | 風速 | Select |

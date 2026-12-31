@@ -276,10 +276,10 @@ void Gallery::operate_(const std::string &operation) {
 static std::vector<MiddleOptions::Option> example_options(bool many) {
   if (!many)
     return {{tr(Text::COMMON_OFF), HUE_NONE},
-            {tr(Text::UI_LIBRARY_MODES_COOL), 200},
-            {tr(Text::UI_LIBRARY_MODES_DRY), 165},
-            {tr(Text::UI_LIBRARY_MODES_FAN), 95},
-            {tr(Text::UI_LIBRARY_MODES_HEAT), 15}};
+            {tr(Text::OPTION_COOL), 200},
+            {tr(Text::OPTION_DRY), 165},
+            {tr(Text::OPTION_FAN_ONLY), 95},
+            {tr(Text::OPTION_HEAT), 15}};
   static constexpr Text NAMES[] = {
       Text::UI_LIBRARY_EFFECTS_SOLID,     Text::UI_LIBRARY_EFFECTS_BREATHE,   Text::UI_LIBRARY_EFFECTS_RAINBOW,
       Text::UI_LIBRARY_EFFECTS_FIRE,      Text::UI_LIBRARY_EFFECTS_AURORA,    Text::UI_LIBRARY_EFFECTS_WAVES,
@@ -520,7 +520,7 @@ void Gallery::refresh_() {
         {.icon = glyph,
          .text = this->middle_ != Middle::SWITCH ? this->text_ : tr(this->on_ ? Text::COMMON_ON : Text::COMMON_OFF),
          .title = this->text_,
-         .hint = this->ring_trigger_ != nullptr ? tr(Text::UI_LIBRARY_TURN_TO_RUN) : "",
+         .hint = this->ring_trigger_ != nullptr ? tr(Text::CONTROL_TURN_TO_RUN) : "",
          .off = this->middle_ == Middle::SWITCH && !this->on_,
          .filled = filled});
   }
@@ -1045,7 +1045,7 @@ static std::vector<PanelItem> example_items(const Canvas &canvas, int panel) {
            .hue = HUE_NONE,
            .disabled = true,
            .icon = icon("air-conditioner"),
-           .text = tr(Text::UI_LIBRARY_MODES_FAN)},
+           .text = tr(Text::OPTION_FAN_ONLY)},
       };
   }
 }

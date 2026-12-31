@@ -33,3 +33,7 @@ def header():
     for language, texts in zip(LANGUAGES, tables):
         lines += [f"    {{  // {language}", *(f"        {json.dumps(texts[key], ensure_ascii=False)}," for key in tables[0]), "    },"]
     return "\n".join([*lines, "};", "", "}  // namespace esphome::knob_remote", ""])
+
+
+if __name__ == "__main__":
+    print(header())  # for dev/test_states.cpp

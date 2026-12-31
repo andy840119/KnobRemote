@@ -15,6 +15,7 @@ struct Listener : GestureListener {
   std::string seen;
   bool drags = true;
   bool follows = false;
+  bool holds_on = false;
   int moved = 0;
   float speed = 0;
   void add(const std::string &what) { this->seen += (this->seen.empty() ? "" : " ") + what; }
@@ -28,6 +29,7 @@ struct Listener : GestureListener {
   void on_swipe(Direction direction) override { this->add("swipe-" + name(direction)); }
   void on_press_swipe(Direction direction) override { this->add("drag-" + name(direction)); }
   bool can_press_swipe() override { return this->drags; }
+  bool moves_in_hold() override { return this->holds_on; }
   bool on_drag_start(Direction direction) override {
     if (this->follows)
       this->add("follow-" + name(direction));
@@ -92,6 +94,23 @@ int main() {
   check("turned while dragging", true, {{300, 40}, {500, 40}}, "drag-right hold release", 400);
   check("nothing to drag: at once", false, {{400, 60}}, "swipe-right");
   check("nothing to drag: hold", false, {{700, 5}}, "hold release");
+
+  // The numbers of a date: the finger chooses another one, and the hold goes on
+  {
+    Listener listener;
+    listener.holds_on = true;
+    GestureRecognizer gestures(&listener);
+    gestures.touch(100, 180, 0);
+    gestures.loop(600);
+    gestures.touch(145, 180, 700);
+    gestures.knob_turned();
+    gestures.touch(100, 180, 900);
+    gestures.release(1000);
+    if (listener.seen != "hold drag-right drag-left release") {
+      printf("FAIL drag in a hold: \"%s\"\n", listener.seen.c_str());
+      failures++;
+    }
+  }
 
   // The screen follows the finger: how far, and how fast it was at the end
   auto follow = [&](const char *name, const std::vector<Point> &path, uint32_t release_at, int moved, float speed) {

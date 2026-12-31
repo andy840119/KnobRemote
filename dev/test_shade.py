@@ -8,7 +8,7 @@ import json
 import subprocess
 import sys
 
-from test_simulator import ENV, drag, flick, main, press, release, tap, turn, web
+from test_simulator import ENV, FakeHomeAssistant, drag, flick, main, press, release, tap, turn, web
 
 NOODLES, FREE, EGG = "s2", "s3", "s4"
 
@@ -17,11 +17,19 @@ def timer(id, name="", seconds=None, icon="", hue=None):
     return {"id": id, "type": "timer", "name": name, "icon": icon, "hue": hue, "seconds": seconds}
 
 
+PAGE = {
+    "id": "p1", "name": "臥室", "hue": 45, "info_control": "c1",
+    "panels": [{"id": "n1", "name": "Panel 1", "controls": [
+        {"id": "c1", "type": "button", "name": "電影模式", "icon": "movie-open", "hue": None,
+         "layout": {"type": "center", "angle": 0, "width": 60}, "action": {"name": "", "entity": "script.movie", "data": {}}}]}],
+}
+
+
 def settings(shade=None, steps=None, **system):
     return {
         "version": 1,
         "system": {"ux": "normal", "brightness": 80, "screen_timeout": 60, "vibration": True, **system},
-        "theme": {"hue": 210}, "pages": [], **({} if shade is None else {"shade": shade}),
+        "theme": {"hue": 210}, "pages": [PAGE], **({} if shade is None else {"shade": shade}),
         **({} if steps is None else {"timer": {"steps": [{"until": until, "step": step} for until, step in steps]}}),
     }
 
@@ -57,6 +65,9 @@ async def run(program, shots):
 
     async def system():
         return json.loads((await web("/api/config"))[1])["system"]
+
+    ha = FakeHomeAssistant()
+    await ha.connect()
 
     # ---- Which items there are
     status, body = await web("/api/config", settings([{"id": "x", "type": "teapot"}]))
@@ -247,6 +258,7 @@ async def run(program, shots):
     check("Knob UX", (await system())["screen_timeout"], 15)
     await flick(0, -100)
     await shot("shade-knob-ux")
+    check("nothing is sent to Home Assistant", ha.take(), [])
     await web("/api/config", settings(SHADE))
     return failures
 

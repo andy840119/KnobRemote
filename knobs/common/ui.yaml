@@ -56,7 +56,7 @@ font:
     id: knob_number_32
     size: 32
     bpp: 4
-    glyphs: &time "0123456789/:"
+    glyphs: &time "0123456789/:-"
   - file: "gfonts://Barlow@600"
     id: knob_number_44
     size: 44
