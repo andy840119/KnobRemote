@@ -4,7 +4,14 @@
 #include <cmath>
 #include <cstdio>
 
+#include "texts.h"
+
 namespace esphome::knob_remote {
+
+static constexpr Text TITLES[TABS] = {
+    Text::HARDWARE_TEST_TABS_KNOB,      Text::HARDWARE_TEST_TABS_TOUCH,   Text::HARDWARE_TEST_TABS_DISPLAY,
+    Text::HARDWARE_TEST_TABS_VIBRATION, Text::HARDWARE_TEST_TABS_SPEAKER, Text::HARDWARE_TEST_TABS_MICROPHONE,
+    Text::HARDWARE_TEST_TABS_LIGHTS,    Text::HARDWARE_TEST_TABS_BATTERY, Text::HARDWARE_TEST_TABS_SD_CARD};  // as Tab
 
 using style::C;
 
@@ -41,10 +48,10 @@ void Ui::show_tab(Tab tab, const std::string &url) {
   if (tab == Tab::MICROPHONE)
     view.meters = this->overlay_.add<knob_ui::RingMeters>(HUE);
   view.reading = this->overlay_.add<knob_ui::MiddleReading>();
-  this->reading_.title = style::TEXT_TABS[static_cast<uint8_t>(tab)];
+  this->reading_.title = tr(TITLES[static_cast<uint8_t>(tab)]);
   this->reading_.footer = url;
   if (tab != Tab::KNOB && tab != Tab::LIGHTS)
-    this->reading_.text = tab == Tab::TOUCH ? style::TEXT_TOUCH : style::TEXT_ON_PAGE;
+    this->reading_.text = tr(tab == Tab::TOUCH ? Text::HARDWARE_TEST_TOUCH_START : Text::HARDWARE_TEST_USE_WEB_PAGE);
   this->show_reading_();
   if (tab == Tab::TOUCH) {
     view.finger = this->canvas_.circle(this->overlay_.front(), C, C, 20, knob_ui::Palette(HUE).line);
@@ -64,8 +71,6 @@ void Ui::set_message(Tab tab, const char *text) {
   this->show_reading_();
 }
 
-static std::string side_text(const char *side, int number) { return std::string(side) + " " + std::to_string(number); }
-
 /// The pointer goes around with the knob
 void Ui::refresh_knob(const DeviceTest &test) {
   if (this->tab_ != Tab::KNOB)
@@ -73,8 +78,8 @@ void Ui::refresh_knob(const DeviceTest &test) {
   const int steps = test.steps_per_turn();
   this->view_.rotation->set(360.0f * ((test.position() % steps + steps) % steps) / steps);
   this->reading_.value = std::to_string(test.position());
-  this->reading_.left = side_text(style::TEXT_LEFT, test.steps_left());
-  this->reading_.right = side_text(style::TEXT_RIGHT, test.steps_right());
+  this->reading_.left = tr(Text::COMMON_LEFT, test.steps_left());
+  this->reading_.right = tr(Text::COMMON_RIGHT, test.steps_right());
   this->show_reading_();
 }
 
@@ -215,13 +220,14 @@ void Ui::refresh_microphones(const Microphones &microphones) {
   const Microphones::State state = microphones.state();
   if (state == Microphones::State::RUNNING) {
     this->reading_.value = std::to_string(std::lround(std::max(left, right)));
-    this->reading_.left = side_text(style::TEXT_LEFT, std::lround(left));
-    this->reading_.right = side_text(style::TEXT_RIGHT, std::lround(right));
+    this->reading_.left = tr(Text::COMMON_LEFT, std::lround(left));
+    this->reading_.right = tr(Text::COMMON_RIGHT, std::lround(right));
     this->reading_.text = "";
     this->view_.meters->set(1 - left / Microphones::SILENCE_DB, 1 - right / Microphones::SILENCE_DB);
   } else {
     this->reading_.value = this->reading_.left = this->reading_.right = "";
-    this->reading_.text = state == Microphones::State::FAILED ? style::TEXT_MIC_FAILED : style::TEXT_MIC_STARTING;
+    this->reading_.text = tr(state == Microphones::State::FAILED ? Text::HARDWARE_TEST_MICROPHONE_FAILED
+                                                                 : Text::HARDWARE_TEST_MICROPHONE_STARTING);
     this->view_.meters->set(0, 0);
   }
   this->show_reading_();
@@ -236,23 +242,31 @@ void Ui::refresh_battery(const Battery &battery) {
   char voltage[16];
   snprintf(voltage, sizeof(voltage), "%.2f", battery.voltage());
   this->reading_.value = state == Battery::State::UNKNOWN ? "" : voltage;
-  this->reading_.text = on_battery ? std::string(style::TEXT_ABOUT) + " " + std::to_string(battery.percent()) + "%"
-                                   : style::TEXT_BATTERY[static_cast<uint8_t>(state)];
+  this->reading_.text = on_battery                     ? tr(Text::HARDWARE_TEST_BATTERY_ABOUT, battery.percent())
+                        : state == Battery::State::USB ? tr(Text::HARDWARE_TEST_BATTERY_USB)
+                        : state == Battery::State::IMPLAUSIBLE ? tr(Text::HARDWARE_TEST_BATTERY_IMPLAUSIBLE)
+                                                               : tr(Text::HARDWARE_TEST_BATTERY_MEASURING);
   this->show_reading_();
   this->view_.progress->set(on_battery ? battery.percent() / 100.0f : 0);
 }
 
 /// Only a text. The size of the card is on the web page.
 void Ui::refresh_sd_card(const SdCard &sd_card) {
-  static const char *const TEXTS[] = {style::TEXT_ON_PAGE, style::TEXT_SD_TESTING, style::TEXT_SD_PASSED};  // as State
+  static constexpr Text STATES[] = {Text::HARDWARE_TEST_USE_WEB_PAGE, Text::HARDWARE_TEST_SD_CARD_TESTING,
+                                    Text::HARDWARE_TEST_SD_CARD_PASSED};  // as State
+  static constexpr Text ERRORS[] = {Text::HARDWARE_TEST_SD_CARD_NO_CARD, Text::HARDWARE_TEST_SD_CARD_CARD,
+                                    Text::HARDWARE_TEST_SD_CARD_FORMAT,  Text::HARDWARE_TEST_SD_CARD_WRITE,
+                                    Text::HARDWARE_TEST_SD_CARD_READ,    Text::HARDWARE_TEST_SD_CARD_CONTENT,
+                                    Text::HARDWARE_TEST_SD_CARD_REMOVE};  // as SdError, without NONE
   const SdCard::State state = sd_card.state();
-  this->set_message(Tab::SD_CARD, state == SdCard::State::FAILED
-                                      ? style::TEXT_SD_ERRORS[static_cast<uint8_t>(sd_card.error())]
-                                      : TEXTS[static_cast<uint8_t>(state)]);
+  this->set_message(Tab::SD_CARD, tr(state == SdCard::State::FAILED ? ERRORS[static_cast<uint8_t>(sd_card.error()) - 1]
+                                                                    : STATES[static_cast<uint8_t>(state)]));
 }
 
 /// Shows each LED where it is on the real ring
 void Ui::refresh_lights(const Lights &lights) {
+  static constexpr Text COLORS[] = {Text::COMMON_OFF, Text::HARDWARE_TEST_LIGHTS_RED, Text::HARDWARE_TEST_LIGHTS_GREEN,
+                                    Text::HARDWARE_TEST_LIGHTS_BLUE, Text::HARDWARE_TEST_LIGHTS_WHITE};  // as Mode
   if (this->tab_ != Tab::LIGHTS)
     return;
   const auto &colors = lights.colors();
@@ -263,7 +277,8 @@ void Ui::refresh_lights(const Lights &lights) {
     this->view_.lights->set(i, color.r != 0 || color.g != 0 || color.b != 0, lv_color_make(color.r, color.g, color.b));
   }
   this->reading_.value = lights.mode() == Lights::Mode::ONE_BY_ONE ? std::to_string(lights.current() + 1) : "";
-  this->set_message(Tab::LIGHTS, style::TEXT_LIGHTS[static_cast<uint8_t>(lights.mode())]);
+  this->set_message(Tab::LIGHTS,
+                    lights.mode() == Lights::Mode::ONE_BY_ONE ? "" : tr(COLORS[static_cast<uint8_t>(lights.mode())]));
 }
 
 }  // namespace esphome::knob_remote

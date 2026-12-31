@@ -1,0 +1,153 @@
+{
+  "common": {
+    "on": "开启",
+    "off": "关闭",
+    "ok": "OK",
+    "back": "返回",
+    "cancel": "取消",
+    "left": "左 {count}",
+    "right": "右 {count}",
+    "seconds": "{count} 秒",
+    "minutes": "{count} 分钟"
+  },
+  "settings": {
+    "title": "设置",
+    "never": "永不",
+    "muted": "静音",
+    "volume": "音量",
+    "screen_brightness": "屏幕亮度",
+    "web_page": "后台网址",
+    "no_network": "没有网络",
+    "menu": {
+      "brightness": "亮度 {value}",
+      "screen_off": "关屏幕 {value}",
+      "vibration": "震动 {value}",
+      "volume": "音量 {value}"
+    }
+  },
+  "timer": {
+    "title": "倒计时",
+    "running": "倒计时中",
+    "paused": "已暂停",
+    "finished": "时间到"
+  },
+  "hardware_test": {
+    "use_web_page": "在网页上操作",
+    "tabs": {
+      "knob": "旋钮",
+      "touch": "触摸",
+      "display": "屏幕",
+      "vibration": "震动",
+      "speaker": "喇叭",
+      "microphone": "麦克风",
+      "lights": "灯环",
+      "battery": "电池",
+      "sd_card": "SD 卡"
+    },
+    "touch": {
+      "start": "碰一下屏幕",
+      "tap": "短按",
+      "hold": "按住",
+      "release": "松开",
+      "swipe_left": "往左滑",
+      "swipe_right": "往右滑",
+      "swipe_up": "往上滑",
+      "swipe_down": "往下滑"
+    },
+    "vibration": {
+      "short": "短震动",
+      "long": "长震动",
+      "playing": "播放中",
+      "checking": "正在检查马达",
+      "checked": "检查完成"
+    },
+    "speaker": {
+      "playing": "播放中",
+      "played": "播放完成",
+      "failed": "播放失败"
+    },
+    "microphone": {
+      "starting": "启动中",
+      "failed": "没有信号"
+    },
+    "battery": {
+      "measuring": "测量中",
+      "usb": "USB 供电",
+      "implausible": "读数异常",
+      "about": "约 {percent}%"
+    },
+    "sd_card": {
+      "testing": "测试中",
+      "passed": "读写正常",
+      "no_card": "找不到卡",
+      "card": "卡片错误",
+      "format": "格式不支持",
+      "write": "写入失败",
+      "read": "读取失败",
+      "content": "内容不同",
+      "remove": "删除失败"
+    },
+    "lights": {
+      "red": "红色",
+      "green": "绿色",
+      "blue": "蓝色",
+      "white": "白色"
+    }
+  },
+  "ui_library": {
+    "turn_to_run": "转动运行",
+    "on_short": "开",
+    "off_short": "关",
+    "home": {
+      "bedroom_light": "卧室灯",
+      "air_conditioner": "空调",
+      "now": "目前 {value}°",
+      "movie_mode": "电影模式",
+      "living_room": "客厅"
+    },
+    "card": {
+      "running": "运行中"
+    },
+    "weather": {
+      "today": "今天",
+      "monday": "周一",
+      "tuesday": "周二",
+      "wednesday": "周三",
+      "thursday": "周四",
+      "cloudy": "多云",
+      "sunny": "晴",
+      "rain": "雨",
+      "thunderstorm": "雷雨",
+      "overcast": "阴",
+      "low": "最低 {value}°"
+    },
+    "modes": {
+      "cool": "制冷",
+      "dry": "除湿",
+      "fan": "送风",
+      "heat": "制热"
+    },
+    "effects": {
+      "solid": "单色",
+      "breathe": "呼吸",
+      "rainbow": "彩虹",
+      "fire": "火焰",
+      "aurora": "极光",
+      "waves": "海浪",
+      "stars": "星空",
+      "fireworks": "烟花",
+      "candle": "烛光",
+      "lightning": "闪电",
+      "sunrise": "日出",
+      "party": "派对"
+    },
+    "panel": {
+      "brightness": "亮度",
+      "color_temperature": "色温",
+      "movie": "电影",
+      "all": "全部",
+      "socket": "插座",
+      "fan_speed": "风速"
+    }
+  }
+}

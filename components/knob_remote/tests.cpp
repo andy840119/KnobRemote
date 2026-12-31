@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <iterator>
 
+#include "texts.h"
+
 #include "esphome/components/json/json_util.h"
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
@@ -58,9 +60,9 @@ bool Tests::loop(uint32_t now) {
 #ifdef USE_SPEAKER
   if (this->sound_ != nullptr && this->sound_->loop(now)) {
     if (this->sound_->state() == Sound::State::IDLE)
-      this->ui_.set_message(Tab::SPEAKER, style::TEXT_PLAYED);
+      this->ui_.set_message(Tab::SPEAKER, tr(Text::HARDWARE_TEST_SPEAKER_PLAYED));
     if (this->sound_->state() == Sound::State::FAILED)
-      this->ui_.set_message(Tab::SPEAKER, style::TEXT_PLAY_FAILED);
+      this->ui_.set_message(Tab::SPEAKER, tr(Text::HARDWARE_TEST_SPEAKER_FAILED));
     this->changed_ = true;
   }
 #endif
@@ -88,7 +90,7 @@ bool Tests::loop(uint32_t now) {
     ESP_LOGI(TAG, "Motor check: result %d, %d and %d Hz", static_cast<int>(this->motor_->result()),
              this->motor_->measured(0), this->motor_->measured(1));
     this->save_motor_();
-    this->ui_.set_message(Tab::VIBRATION, style::TEXT_MOTOR_CHECKED);
+    this->ui_.set_message(Tab::VIBRATION, tr(Text::HARDWARE_TEST_VIBRATION_CHECKED));
     this->changed_ = true;
   }
 
@@ -277,13 +279,14 @@ void Tests::on_command(const std::string &command) {
     const bool strong = command == "vibrate_long";
     this->vibrate_(strong);
     this->device_.event("vibrate", strong ? "long" : "short");
-    this->ui_.set_message(Tab::VIBRATION, style::TEXT_VIBRATION[strong]);
+    this->ui_.set_message(Tab::VIBRATION,
+                          tr(strong ? Text::HARDWARE_TEST_VIBRATION_LONG : Text::HARDWARE_TEST_VIBRATION_SHORT));
 #ifdef USE_SPEAKER
   } else if (command == "sound" && this->has_sound_ && this->tab_ == Tab::SPEAKER) {
     // Not in the test of the microphones, because they use the same bus
     this->sound_->play(0, TEST_VOLUME, millis());
     this->device_.event("sound");
-    this->ui_.set_message(Tab::SPEAKER, style::TEXT_PLAYING);
+    this->ui_.set_message(Tab::SPEAKER, tr(Text::HARDWARE_TEST_SPEAKER_PLAYING));
 #endif
   } else if (command == "sd_card" && this->tab_ == Tab::SD_CARD) {
     this->sd_card_.start();
@@ -354,7 +357,7 @@ bool Tests::on_motor_command_(const std::string &command) {
     return false;
   if (command == "motor_check") {
     this->motor_->check(millis());
-    this->ui_.set_message(Tab::VIBRATION, style::TEXT_MOTOR_CHECK);
+    this->ui_.set_message(Tab::VIBRATION, tr(Text::HARDWARE_TEST_VIBRATION_CHECKING));
     return true;
   }
   const size_t space = command.find(' ');
@@ -383,7 +386,7 @@ bool Tests::on_motor_command_(const std::string &command) {
   if (word != "motor_play")
     return false;
   this->motor_->play(effect);
-  this->ui_.set_message(Tab::VIBRATION, style::TEXT_PLAYING);
+  this->ui_.set_message(Tab::VIBRATION, tr(Text::HARDWARE_TEST_VIBRATION_PLAYING));
   return true;
 }
 
@@ -518,23 +521,27 @@ static const char *direction_key(Direction direction) {
   return KEYS[static_cast<uint8_t>(direction)];
 }
 
+static constexpr Text SWIPES[] = {Text::HARDWARE_TEST_TOUCH_SWIPE_LEFT, Text::HARDWARE_TEST_TOUCH_SWIPE_RIGHT,
+                                  Text::HARDWARE_TEST_TOUCH_SWIPE_UP,
+                                  Text::HARDWARE_TEST_TOUCH_SWIPE_DOWN};  // as Direction
+
 void Tests::on_gesture_(const char *kind, const char *detail, const char *text) {
   this->device_.event(kind, detail);
   this->ui_.set_message(Tab::TOUCH, text);
 }
 
-void Tests::on_tap(int x, int y) { this->on_gesture_("tap", "", style::TEXT_TAP); }
+void Tests::on_tap(int x, int y) { this->on_gesture_("tap", "", tr(Text::HARDWARE_TEST_TOUCH_TAP)); }
 
-void Tests::on_hold(int x, int y) { this->on_gesture_("hold", "", style::TEXT_HOLD); }
+void Tests::on_hold(int x, int y) { this->on_gesture_("hold", "", tr(Text::HARDWARE_TEST_TOUCH_HOLD)); }
 
-void Tests::on_hold_release() { this->on_gesture_("hold_release", "", style::TEXT_HOLD_RELEASE); }
+void Tests::on_hold_release() { this->on_gesture_("hold_release", "", tr(Text::HARDWARE_TEST_TOUCH_RELEASE)); }
 
 void Tests::on_swipe(Direction direction) {
-  this->on_gesture_("swipe", direction_key(direction), style::TEXT_SWIPE[static_cast<uint8_t>(direction)]);
+  this->on_gesture_("swipe", direction_key(direction), tr(SWIPES[static_cast<uint8_t>(direction)]));
 }
 
 void Tests::on_press_swipe(Direction direction) {
-  this->on_gesture_("press_swipe", direction_key(direction), style::TEXT_SWIPE[static_cast<uint8_t>(direction)]);
+  this->on_gesture_("press_swipe", direction_key(direction), tr(SWIPES[static_cast<uint8_t>(direction)]));
 }
 
 }  // namespace esphome::knob_remote

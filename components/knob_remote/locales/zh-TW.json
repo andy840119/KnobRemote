@@ -1,0 +1,153 @@
+{
+  "common": {
+    "on": "開啟",
+    "off": "關閉",
+    "ok": "OK",
+    "back": "返回",
+    "cancel": "取消",
+    "left": "左 {count}",
+    "right": "右 {count}",
+    "seconds": "{count} 秒",
+    "minutes": "{count} 分鐘"
+  },
+  "settings": {
+    "title": "設定",
+    "never": "永不",
+    "muted": "靜音",
+    "volume": "音量",
+    "screen_brightness": "螢幕亮度",
+    "web_page": "後台網址",
+    "no_network": "沒有網路",
+    "menu": {
+      "brightness": "亮度 {value}",
+      "screen_off": "關螢幕 {value}",
+      "vibration": "震動 {value}",
+      "volume": "音量 {value}"
+    }
+  },
+  "timer": {
+    "title": "倒數計時",
+    "running": "倒數中",
+    "paused": "已暫停",
+    "finished": "時間到"
+  },
+  "hardware_test": {
+    "use_web_page": "在網頁上操作",
+    "tabs": {
+      "knob": "旋鈕",
+      "touch": "觸控",
+      "display": "螢幕",
+      "vibration": "震動",
+      "speaker": "喇叭",
+      "microphone": "麥克風",
+      "lights": "燈環",
+      "battery": "電池",
+      "sd_card": "SD 卡"
+    },
+    "touch": {
+      "start": "碰一下螢幕",
+      "tap": "短碰",
+      "hold": "按住",
+      "release": "放開",
+      "swipe_left": "往左滑",
+      "swipe_right": "往右滑",
+      "swipe_up": "往上滑",
+      "swipe_down": "往下滑"
+    },
+    "vibration": {
+      "short": "短震動",
+      "long": "長震動",
+      "playing": "播放中",
+      "checking": "檢查馬達中",
+      "checked": "檢查完成"
+    },
+    "speaker": {
+      "playing": "播放中",
+      "played": "播放完成",
+      "failed": "播放失敗"
+    },
+    "microphone": {
+      "starting": "啟動中",
+      "failed": "沒有訊號"
+    },
+    "battery": {
+      "measuring": "量測中",
+      "usb": "USB 供電",
+      "implausible": "讀數異常",
+      "about": "約 {percent}%"
+    },
+    "sd_card": {
+      "testing": "測試中",
+      "passed": "讀寫正常",
+      "no_card": "找不到卡",
+      "card": "卡片錯誤",
+      "format": "格式不支援",
+      "write": "寫入失敗",
+      "read": "讀取失敗",
+      "content": "內容不同",
+      "remove": "刪除失敗"
+    },
+    "lights": {
+      "red": "紅色",
+      "green": "綠色",
+      "blue": "藍色",
+      "white": "白色"
+    }
+  },
+  "ui_library": {
+    "turn_to_run": "轉動執行",
+    "on_short": "開",
+    "off_short": "關",
+    "home": {
+      "bedroom_light": "臥室燈",
+      "air_conditioner": "冷氣",
+      "now": "目前 {value}°",
+      "movie_mode": "電影模式",
+      "living_room": "客廳"
+    },
+    "card": {
+      "running": "運轉中"
+    },
+    "weather": {
+      "today": "今天",
+      "monday": "週一",
+      "tuesday": "週二",
+      "wednesday": "週三",
+      "thursday": "週四",
+      "cloudy": "多雲",
+      "sunny": "晴",
+      "rain": "雨",
+      "thunderstorm": "雷雨",
+      "overcast": "陰",
+      "low": "最低 {value}°"
+    },
+    "modes": {
+      "cool": "冷氣",
+      "dry": "除濕",
+      "fan": "送風",
+      "heat": "暖氣"
+    },
+    "effects": {
+      "solid": "單色",
+      "breathe": "呼吸",
+      "rainbow": "彩虹",
+      "fire": "火焰",
+      "aurora": "極光",
+      "waves": "海浪",
+      "stars": "星空",
+      "fireworks": "煙火",
+      "candle": "燭光",
+      "lightning": "閃電",
+      "sunrise": "日出",
+      "party": "派對"
+    },
+    "panel": {
+      "brightness": "亮度",
+      "color_temperature": "色溫",
+      "movie": "電影",
+      "all": "全部",
+      "socket": "插座",
+      "fan_speed": "風速"
+    }
+  }
+}

@@ -101,7 +101,7 @@ void Screens::show_overlay(const Control &control) {
     view.level = this->overlay_.add<RingLevel>(control.hue);
     view.value = this->overlay_.add<MiddleValue>();
   }
-  this->overlay_.add<RingBottomButton>()->set({.text = control.menu ? tr(texts::BACK) : style::TEXT_OK});
+  this->overlay_.add<RingBottomButton>()->set({.text = control.menu ? tr(Text::COMMON_BACK) : tr(Text::COMMON_OK)});
   this->refresh_overlay();
   this->overlay_.enter();
 }
@@ -182,16 +182,16 @@ void Screens::show_countdown(const Countdown &countdown, const TimeSteps &steps,
     this->view_.level = this->overlay_.add<RingLevel>(hue);
   }
   this->view_.fields = this->overlay_.add<MiddleFields>(hue);
-  this->view_.title = !set && !running ? tr(texts::COUNTDOWN_PAUSED)
+  this->view_.title = !set && !running ? tr(Text::TIMER_PAUSED)
                       : !name.empty()  ? name
-                                       : tr(set ? texts::COUNTDOWN : texts::COUNTDOWN_RUNNING);
+                                       : tr(set ? Text::TIMER_TITLE : Text::TIMER_RUNNING);
   this->view_.action = this->canvas_.icon(this->overlay_.middle(), 56, this->canvas_.glyph(running ? "pause" : "play"),
                                           Palette(hue).line, C, 250);
   auto *button = this->overlay_.add<RingBottomButton>();
   if (running) {
     button->set({.icon = this->canvas_.glyph("home-variant"), .icon_size = 36});
   } else {
-    button->set({.text = tr(set ? texts::BACK : texts::CANCEL)});
+    button->set({.text = tr(set ? Text::COMMON_BACK : Text::COMMON_CANCEL)});
   }
   this->refresh_countdown(countdown, steps, held, 0, now);
   if (enter) {
@@ -222,8 +222,10 @@ static std::string format_added(int seconds) {
   } else {
     snprintf(number, sizeof(number), "%d", size < 60 ? size : size / 60);
   }
-  const char *unit = size < 60 ? tr(texts::SECONDS_UNIT) : size % 60 == 0 ? tr(texts::MINUTES_UNIT) : "";
-  return std::string(seconds > 0 ? "+" : "-") + number + unit;
+  const char *sign = seconds > 0 ? "+" : "-";
+  if (size > 60 && size % 60 != 0)
+    return std::string(sign) + number;
+  return sign + tr(size < 60 ? Text::COMMON_SECONDS : Text::COMMON_MINUTES, number);
 }
 
 void Screens::refresh_countdown(const Countdown &countdown, const TimeSteps &steps, TimeField held, int added,
@@ -302,8 +304,9 @@ void Screens::show_time_is_up(const std::string &name) {
   this->open_overlay_(true);
   this->overlay_.set_tone({.hue = style::HUE_DANGER});
   this->overlay_.add<RingAlert>(style::HUE_DANGER);
-  this->overlay_.add<MiddleStatus>()->set(
-      {.hue = style::HUE_DANGER, .icon = this->canvas_.glyph("bell-ring"), .text = name.empty() ? tr(texts::TIME_IS_UP) : name});
+  this->overlay_.add<MiddleStatus>()->set({.hue = style::HUE_DANGER,
+                                           .icon = this->canvas_.glyph("bell-ring"),
+                                           .text = name.empty() ? tr(Text::TIMER_FINISHED) : name});
   this->overlay_.enter();
 }
 
@@ -314,10 +317,11 @@ void Screens::show_address(const std::string &name, const std::string &ip, int h
   Canvas &canvas = this->canvas_;
   lv_obj_t *middle = this->overlay_.middle();
   canvas.icon(middle, 56, canvas.glyph("monitor-dashboard"), Palette(hue).line, C, 74);
-  canvas.label(middle, canvas.text_s, tr(texts::WEB_PAGE), style::muted(), C, 124);
-  canvas.label(middle, canvas.text_m, ip.empty() ? tr(texts::NO_ADDRESS) : ip.c_str(), style::text(), C, 172, 320);
+  canvas.label(middle, canvas.text_s, tr(Text::SETTINGS_WEB_PAGE), style::muted(), C, 124);
+  canvas.label(middle, canvas.text_m, ip.empty() ? tr(Text::SETTINGS_NO_NETWORK) : ip.c_str(), style::text(), C, 172,
+               320);
   canvas.label(middle, canvas.text_s, ip.empty() ? "" : name.c_str(), style::text(), C, 222, 300);
-  this->overlay_.add<RingBottomButton>()->set({.text = style::TEXT_OK});
+  this->overlay_.add<RingBottomButton>()->set({.text = tr(Text::COMMON_OK)});
   this->overlay_.enter();
 }
 
