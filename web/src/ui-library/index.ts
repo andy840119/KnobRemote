@@ -1,7 +1,7 @@
 // Shows parts of the UI library on the device, with values from here. The device decides what is shown, so every open
 // page and the device agree. Nothing here is a setting.
 import { t } from "../common/i18n";
-import icons from "../../../components/knob_remote/icons.json";
+import { ICONS } from "virtual:icons";
 import { $, choices, h, svg } from "../common/dom";
 import { isMeasuring, onMeasuring, pausedNote } from "../debug";
 import { type Command, type Library, type Operation, readLibrary, sendLibrary } from "./api";
@@ -192,7 +192,7 @@ function build() {
         h("h3", {}, h("label", { htmlFor: "library-text" }, t("ui_library.text"))),
         h("input", { type: "text", id: "library-text", maxLength: 20, onchange: (event: Event) => send({ text: (event.target as HTMLInputElement).value }) }),
         h("h3", {}, t("common.icon")),
-        h("div", { id: "library-icons" }, Object.entries(icons).map(([name, { path }]) =>
+        h("div", { id: "library-icons" }, Object.entries(ICONS).map(([name, path]) =>
           h("button", { "data-key": name, title: name, "aria-label": name, onclick: () => send({ icon: name }) },
             svg("svg", { viewBox: "0 0 24 24" }, svg("path", { d: path }))))))));
 }

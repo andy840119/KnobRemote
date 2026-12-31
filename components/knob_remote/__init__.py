@@ -1,7 +1,6 @@
 """KnobRemote: a remote control for one room, set up from a web page on the device."""
 
 import gzip
-import json
 from pathlib import Path
 
 from esphome import automation, pins
@@ -17,14 +16,16 @@ from esphome.components import (
     touchscreen,
     web_server_base,
 )
+from esphome.components.font import FONT_CACHE, Font
 from esphome.components.lvgl import defines as lvgl_defines, lv_validation
 from esphome.components.lvgl.lvcode import LvglComponent
 import esphome.config_validation as cv
-from esphome.const import CONF_CLK_PIN, CONF_DATA_PINS, CONF_ID, CONF_MICROPHONE, CONF_SIZE
+import esphome.final_validate as fv
+from esphome.const import CONF_CLK_PIN, CONF_DATA_PINS, CONF_FILE, CONF_GLYPHS, CONF_ID, CONF_MICROPHONE, CONF_SIZE
 from esphome.core import CORE, HexInt
 from esphome.helpers import write_file_if_changed
 
-from . import build_texts
+from . import build_texts, glyphs
 
 CODEOWNERS = ["@andy840119"]
 DEPENDENCIES = ["api", "font", "lvgl", "network"]
@@ -37,6 +38,7 @@ def AUTO_LOAD():
 
 CONF_AMPLIFIER_PIN = "amplifier_pin"
 CONF_BACKLIGHT = "backlight"
+CONF_CHINESE = "chinese"
 CONF_CMD_PIN = "cmd_pin"
 CONF_COMPLETE_PICTURES = "complete_pictures"
 CONF_FONTS = "fonts"
@@ -55,6 +57,8 @@ CONF_ON_VIBRATE = "on_vibrate"
 CONF_PAGE_DATA_ID = "page_data_id"
 CONF_PULSES_PER_STEP = "pulses_per_step"
 CONF_SD_CARD = "sd_card"
+CONF_SHADE_ICONS = "shade_icons"
+CONF_SIMPLIFIED = "simplified"
 CONF_SOUND = "sound"
 CONF_SPEAKER = "speaker"
 CONF_STEPS = "steps"
@@ -122,6 +126,13 @@ CONFIG_SCHEMA = cv.All(
                     cv.Required(CONF_ICONS): cv.All(cv.ensure_list(lv_validation.lv_font), cv.Length(min=1)),
                 }
             ),
+            # Fonts that get their characters while compiling, see glyphs.py
+            cv.Required(CONF_GLYPHS): cv.Schema(
+                {
+                    cv.Required(name): cv.All(cv.ensure_list(cv.use_id(Font)), cv.Length(min=1))
+                    for name in (CONF_CHINESE, CONF_SIMPLIFIED, CONF_ICONS, CONF_SHADE_ICONS)
+                }
+            ),
             cv.Optional(CONF_ON_VIBRATE): automation.validate_automation(single=True),
             # A DRV2605 or DRV2605L. Without it, `on_vibrate` has to do the vibrating.
             cv.Optional(CONF_MOTOR): cv.All(
@@ -178,11 +189,36 @@ CONFIG_SCHEMA = cv.All(
 )
 
 
-def _font_size(font_id):
+def _font(font_id):
+    """The settings of a font"""
     for entry in CORE.config["font"]:
         if entry[CONF_ID].id == font_id.id:
-            return entry[CONF_SIZE]
+            return entry
     raise cv.Invalid(f"No font with the id {font_id}")
+
+
+def _fill_fonts(config):
+    """Puts the characters into the fonts, before the font component draws them"""
+    entries = {entry[CONF_ID].id: entry for entry in fv.full_config.get()["font"]}
+
+    def fonts_of(name):
+        return [entries[font_id.id] for font_id in config[CONF_GLYPHS][name]]
+
+    def face_of(name):
+        return FONT_CACHE[fonts_of(name)[0][CONF_FILE]]
+
+    characters = dict(zip((CONF_CHINESE, CONF_SIMPLIFIED), glyphs.split_chinese(face_of(CONF_CHINESE)), strict=True))
+    for name in (CONF_ICONS, CONF_SHADE_ICONS):
+        try:
+            characters[name] = [*glyphs.icon_characters(face_of(name), glyphs.icon_names(name)).values()]
+        except ValueError as error:
+            raise cv.Invalid(str(error)) from error
+    for name, chars in characters.items():
+        for entry in fonts_of(name):
+            entry[CONF_GLYPHS] = ["".join(chars)]
+
+
+FINAL_VALIDATE_SCHEMA = _fill_fonts
 
 
 def _build_page():
@@ -252,15 +288,15 @@ async def to_code(config):
     fonts = config[CONF_FONTS]
     for name in TEXT_FONTS:
         first, *second = [await cg.get_variable(font_id) for font_id in fonts[name]]
-        cg.add(getattr(var, f"set_{name}_font")(first, _font_size(fonts[name][0]), *second))
+        cg.add(getattr(var, f"set_{name}_font")(first, _font(fonts[name][0])[CONF_SIZE], *second))
 
     for font_id in fonts[CONF_NUMBERS]:
-        cg.add(var.add_number_font(await cg.get_variable(font_id), _font_size(font_id)))
+        cg.add(var.add_number_font(await cg.get_variable(font_id), _font(font_id)[CONF_SIZE]))
     for font_id in fonts[CONF_ICONS]:
-        cg.add(var.add_icon_font(await cg.get_variable(font_id), _font_size(font_id)))
-    # shade-icons.json has the ones that are only drawn in the pull-down shade
-    icons = {**json.loads((HERE / "shade-icons.json").read_text()), **json.loads((HERE / "icons.json").read_text())}
-    rows = [cg.ArrayInitializer(name, chr(int(icon["code"], 16))) for name, icon in icons.items()]
+        cg.add(var.add_icon_font(await cg.get_variable(font_id), _font(font_id)[CONF_SIZE]))
+    names = dict.fromkeys([*glyphs.icon_names(CONF_SHADE_ICONS), *glyphs.icon_names(CONF_ICONS)])
+    icons = glyphs.icon_characters(FONT_CACHE[_font(config[CONF_GLYPHS][CONF_ICONS][0])[CONF_FILE]], names)
+    rows = [cg.ArrayInitializer(name, char) for name, char in icons.items()]
     cg.add(var.set_icons(cg.static_const_array(config[CONF_ICON_DATA_ID], cg.ArrayInitializer(*rows)), len(rows)))
 
     page = _build_page()
