@@ -47,6 +47,7 @@ void KnobRemote::setup() {
       ESP_LOGI(TAG, "Sound: %s %d%%", SOUNDS[sound].id, volume);
   });
 #endif
+  this->remote_.set_on_screen([this](bool on) { this->standby_.set_screen_on(on); });
   this->remote_.setup(screen);
   this->gallery_.setup(screen);
   // Before it changes the brightness, because a test can have another one
@@ -109,6 +110,7 @@ void KnobRemote::setup() {
     this->save_battery_seen_();
     this->use_host_name_();
   });
+  this->standby_.setup(this->lvgl_);
   this->web_.setup();
 }
 
@@ -118,12 +120,15 @@ void KnobRemote::dump_config() {
   ESP_LOGCONFIG(TAG, "  Knob pulses per step: %d", this->pulses_per_step_);
   if (this->complete_pictures_)
     this->frame_.dump_config();
+  this->standby_.dump_config();
 }
 
 void KnobRemote::loop() {
   this->web_.loop();
   const uint32_t now = millis();  // after the commands, or a time that they set would be later than now
   this->remote_.loop(now);
+  this->backlight_.loop();
+  this->standby_.loop(now);
   if (this->tests_.is_active())
     this->gestures_.loop(now);
   if (this->tests_.is_active() && this->tests_.is_timed_out(now))
