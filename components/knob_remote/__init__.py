@@ -22,6 +22,9 @@ from esphome.components.lvgl.lvcode import LvglComponent
 import esphome.config_validation as cv
 from esphome.const import CONF_CLK_PIN, CONF_DATA_PINS, CONF_ID, CONF_MICROPHONE, CONF_SIZE
 from esphome.core import CORE, HexInt
+from esphome.helpers import write_file_if_changed
+
+from . import build_texts
 
 CODEOWNERS = ["@andy840119"]
 DEPENDENCIES = ["font", "lvgl", "network"]
@@ -188,6 +191,9 @@ def _build_page():
 
 
 async def to_code(config):
+    # Not in the folder of this component, because ESPHome deletes the files there that are not in the repository
+    write_file_if_changed(CORE.relative_src_path("knob_remote_texts.h"), build_texts.header())
+
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     if CORE.is_esp32:

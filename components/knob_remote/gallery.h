@@ -166,7 +166,7 @@ class Gallery final : public GestureListener {
   int steps_per_turn_{30};
   int position_{0}, left_{0}, right_{0};  ///< steps of the knob
   Ux ux_{Ux::NORMAL};
-  std::string text_{"亮度"}, icon_{"lightbulb"};
+  std::string text_, icon_{"lightbulb"};
 
   // The parts on the screen. They belong to the container; the ones that are not shown are nullptr.
   knob_ui::RingLevel *ring_level_{nullptr};

@@ -62,9 +62,9 @@ static int hue_of(const ShadeItem &item) { return item.hue == HUE_INHERIT ? look
 
 static std::string timeout_text(uint32_t seconds) {
   if (seconds == 0)
-    return tr(texts::NEVER);
+    return tr(Text::SETTINGS_NEVER);
   const bool minutes = seconds % 60 == 0;
-  return std::to_string(minutes ? seconds / 60 : seconds) + tr(minutes ? texts::MINUTES_UNIT : texts::SECONDS_UNIT);
+  return tr(minutes ? Text::COMMON_MINUTES : Text::COMMON_SECONDS, minutes ? seconds / 60 : seconds);
 }
 
 // ---------------- Setup and loop ----------------
@@ -175,8 +175,8 @@ void Remote::use_config_(std::unique_ptr<Config> config) {
   this->config_ = std::move(config);
   language = this->config_->language;
   this->screens_.use_theme(this->config_->light);
-  this->brightness_control_.name = tr(texts::BRIGHTNESS);
-  this->volume_control_.name = tr(texts::VOLUME);
+  this->brightness_control_.name = tr(Text::SETTINGS_SCREEN_BRIGHTNESS);
+  this->volume_control_.name = tr(Text::SETTINGS_VOLUME);
   if (this->battery_ != nullptr) {
     Battery::Range range = this->battery_->default_range();
     if (this->config_->battery_full_mv != 0)
@@ -287,9 +287,9 @@ Shade Remote::shade_state_() const {
       const bool named = countdown.state() == Countdown::State::SET && !item->name.empty();
       text = named ? item->name : format_time(countdown.left_ms(millis()));
     } else if (item->kind == Kind::SETTINGS) {
-      text = tr(texts::SETTINGS);
+      text = tr(Text::SETTINGS_TITLE);
     } else if (item->kind == Kind::ADDRESS) {
-      text = tr(texts::WEB_PAGE);
+      text = tr(Text::SETTINGS_WEB_PAGE);
     }
     shade.items.push_back({.text = std::move(text),
                            .hue = hue_of(*item),
@@ -463,9 +463,9 @@ std::string Remote::setting_text_(Kind kind) const {
     case Kind::SCREEN_OFF:
       return timeout_text(this->timeout_s_());
     case Kind::VIBRATION:
-      return tr(this->config_->vibration ? texts::ON : texts::OFF);
+      return tr(this->config_->vibration ? Text::COMMON_ON : Text::COMMON_OFF);
     case Kind::SOUND:
-      return this->config_->volume == 0 ? tr(texts::MUTED) : std::to_string(this->config_->volume) + "%";
+      return this->config_->volume == 0 ? tr(Text::SETTINGS_MUTED) : std::to_string(this->config_->volume) + "%";
     default:
       return "";
   }
@@ -474,12 +474,12 @@ std::string Remote::setting_text_(Kind kind) const {
 std::vector<std::string> Remote::menu_texts_() const {
   std::vector<std::string> options;
   for (const Kind kind : this->menu_) {
-    const Phrase &name = kind == Kind::BRIGHTNESS   ? texts::MENU_BRIGHTNESS
-                         : kind == Kind::SCREEN_OFF ? texts::MENU_SCREEN_OFF
-                         : kind == Kind::VIBRATION  ? texts::MENU_VIBRATION
-                         : kind == Kind::SOUND      ? texts::MENU_VOLUME
-                                                    : texts::WEB_PAGE;
-    options.push_back(tr(name) + this->setting_text_(kind));
+    const Text text = kind == Kind::BRIGHTNESS   ? Text::SETTINGS_MENU_BRIGHTNESS
+                      : kind == Kind::SCREEN_OFF ? Text::SETTINGS_MENU_SCREEN_OFF
+                      : kind == Kind::VIBRATION  ? Text::SETTINGS_MENU_VIBRATION
+                      : kind == Kind::SOUND      ? Text::SETTINGS_MENU_VOLUME
+                                                 : Text::SETTINGS_WEB_PAGE;
+    options.push_back(tr(text, this->setting_text_(kind)));
   }
   return options;
 }
