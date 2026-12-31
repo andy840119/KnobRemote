@@ -104,28 +104,19 @@ font:
     id: knob_icons_120
     size: 120
     bpp: 4
-  # Only the plus-minus sign
   - file: *mdi
     id: knob_icons_22
     size: 22
     bpp: 4
-    glyphs: ["\U000F14C9"]
   - file: *mdi
     id: knob_icons_28
     size: 28
     bpp: 4
-    glyphs: ["\U000F14C9"]
 
-  # Only what is drawn in this size
   - file: *mdi
     id: knob_icons_40
     size: 40
     bpp: 4
-    glyphs:  # battery: empty, 10 % ... 90 %, full, then the same while it charges
-      ["\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D", "\U000F007E", "\U000F007F",
-       "\U000F0080", "\U000F0081", "\U000F0082", "\U000F0079",
-       "\U000F089C", "\U000F0086", "\U000F0087", "\U000F0088", "\U000F089D", "\U000F0089", "\U000F089E",
-       "\U000F008A", "\U000F008B", "\U000F0085"]
   - file: *mdi
     id: knob_icons_44
     size: 44
@@ -134,10 +125,6 @@ font:
     id: knob_icons_48
     size: 48
     bpp: 4
-    glyphs:  # play, pause, then the weather in the order of Home Assistant's list in design/device/source/build.py
-      ["\U000F040A", "\U000F03E4",
-       "\U000F0599", "\U000F0595", "\U000F0590", "\U000F0591", "\U000F0597", "\U000F0596", "\U000F0593", "\U000F067E",
-       "\U000F0598", "\U000F067F", "\U000F0592", "\U000F059D", "\U000F059E", "\U000F0594", "\U000F0F2F"]
   - file: *mdi
     id: knob_icons_76
     size: 76
@@ -177,3 +164,21 @@ knob_remote:
       - knob_icons_96
       - knob_icons_120
     shade_icons: [knob_icons_44, knob_icons_76]  # components/knob_remote/shade-icons.json
+    icon_names:  # only what is drawn in these sizes
+      - fonts: [knob_icons_22, knob_icons_28]
+        names: [plus-minus-variant]
+      - fonts: [knob_icons_40]
+        names:
+          [
+          battery-outline, battery-10, battery-20, battery-30, battery-40, battery-50, battery-60, battery-70,
+          battery-80, battery-90, battery, battery-charging-10, battery-charging-20, battery-charging-30,
+          battery-charging-40, battery-charging-50, battery-charging-60, battery-charging-70, battery-charging-80,
+          battery-charging-90, battery-charging-100
+          ]
+      - fonts: [knob_icons_48]
+        names:
+          [
+          play, pause, weather-sunny, weather-partly-cloudy, weather-cloudy, weather-fog, weather-rainy,
+          weather-pouring, weather-lightning, weather-lightning-rainy, weather-snowy, weather-snowy-rainy,
+          weather-hail, weather-windy, weather-windy-variant, weather-night, weather-cloudy-alert
+          ]

@@ -45,11 +45,13 @@ CONF_FONTS = "fonts"
 CONF_FROM_BOTTOM = "from_bottom"
 CONF_ICONS = "icons"
 CONF_ICON_DATA_ID = "icon_data_id"
+CONF_ICON_NAMES = "icon_names"
 CONF_KNOB = "knob"
 CONF_LIGHT_RING = "light_ring"
 CONF_LIGHT_RING_TOP = "light_ring_top"
 CONF_LVGL_ID = "lvgl_id"
 CONF_MOTOR = "motor"
+CONF_NAMES = "names"
 CONF_NUMBERS = "numbers"
 CONF_NUMBER_L = "number_l"
 CONF_NUMBER_XL = "number_xl"
@@ -109,6 +111,8 @@ def _use_lvgl_widgets(config):
     return config
 
 
+FONTS_TO_FILL = cv.All(cv.ensure_list(cv.use_id(Font)), cv.Length(min=1))
+
 CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
@@ -129,8 +133,16 @@ CONFIG_SCHEMA = cv.All(
             # Fonts that get their characters while compiling, see glyphs.py
             cv.Required(CONF_GLYPHS): cv.Schema(
                 {
-                    cv.Required(name): cv.All(cv.ensure_list(cv.use_id(Font)), cv.Length(min=1))
-                    for name in (CONF_CHINESE, CONF_SIMPLIFIED, CONF_ICONS, CONF_SHADE_ICONS)
+                    **{
+                        cv.Required(name): FONTS_TO_FILL
+                        for name in (CONF_CHINESE, CONF_SIMPLIFIED, CONF_ICONS, CONF_SHADE_ICONS)
+                    },
+                    cv.Optional(CONF_ICON_NAMES, default=[]): cv.ensure_list(
+                        {
+                            cv.Required(CONF_FONTS): FONTS_TO_FILL,
+                            cv.Required(CONF_NAMES): cv.All([cv.string_strict], cv.Length(min=1)),
+                        }
+                    ),
                 }
             ),
             cv.Optional(CONF_ON_VIBRATE): automation.validate_automation(single=True),
@@ -201,21 +213,24 @@ def _fill_fonts(config):
     """Puts the characters into the fonts, before the font component draws them"""
     entries = {entry[CONF_ID].id: entry for entry in fv.full_config.get()["font"]}
 
-    def fonts_of(name):
-        return [entries[font_id.id] for font_id in config[CONF_GLYPHS][name]]
+    def face(font_ids):
+        return FONT_CACHE[entries[font_ids[0].id][CONF_FILE]]
 
-    def face_of(name):
-        return FONT_CACHE[fonts_of(name)[0][CONF_FILE]]
+    def fill(font_ids, chars):
+        for font_id in font_ids:
+            entries[font_id.id][CONF_GLYPHS] = ["".join(chars)]
 
-    characters = dict(zip((CONF_CHINESE, CONF_SIMPLIFIED), glyphs.split_chinese(face_of(CONF_CHINESE)), strict=True))
-    for name in (CONF_ICONS, CONF_SHADE_ICONS):
+    lists = config[CONF_GLYPHS]
+    chinese, simplified = glyphs.split_chinese(face(lists[CONF_CHINESE]))
+    fill(lists[CONF_CHINESE], chinese)
+    fill(lists[CONF_SIMPLIFIED], simplified)
+    icons = [(lists[name], glyphs.icon_names(name)) for name in (CONF_ICONS, CONF_SHADE_ICONS)]
+    icons += [(entry[CONF_FONTS], entry[CONF_NAMES]) for entry in lists[CONF_ICON_NAMES]]
+    for font_ids, names in icons:
         try:
-            characters[name] = [*glyphs.icon_characters(face_of(name), glyphs.icon_names(name)).values()]
+            fill(font_ids, glyphs.icon_characters(face(font_ids), names).values())
         except ValueError as error:
             raise cv.Invalid(str(error)) from error
-    for name, chars in characters.items():
-        for entry in fonts_of(name):
-            entry[CONF_GLYPHS] = ["".join(chars)]
 
 
 FINAL_VALIDATE_SCHEMA = _fill_fonts
