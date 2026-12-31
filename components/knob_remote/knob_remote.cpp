@@ -114,6 +114,7 @@ void KnobRemote::setup() {
 
 void KnobRemote::dump_config() {
   ESP_LOGCONFIG(TAG, "KnobRemote:");
+  this->remote_.dump_config();
   ESP_LOGCONFIG(TAG, "  Knob pulses per step: %d", this->pulses_per_step_);
   if (this->complete_pictures_)
     this->frame_.dump_config();
@@ -160,6 +161,7 @@ void KnobRemote::set_fast_loop_(bool fast) {
 
 void KnobRemote::set_status_() {
   JsonDocument doc;
+  doc["connected"] = this->remote_.is_connected();
   doc["vibration"] = this->has_vibration_;
   const Config &config = this->remote_.config();
   // These can also be changed on the device
@@ -272,7 +274,7 @@ void KnobRemote::use_host_name_() {
 }
 
 /// "start", "stop", or a command for the test that is shown, see Tests::on_command(). While testing, input is only
-/// shown.
+/// shown, and nothing is sent to Home Assistant.
 void KnobRemote::on_test_command_(const std::string &command) {
   if (command == "stop") {
     this->stop_test_();

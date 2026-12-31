@@ -1,4 +1,4 @@
-"""KnobRemote: a remote control for one room, set up from a web page on the device. For now without pages and controls."""
+"""KnobRemote: a remote control for one room, set up from a web page on the device."""
 
 import gzip
 from pathlib import Path
@@ -28,7 +28,7 @@ from esphome.helpers import write_file_if_changed
 from . import build_texts, glyphs
 
 CODEOWNERS = ["@andy840119"]
-DEPENDENCIES = ["font", "lvgl", "network"]
+DEPENDENCIES = ["api", "font", "lvgl", "network"]
 
 
 def AUTO_LOAD():
@@ -319,6 +319,14 @@ async def to_code(config):
 
     if CONF_ON_VIBRATE in config:
         await automation.build_automation(var.get_vibrate_trigger(), [(cg.bool_, "strong")], config[CONF_ON_VIBRATE])
+
+    # The entities come from the web page, so nothing in the YAML turns these parts of the API on
+    cg.add_define("USE_API_HOMEASSISTANT_SERVICES")
+    cg.add_define("USE_API_HOMEASSISTANT_STATES")
+    # The forecast of the weather is the answer to an action
+    cg.add_define("USE_API_HOMEASSISTANT_ACTION_RESPONSES")
+    cg.add_define("USE_API_HOMEASSISTANT_ACTION_RESPONSES_ERRORS")
+    cg.add_define("USE_API_HOMEASSISTANT_ACTION_RESPONSES_JSON")
 
 
 @automation.register_action(

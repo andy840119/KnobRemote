@@ -33,7 +33,7 @@ Control 在 panel 上除了圖示，只顯示名稱或狀態其中一個，因�
 | Switch | switch | Entity ID | 不適用 |
 | Slider | number，或家電的數值 | Entity ID、要調整的項目（例如燈光的亮度、色溫或飽和度）、最小值、最大值、每格的變化量 | 有 |
 | Plus / Minus Slider | 不限 | 增、減各一個 HA action | 沒有，一律立即送出 |
-| Select | select | Entity ID | 有 |
+| Select | select，或家電的選項 | Entity ID、要調整的項目（例如空調的模式、風速，或燈光的特效） | 有 |
 | Text-select | text | Entity ID、可選的文字清單 | 有 |
 | Date | date、time、datetime | Entity ID | 沒有，一律按 Apply 才送出 |
 | Color | light | Entity ID；只調整色相 | 有 |
@@ -43,7 +43,7 @@ Control 在 panel 上除了圖示，只顯示名稱或狀態其中一個，因�
 
 ## 唯讀元件
 
-都需要設定 entity ID、單位和小數位數。
+都需要設定 entity ID。Sensor 還能設定單位、小數位數，和要顯示的屬性（例如空調的 `current_temperature`，不設定時顯示狀態），不設定時使用 HA 的單位和原本的小數。不選圖示時，圖示跟著狀態改變。
 
 | 元件 | 用途 | HA 類型 |
 | --- | --- | --- |

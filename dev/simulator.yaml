@@ -1,5 +1,5 @@
 # Runs KnobRemote as a program on Linux or macOS, for trying the screens and the web page without a knob.
-# It uses the same component and fonts as the real device.
+# It uses the same component, fonts and Home Assistant connection as the real device.
 # How to use it: dev/README.md
 
 esphome:

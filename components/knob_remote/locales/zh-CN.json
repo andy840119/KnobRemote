@@ -31,6 +31,117 @@
     "paused": "已暂停",
     "finished": "时间到"
   },
+  "home": {
+    "not_set_up": "尚未设置",
+    "add_page": "请到后台新增页面",
+    "connecting": "连接中",
+    "wait_for_ha": "等待 HA 连接"
+  },
+  "control": {
+    "turn_to_run": "转动旋钮触发"
+  },
+  "ago": {
+    "just_now": "刚刚",
+    "minutes": "{count} 分钟前",
+    "hours": "{count} 小时前",
+    "days": "{count} 天前",
+    "minutes_short": "{count} 分",
+    "hours_short": "{count} 时",
+    "days_short": "{count} 天"
+  },
+  "state": {
+    "unknown": "—",
+    "unavailable": "不可用",
+    "open": "开启",
+    "closed": "关闭",
+    "unlocked": "未上锁",
+    "locked": "已上锁",
+    "motion": "有动静",
+    "no_motion": "没有动静",
+    "occupied": "有人",
+    "not_occupied": "没有人",
+    "home": "在家",
+    "not_home": "不在家",
+    "wet": "潮湿",
+    "dry": "干燥",
+    "detected": "检测到",
+    "not_detected": "正常",
+    "problem": "异常",
+    "ok": "正常",
+    "connected": "已连接",
+    "disconnected": "已断线",
+    "battery_low": "电量低",
+    "charging": "充电中",
+    "not_charging": "没有充电",
+    "plugged_in": "已插入",
+    "unplugged": "未插入",
+    "running": "运行中",
+    "stopped": "停止",
+    "light": "有光",
+    "no_light": "没有光",
+    "sound": "有声音",
+    "no_sound": "安静",
+    "update_available": "有更新",
+    "up_to_date": "已是最新"
+  },
+  "event": {
+    "press": "按一下",
+    "double_press": "按两下",
+    "triple_press": "按三下",
+    "long_press": "长按",
+    "release": "松开",
+    "doorbell": "门铃响了"
+  },
+  "option": {
+    "auto": "自动",
+    "heat": "制热",
+    "cool": "制冷",
+    "heat_cool": "冷暖",
+    "dry": "除湿",
+    "fan_only": "送风",
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "focus": "集中",
+    "diffuse": "分散",
+    "quiet": "安静",
+    "none": "无",
+    "eco": "节能",
+    "boost": "强力",
+    "away": "离家",
+    "sleep": "睡眠",
+    "comfort": "舒适",
+    "activity": "活动",
+    "vertical": "上下",
+    "horizontal": "左右",
+    "both": "上下左右"
+  },
+  "weather": {
+    "today": "今天",
+    "sunday": "周日",
+    "monday": "周一",
+    "tuesday": "周二",
+    "wednesday": "周三",
+    "thursday": "周四",
+    "friday": "周五",
+    "saturday": "周六",
+    "low": "最低 {value}°",
+    "sunny": "晴",
+    "partly_cloudy": "多云",
+    "cloudy": "阴",
+    "fog": "雾",
+    "rain": "雨",
+    "heavy_rain": "大雨",
+    "lightning": "闪电",
+    "thunderstorm": "雷雨",
+    "snow": "雪",
+    "sleet": "雨夹雪",
+    "hail": "冰雹",
+    "windy": "大风",
+    "windy_cloudy": "大风多云",
+    "clear_night": "晴朗的夜晚",
+    "extreme": "恶劣天气"
+  },
   "hardware_test": {
     "use_web_page": "在网页上操作",
     "tabs": {
@@ -95,7 +206,6 @@
     }
   },
   "ui_library": {
-    "turn_to_run": "转动运行",
     "on_short": "开",
     "off_short": "关",
     "home": {
@@ -104,28 +214,6 @@
       "now": "目前 {value}°",
       "movie_mode": "电影模式",
       "living_room": "客厅"
-    },
-    "card": {
-      "running": "运行中"
-    },
-    "weather": {
-      "today": "今天",
-      "monday": "周一",
-      "tuesday": "周二",
-      "wednesday": "周三",
-      "thursday": "周四",
-      "cloudy": "多云",
-      "sunny": "晴",
-      "rain": "雨",
-      "thunderstorm": "雷雨",
-      "overcast": "阴",
-      "low": "最低 {value}°"
-    },
-    "modes": {
-      "cool": "制冷",
-      "dry": "除湿",
-      "fan": "送风",
-      "heat": "制热"
     },
     "effects": {
       "solid": "单色",

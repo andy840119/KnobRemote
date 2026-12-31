@@ -4,7 +4,7 @@ Each board has its own folder, with everything about that board:
 
 | File | Content |
 | --- | --- |
-| `README.md` | Chips, pins and what is not confirmed yet |
+| `README.md` | Only the hardware: chips, pins, what was measured and what is not confirmed yet. How the screens look and work is in [`spec/`](../spec) |
 | `config.yaml` | The preset, an [ESPHome package](https://esphome.io/components/packages/) that sets up the hardware |
 | Others | Optional reference files, for example `manual.pdf` |
 
@@ -23,7 +23,7 @@ Include `config.yaml` and override only what you need. See [Usage](../README.md#
 | Beta | Being adapted. Only simple checks were done on the board, not every part is tested. The README of the board says why it is already here and what is missing |
 | Tested | The configuration was tested on the board and works |
 
-The web page has a test for each part of a board: **System > 硬體測試** (hardware test).
+The web page has a test for each part of a board: **System > 工程測試 > 硬體測試** (hardware test).
 
 A round touch screen and a knob are both required. See
 [doc/hardware.md](../doc/hardware.md) (Traditional Chinese).

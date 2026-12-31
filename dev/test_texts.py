@@ -10,6 +10,8 @@ from build_texts import FOLDER, LANGUAGES, constant, load
 from glyphs import common_chinese
 
 failures = []
+# Options that people name in Home Assistant. They are compared, not shown.
+NAMES_IN_HA = {"關閉", "关闭", "關", "关"}
 glyphs = common_chinese()
 sources = {path.name: re.sub(r"//.*", "", path.read_text(encoding="utf-8"))
            for path in sorted(FOLDER.iterdir()) if path.suffix in (".h", ".cpp")}
@@ -36,7 +38,7 @@ if len({constant(key) for key in main}) != len(main):
     failures.append("two keys have the same name in C++")
 for name, source in sources.items():
     for text in re.findall(r'"((?:[^"\\\n]|\\.)*)"', source):
-        if any("\u4e00" <= char <= "\u9fff" for char in text):
+        if text not in NAMES_IN_HA and any("\u4e00" <= char <= "\u9fff" for char in text):
             failures.append(f"{name}: {text} belongs in locales/")
 
 for failure in failures:

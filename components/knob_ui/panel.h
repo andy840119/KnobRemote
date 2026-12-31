@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,10 +19,13 @@ struct PanelItem {
   int hue{HUE_NONE};
   bool focused{false};   ///< white outline: the current one in Knob UX
   bool disabled{false};  ///< faded
+  bool read_only{false};  ///< grey, only the icon has the hue
 
   // What it shows
   std::string icon;            ///< the character itself, see Canvas::glyph()
   std::string text;            ///< one line. On the ring only when there is room.
+  std::string second;          ///< a second line of text. Then there is no icon on the ring.
+  std::optional<lv_color_t> color;  ///< a colour that is shown as it is: a dot, or the whole centre
   std::string number, unit;    ///< in the centre, instead of the text
   bool on{false};              ///< filled with the vivid colour
   bool plus_minus{false};      ///< the small sign for a control that only knows up and down
@@ -50,7 +54,7 @@ class PanelSegment final : public PanelPart {
   Palette palette_;
   lv_color_t background_;
   float angle_, width_, x_, y_;
-  lv_obj_t *fill_, *level_, *icon_, *text_, *sign_;
+  lv_obj_t *fill_, *level_, *icon_, *text_, *second_, *sign_, *dot_, *dot_edge_;
 };
 
 /// panel-center: the control in the middle
@@ -63,7 +67,7 @@ class PanelCenter final : public PanelPart {
   Canvas &canvas_;
   Palette palette_;
   int radius_;
-  lv_obj_t *fill_, *level_, *icon_, *text_, *unit_{nullptr}, *sign_;
+  lv_obj_t *fill_, *level_, *icon_, *text_, *second_, *unit_{nullptr}, *sign_;
 };
 
 /// panel-layout: all controls of a panel, and which one is at a point. The button at the bottom and its ticks are

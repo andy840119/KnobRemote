@@ -31,7 +31,7 @@ board, not with the YAML. If it reports a chip mismatch, choose **Change board**
 | Screen | 1.8" round, 360 × 360, ST77916 (QSPI) |
 | Touch | CST816 (I2C, 0x15) |
 | Knob | One switch per direction, closed while the knob moves from one step to the next. Not a quadrature encoder |
-| Vibration | DRV2605 (I2C, 0x5A), probably with a linear motor (LRA) |
+| Vibration | DRV2605 (I2C, 0x5A) with a linear motor (LRA), measured at 172 and 175 Hz |
 | Audio | ES8389 (I2C, 0x10) with an NS4150B amplifier. Driven by the [`es8389`](../../components/es8389) component of this repository |
 | Headphones | 3.5 mm jack on the same output. Plugging in disconnects the speaker |
 | Microphones | Two, on the ES8389. They and the speaker take turns, because they share the clock lines |
@@ -60,13 +60,8 @@ This information comes from a hardware test configuration for this board.
 
 ## Not confirmed yet
 
-**System > 硬體測試** on the web page shows every change of the two knob lines, the steps made from them, and the touch
-gestures.
-
 - **Screen refresh signal:** a few seconds after the start, the log says whether it was found on GPIO 19.
 - **SD card:** the test has not run on the board yet. It expects that the slot has its own 3.3 V supply, not one that the chip switches on.
-- **Vibration:** the kind of motor. **檢查馬達** on the web page measures it, calibrates the chip and saves the result.
-  Results from before the custom vibration was added are not reliable, because the motor was not driven while it was measured.
 
 ## Knob signal
 
@@ -85,19 +80,16 @@ the chip. See [`knob_switch.h`](../../components/knob_remote/knob_switch.h).
 
 LVGL draws in a buffer of a quarter of the screen. The component collects the parts in PSRAM and sends one
 complete picture, timed with the refresh signal of the screen. All parts in the same rows are sent together, in the
-direction in which the screen reads; one part after the other made lines flicker. The test of the screen (**螢幕**)
-has patterns and options to check this. See [`frame.h`](../../components/knob_remote/frame.h).
+direction in which the screen reads; one part after the other made lines flicker. The hardware test has
+patterns to check this. See [`frame.h`](../../components/knob_remote/frame.h).
 The screen is mirrored vertically, so it should read the picture from the bottom. If tearing gets worse with the
 signal, try `from_bottom: false`.
 
-## Pull-down shade
+## Clock and battery
 
-Swipe down on nearly every screen. Its settings and timers are chosen on the web page.
-
-- **Time:** no clock chip is known on this board. The time comes from Home Assistant, so it is empty after every start
-  until the first connection.
+- **Clock:** no clock chip is known on this board. After every start, the time is unknown until Home Assistant sends it.
 - **Battery:** no chip that measures the level is known on this board, so
   [`adc_battery_calculator`](../README.md#battery) calculates it from the voltage of the ADC. 4.13 V, the
   highest voltage measured on this board, is 100 %. 3.30 V is 0 %, a usual value for a lithium battery that is not
-  measured on this board yet. With USB plugged in the voltage is that of USB, so the battery is only
-  shown while the device runs on it.
+  measured on this board yet. With USB plugged in the voltage is that of USB, so the level is only known while the
+  board runs on the battery.

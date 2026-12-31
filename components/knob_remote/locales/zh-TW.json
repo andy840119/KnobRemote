@@ -31,6 +31,117 @@
     "paused": "已暫停",
     "finished": "時間到"
   },
+  "home": {
+    "not_set_up": "尚未設定",
+    "add_page": "請到後台新增頁面",
+    "connecting": "連線中",
+    "wait_for_ha": "等待 HA 連線"
+  },
+  "control": {
+    "turn_to_run": "轉動旋鈕觸發"
+  },
+  "ago": {
+    "just_now": "剛剛",
+    "minutes": "{count} 分鐘前",
+    "hours": "{count} 小時前",
+    "days": "{count} 天前",
+    "minutes_short": "{count} 分",
+    "hours_short": "{count} 時",
+    "days_short": "{count} 天"
+  },
+  "state": {
+    "unknown": "—",
+    "unavailable": "無法使用",
+    "open": "開啟",
+    "closed": "關閉",
+    "unlocked": "未上鎖",
+    "locked": "已上鎖",
+    "motion": "有動靜",
+    "no_motion": "沒有動靜",
+    "occupied": "有人",
+    "not_occupied": "沒有人",
+    "home": "在家",
+    "not_home": "不在家",
+    "wet": "潮濕",
+    "dry": "乾燥",
+    "detected": "偵測到",
+    "not_detected": "正常",
+    "problem": "異常",
+    "ok": "正常",
+    "connected": "已連線",
+    "disconnected": "已斷線",
+    "battery_low": "電量低",
+    "charging": "充電中",
+    "not_charging": "沒有充電",
+    "plugged_in": "已插入",
+    "unplugged": "未插入",
+    "running": "運轉中",
+    "stopped": "停止",
+    "light": "有光",
+    "no_light": "沒有光",
+    "sound": "有聲音",
+    "no_sound": "安靜",
+    "update_available": "有更新",
+    "up_to_date": "已是最新"
+  },
+  "event": {
+    "press": "按一下",
+    "double_press": "按兩下",
+    "triple_press": "按三下",
+    "long_press": "長按",
+    "release": "放開",
+    "doorbell": "門鈴響了"
+  },
+  "option": {
+    "auto": "自動",
+    "heat": "暖氣",
+    "cool": "冷氣",
+    "heat_cool": "冷暖",
+    "dry": "除濕",
+    "fan_only": "送風",
+    "low": "弱",
+    "medium": "中",
+    "high": "強",
+    "focus": "集中",
+    "diffuse": "分散",
+    "quiet": "安靜",
+    "none": "無",
+    "eco": "節能",
+    "boost": "強力",
+    "away": "外出",
+    "sleep": "睡眠",
+    "comfort": "舒適",
+    "activity": "活動",
+    "vertical": "上下",
+    "horizontal": "左右",
+    "both": "上下左右"
+  },
+  "weather": {
+    "today": "今天",
+    "sunday": "週日",
+    "monday": "週一",
+    "tuesday": "週二",
+    "wednesday": "週三",
+    "thursday": "週四",
+    "friday": "週五",
+    "saturday": "週六",
+    "low": "最低 {value}°",
+    "sunny": "晴",
+    "partly_cloudy": "多雲",
+    "cloudy": "陰",
+    "fog": "霧",
+    "rain": "雨",
+    "heavy_rain": "大雨",
+    "lightning": "閃電",
+    "thunderstorm": "雷雨",
+    "snow": "雪",
+    "sleet": "雨夾雪",
+    "hail": "冰雹",
+    "windy": "強風",
+    "windy_cloudy": "強風多雲",
+    "clear_night": "晴朗的夜晚",
+    "extreme": "劇烈天氣"
+  },
   "hardware_test": {
     "use_web_page": "在網頁上操作",
     "tabs": {
@@ -95,7 +206,6 @@
     }
   },
   "ui_library": {
-    "turn_to_run": "轉動執行",
     "on_short": "開",
     "off_short": "關",
     "home": {
@@ -104,28 +214,6 @@
       "now": "目前 {value}°",
       "movie_mode": "電影模式",
       "living_room": "客廳"
-    },
-    "card": {
-      "running": "運轉中"
-    },
-    "weather": {
-      "today": "今天",
-      "monday": "週一",
-      "tuesday": "週二",
-      "wednesday": "週三",
-      "thursday": "週四",
-      "cloudy": "多雲",
-      "sunny": "晴",
-      "rain": "雨",
-      "thunderstorm": "雷雨",
-      "overcast": "陰",
-      "low": "最低 {value}°"
-    },
-    "modes": {
-      "cool": "冷氣",
-      "dry": "除濕",
-      "fan": "送風",
-      "heat": "暖氣"
     },
     "effects": {
       "solid": "單色",

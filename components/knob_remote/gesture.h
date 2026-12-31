@@ -15,10 +15,12 @@ class GestureListener {
   virtual void on_hold(int x, int y) = 0;          ///< rested for HOLD_MS, or the knob turned while pressed
   virtual void on_hold_release() = 0;              ///< always follows on_hold: the finger left, or moves on to press-swipe
   virtual void on_swipe(Direction direction) = 0;  ///< moved instead of holding
-  virtual void on_press_swipe(Direction direction) = 0;  ///< dragged, never between on_hold and on_hold_release; repeats
+  virtual void on_press_swipe(Direction direction) = 0;  ///< dragged, repeats. During a hold only with moves_in_hold()
   /// Asked when the finger lands. If true, the speed decides: a quick finger swipes, and is only recognised when it
   /// leaves. A slow one press-swipes. If false, the screen may follow the finger, see on_drag_start().
   virtual bool can_press_swipe() = 0;
+  /// Asked while a finger that can press-swipe holds. If true, moving it press-swipes and the hold goes on.
+  virtual bool moves_in_hold() { return false; }
   /// The finger starts to move. If true, the screen follows it from now on. If false, it can become a swipe.
   virtual bool on_drag_start(Direction direction) { return false; }
   /// How far the finger moved since on_drag_start, along the same axis. Right and down are positive.
@@ -146,6 +148,9 @@ class GestureRecognizer {
       if (!this->can_press_swipe_ || distance < MOVED_PX || !slow)
         return;
       this->state_ = State::DRAGGING;
+    } else if (this->state_ == State::HOLDING && this->can_press_swipe_ && this->listener_->moves_in_hold()) {
+      if (distance < STEP_PX)
+        return;
     } else if (this->state_ == State::HOLDING) {
       // The hold ends before the first step, so that the user sees what the drag will change.
       // After a turn, the finger only stays there to turn on.

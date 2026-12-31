@@ -3,14 +3,16 @@
 | File | Content |
 | --- | --- |
 | `simulator.yaml` | Runs KnobRemote as a program on Linux or macOS |
-| `test_simulator.py` | Operates the simulator from the outside and checks it. |
-| `test_settings.py` | The same for the System page and the light theme |
-| `test_shade.py` | The same for the pull-down shade: its items and the settings on the device |
+| `test_simulator.py` | Operates the simulator from the outside and checks it. Plays the part of Home Assistant |
+| `test_controls.py` | The same for every type of control |
+| `test_settings.py` | The same for the info card, the System page and the theme |
+| `test_shade.py` | The same for the pull-down shade: its items, timers and the settings on the device |
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
 | `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
 | `test_motor.cpp` | Checks how the kind of vibration motor is found, and the timing of the custom vibration |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_sounds.cpp` | Checks the sounds of the device. With a folder, it also writes them as WAV files to listen to |
+| `test_states.cpp` | Checks how the states, lists and dates of Home Assistant are read |
 | `test_texts.py` | Checks the [texts of the device](#texts-of-the-device) |
 | `test_battery.cpp` | Checks what a supply voltage means, and the battery level calculated from it |
 | `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
@@ -18,7 +20,7 @@
 
 ## Simulator
 
-The simulator uses the same component and fonts as the real device. Only the
+The simulator uses the same component, fonts and Home Assistant connection as the real device. Only the
 screen, touch, knob and web server are different. It needs ESPHome 2026.12 and SDL2 (`libsdl2-dev` or
 `brew install sdl2`).
 
@@ -31,6 +33,9 @@ esphome run dev/simulator.yaml
 | Turn the knob | Left and right arrow keys |
 | Touch and swipe | Mouse |
 | Open the web page | <http://localhost:8080> |
+
+To connect Home Assistant, add an ESPHome device with the address of your computer and port 6053. Then
+allow the device to perform actions in its options, as for the real device.
 
 | Environment variable | Meaning |
 | --- | --- |

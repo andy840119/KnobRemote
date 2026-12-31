@@ -44,10 +44,13 @@ jobs:
       - run: g++ -std=c++20 -Wall -o /tmp/test_countdown dev/test_countdown.cpp && /tmp/test_countdown
       - run: g++ -std=c++20 -Wall -o /tmp/test_sounds dev/test_sounds.cpp && /tmp/test_sounds
       - run: g++ -std=c++20 -Wall -o /tmp/test_battery dev/test_battery.cpp && /tmp/test_battery
+      - run: python components/knob_remote/build_texts.py > /tmp/knob_remote_texts.h
+      - run: g++ -std=c++20 -Wall -I/tmp -o /tmp/test_states dev/test_states.cpp && /tmp/test_states
       - run: python dev/test_texts.py
       - run: g++ -std=c++20 -Wall -o /tmp/test_sd_file dev/test_sd_file.cpp && /tmp/test_sd_file
       - run: esphome compile dev/simulator.yaml
       - run: python dev/test_simulator.py "$(find dev/.esphome/build/knob-simulator -name program -type f | head -n 1)" screenshots
+      - run: python dev/test_controls.py "$(find dev/.esphome/build/knob-simulator -name program -type f | head -n 1)" screenshots
       - run: python dev/test_settings.py "$(find dev/.esphome/build/knob-simulator -name program -type f | head -n 1)" screenshots
       - run: python dev/test_shade.py "$(find dev/.esphome/build/knob-simulator -name program -type f | head -n 1)" screenshots
       - uses: actions/upload-artifact@v4
