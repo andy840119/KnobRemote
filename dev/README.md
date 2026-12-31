@@ -66,7 +66,7 @@ lists each time ESPHome compiles, and `glyphs` in `knobs/common/ui.yaml` says wh
 | List | Where it comes from |
 | --- | --- |
 | Chinese | The common characters of the encodings Big5 and GB 2312, which Python knows |
-| Icons | The names in `components/knob_remote/icons.json`, and in `shade-icons.json` for the sizes of the pull-down shade |
+| Icons | The names in `components/knob_remote/icons.json`, and in `shade-icons.json` for the sizes of the pull-down shade. The few icons of other sizes are named in `knobs/common/ui.yaml` |
 
 To add an icon, add its name from [Material Design Icons](https://pictogrammers.com/library/mdi/). The font knows the
 code of each name, and the build of the web page takes the shapes from the npm package of the same version.
