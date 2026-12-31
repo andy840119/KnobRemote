@@ -18,7 +18,6 @@
 | `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 | `build_glyphs.py` | Creates `knobs/common/glyphs-*.yaml`, the characters and icons in the fonts |
-| `build_texts.py` | Creates `components/knob_remote/texts_table.h` from the [texts of the device](#texts-of-the-device) |
 
 ## Simulator
 
@@ -51,13 +50,9 @@ device and does not save anything.
 ## Texts of the device
 
 They are in `components/knob_remote/locales/`, one file for each language with the same keys, like the texts of the web
-page. The device does not read these files. `build_texts.py` turns them into a table in the firmware, so a text costs no
-memory while the device runs. That table is committed, because ESPHome compiles the component without this script.
-
-```sh
-python dev/build_texts.py  # after every change in locales/
-python dev/test_texts.py
-```
+page. The device does not read these files. Each time ESPHome compiles the component, `build_texts.py` turns them into a
+table in the firmware, so a text costs no memory while the device runs. There is nothing to run by hand and no generated
+file in the repository. `python dev/test_texts.py` checks the texts.
 
 | In `locales/en.json` | In the code | On the screen |
 | --- | --- | --- |
