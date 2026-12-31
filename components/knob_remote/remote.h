@@ -72,6 +72,8 @@ class Remote final : public GestureListener {
   void pause();
   void resume();
 
+  /// Something moved while nobody read the knob and the touchscreen. Like any first input, it only turns the screen on.
+  void wake_up();
   void turned(int steps);
   void touched(int x, int y, uint32_t now);
   void released(uint32_t now) { this->gestures_.release(now); }
@@ -287,6 +289,7 @@ class Remote final : public GestureListener {
   uint32_t last_turn_{0};
   uint32_t last_input_{0};
   uint32_t ignore_turns_until_{0};
+  uint32_t ignore_touches_until_{0};
   bool screen_on_{true};
   bool connected_{false};
   bool paused_{false};
