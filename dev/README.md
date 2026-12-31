@@ -11,11 +11,12 @@
 | `test_motor.cpp` | Checks how the kind of vibration motor is found |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_sounds.cpp` | Checks the sounds of the device. With a folder, it also writes them as WAV files to listen to |
-| `test_texts.py` | Checks that the fonts have every character of the texts |
+| `test_texts.py` | Checks the [texts of the device](#texts-of-the-device) |
 | `test_battery.cpp` | Checks what a supply voltage means, and the battery level calculated from it |
 | `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 | `build_glyphs.py` | Creates `knobs/common/glyphs-*.yaml`, the characters and icons in the fonts |
+| `build_texts.py` | Creates `components/knob_remote/texts_table.h` from the [texts of the device](#texts-of-the-device) |
 
 ## Simulator
 
@@ -41,6 +42,27 @@ esphome run dev/simulator.yaml
 
 `components/knob_remote/web/index.html` can also be opened directly in a browser. It then works without a
 device and does not save anything.
+
+## Texts of the device
+
+They are in `components/knob_remote/locales/`, one file for each language with the same keys, like the texts of the web
+page. The device does not read these files. `build_texts.py` turns them into a table in the firmware, so a text costs no
+memory while the device runs. That table is committed, because ESPHome compiles the component without this script.
+
+```sh
+python dev/build_texts.py  # after every change in locales/
+python dev/test_texts.py
+```
+
+| In `locales/en.json` | In the code | On the screen |
+| --- | --- | --- |
+| `"timer": { "paused": "Paused" }` | `tr(Text::TIMER_PAUSED)` | Paused |
+| `"common": { "minutes": "{count} min" }` | `tr(Text::COMMON_MINUTES, 5)` | 5 min |
+
+- A key says what the text means. Places that say the same share one key, in `common` if they belong to different parts.
+- Texts that mean something else have their own keys, even if they are the same in one language. Another language may
+  need two words there.
+- A value has its place in the text, because the order of the words is not the same in every language.
 
 ## Web page
 

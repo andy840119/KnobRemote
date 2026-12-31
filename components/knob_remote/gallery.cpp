@@ -8,6 +8,8 @@
 #include <iterator>
 #include <utility>
 
+#include "texts.h"
+
 #include "esphome/components/json/json_util.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
@@ -273,13 +275,21 @@ void Gallery::operate_(const std::string &operation) {
 /// The modes of an air conditioner, or the effects of a light. The colours go by order, "off" has none.
 static std::vector<MiddleOptions::Option> example_options(bool many) {
   if (!many)
-    return {{"關閉", HUE_NONE}, {"冷氣", 200}, {"除濕", 165}, {"送風", 95}, {"暖氣", 15}};
-  static constexpr const char *NAMES[] = {"單色", "呼吸", "彩虹", "火焰", "極光", "海浪",
-                                          "星空", "煙火", "燭光", "閃電", "日出", "派對"};
+    return {{tr(Text::COMMON_OFF), HUE_NONE},
+            {tr(Text::UI_LIBRARY_MODES_COOL), 200},
+            {tr(Text::UI_LIBRARY_MODES_DRY), 165},
+            {tr(Text::UI_LIBRARY_MODES_FAN), 95},
+            {tr(Text::UI_LIBRARY_MODES_HEAT), 15}};
+  static constexpr Text NAMES[] = {
+      Text::UI_LIBRARY_EFFECTS_SOLID,     Text::UI_LIBRARY_EFFECTS_BREATHE,   Text::UI_LIBRARY_EFFECTS_RAINBOW,
+      Text::UI_LIBRARY_EFFECTS_FIRE,      Text::UI_LIBRARY_EFFECTS_AURORA,    Text::UI_LIBRARY_EFFECTS_WAVES,
+      Text::UI_LIBRARY_EFFECTS_STARS,     Text::UI_LIBRARY_EFFECTS_FIREWORKS, Text::UI_LIBRARY_EFFECTS_CANDLE,
+      Text::UI_LIBRARY_EFFECTS_LIGHTNING, Text::UI_LIBRARY_EFFECTS_SUNRISE,   Text::UI_LIBRARY_EFFECTS_PARTY,
+  };
   static constexpr int HUES[] = {200, 165, 95, 15, 280, 45, 330, 240};
   std::vector<MiddleOptions::Option> options;
   for (size_t i = 0; i < std::size(NAMES); i++)
-    options.push_back({NAMES[i], HUES[i % std::size(HUES)]});
+    options.push_back({tr(NAMES[i]), HUES[i % std::size(HUES)]});
   return options;
 }
 
@@ -506,12 +516,13 @@ void Gallery::refresh_() {
   if (this->middle_fields_ != nullptr)
     this->refresh_fields_();
   if (this->middle_icon_ != nullptr) {
-    this->middle_icon_->set({.icon = glyph,
-                             .text = this->middle_ != Middle::SWITCH ? this->text_ : this->on_ ? "開啟" : "關閉",
-                             .title = this->text_,
-                             .hint = this->ring_trigger_ != nullptr ? "轉動執行" : "",
-                             .off = this->middle_ == Middle::SWITCH && !this->on_,
-                             .filled = filled});
+    this->middle_icon_->set(
+        {.icon = glyph,
+         .text = this->middle_ != Middle::SWITCH ? this->text_ : tr(this->on_ ? Text::COMMON_ON : Text::COMMON_OFF),
+         .title = this->text_,
+         .hint = this->ring_trigger_ != nullptr ? tr(Text::UI_LIBRARY_TURN_TO_RUN) : "",
+         .off = this->middle_ == Middle::SWITCH && !this->on_,
+         .filled = filled});
   }
   if (this->middle_status_ != nullptr)
     this->middle_status_->set({.hue = this->hue_, .icon = glyph, .text = this->text_});
@@ -520,7 +531,7 @@ void Gallery::refresh_() {
       this->bottom_->set({.icon = this->canvas_.glyph(this->on_ ? "pause" : "play"),
                           .filled_hue = this->on_ ? RingBottomButton::NOT_FILLED : this->hue_});
     } else {
-      this->bottom_->set({.text = this->check_ ? "返回" : "OK"});
+      this->bottom_->set({.text = tr(this->check_ ? Text::COMMON_BACK : Text::COMMON_OK)});
     }
   }
   if (this->middle_check_ != nullptr)
@@ -531,13 +542,13 @@ void Gallery::refresh_reading_() {
   MiddleReading::Value value{.title = this->text_, .value = this->number_()};
   if (this->ring_ == Ring::ROTATION) {
     value.value = std::to_string(this->position_);
-    value.left = "左 " + std::to_string(this->left_);
-    value.right = "右 " + std::to_string(this->right_);
+    value.left = tr(Text::COMMON_LEFT, this->left_);
+    value.right = tr(Text::COMMON_RIGHT, this->right_);
   } else if (this->ring_ == Ring::LIGHTS) {
     value.value = std::to_string((this->position_ % LIGHTS + LIGHTS) % LIGHTS + 1);
   } else if (this->ring_ == Ring::METERS) {
-    value.left = "左 " + value.value;
-    value.right = "右 " + std::to_string(std::lround(this->now_.level * RIGHT_METER / 10));
+    value.left = tr(Text::COMMON_LEFT, value.value);
+    value.right = tr(Text::COMMON_RIGHT, std::lround(this->now_.level * RIGHT_METER / 10));
   }
   this->middle_reading_->set(value);
 }
@@ -979,13 +990,31 @@ static std::vector<PanelItem> example_items(const Canvas &canvas, int panel) {
   switch (panel) {
     case 1:
       return {
-          {.width = 100, .hue = OWN_HUE, .icon = icon("brightness-6"), .text = "亮度", .level = 0.8f},
-          {.center = true, .hue = OWN_HUE, .icon = icon("lightbulb"), .text = "臥室燈", .on = true},
-          {.angle = 260, .width = 100, .hue = OWN_HUE, .icon = icon("thermometer"), .text = "色溫", .level = 0.4f},
-          {.angle = 100, .width = 100, .hue = 280, .icon = icon("movie-open"), .text = "電影"},
+          {.width = 100,
+           .hue = OWN_HUE,
+           .icon = icon("brightness-6"),
+           .text = tr(Text::UI_LIBRARY_PANEL_BRIGHTNESS),
+           .level = 0.8f},
+          {.center = true,
+           .hue = OWN_HUE,
+           .icon = icon("lightbulb"),
+           .text = tr(Text::UI_LIBRARY_HOME_BEDROOM_LIGHT),
+           .on = true},
+          {.angle = 260,
+           .width = 100,
+           .hue = OWN_HUE,
+           .icon = icon("thermometer"),
+           .text = tr(Text::UI_LIBRARY_PANEL_COLOR_TEMPERATURE),
+           .level = 0.4f},
+          {.angle = 100,
+           .width = 100,
+           .hue = 280,
+           .icon = icon("movie-open"),
+           .text = tr(Text::UI_LIBRARY_PANEL_MOVIE)},
       };
     case 2: {
-      std::vector<PanelItem> items{{.center = true, .hue = OWN_HUE, .icon = icon("power"), .text = "全部"}};
+      std::vector<PanelItem> items{
+          {.center = true, .hue = OWN_HUE, .icon = icon("power"), .text = tr(Text::UI_LIBRARY_PANEL_ALL)}};
       static constexpr const char *ICONS[] = {"desk", "bed", "ceiling-light", "lamp", "lightbulb-night",
                                               "white-balance-sunny"};
       for (int i = 0; i < 6; i++)
@@ -995,7 +1024,7 @@ static std::vector<PanelItem> example_items(const Canvas &canvas, int panel) {
     }
     case 3:
       return {
-          {.center = true, .hue = 150, .icon = icon("power-plug"), .text = "插座"},
+          {.center = true, .hue = 150, .icon = icon("power-plug"), .text = tr(Text::UI_LIBRARY_PANEL_SOCKET)},
           {.angle = 240, .hue = 0, .icon = icon("speaker"), .level = 0.3f},
           {.angle = 300, .hue = 230, .icon = icon("water-percent"), .level = 0.55f},
           {.angle = 0, .hue = 25, .icon = icon("coffee"), .plus_minus = true},
@@ -1005,8 +1034,18 @@ static std::vector<PanelItem> example_items(const Canvas &canvas, int panel) {
     default:
       return {
           {.center = true, .hue = OWN_HUE, .icon = icon("thermometer"), .number = "26", .unit = "°C", .level = 0.7f},
-          {.angle = 285, .width = 150, .hue = OWN_HUE, .icon = icon("fan"), .text = "風速", .level = 0.4f},
-          {.angle = 75, .width = 150, .hue = HUE_NONE, .disabled = true, .icon = icon("air-conditioner"), .text = "送風"},
+          {.angle = 285,
+           .width = 150,
+           .hue = OWN_HUE,
+           .icon = icon("fan"),
+           .text = tr(Text::UI_LIBRARY_PANEL_FAN_SPEED),
+           .level = 0.4f},
+          {.angle = 75,
+           .width = 150,
+           .hue = HUE_NONE,
+           .disabled = true,
+           .icon = icon("air-conditioner"),
+           .text = tr(Text::UI_LIBRARY_MODES_FAN)},
       };
   }
 }
