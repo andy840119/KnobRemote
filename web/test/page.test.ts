@@ -288,6 +288,19 @@ test("settings: control groups, templates, copy and paste", async () => {
   assert.deepEqual(errors, []);
 });
 
+test("settings: the preview has the thin lines and ticks of the device", async () => {
+  await edit("臥室燈");
+  const preview = page.locator(".preview"), ring = config.pages[0].panels[0].controls.filter((c) => c.layout.type === "border").length;
+  assert.equal(await preview.locator(".seam").count(), 2 * ring + 2);  // with the button at the bottom
+  assert.equal(await preview.locator('.seam:not([stroke-width="2"])').count(), 0);
+  const ticks = preview.locator('path[stroke-width="16"], path[stroke-width="10"]');
+  assert.equal(await ticks.count(), 0);
+  await button("+ 新增 panel").click();
+  await choose("空白");
+  assert.equal(await ticks.count(), 2);
+  assert.deepEqual(errors, []);
+});
+
 test("settings: move a control in the preview", async () => {
   await edit("臥室燈");
   const box = (await page.locator(".preview").boundingBox())!, middle = [box.x + box.width / 2, box.y + box.height / 2] as const;
