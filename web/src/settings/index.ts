@@ -1,7 +1,7 @@
 // The settings page of a KnobRemote device. Layout: spec/web/.
 import { language, t, useLanguage } from "../common/i18n";
 import { DEMO } from "../common/demo";
-import { $, find, h } from "../common/dom";
+import { $, find, h, laterWhenSeen } from "../common/dom";
 import { hideTests, setupTests, showTests } from "../hardware-test";
 import { closeLibrary, isLibraryActive, openLibrary } from "../ui-library";
 import { MAX_CONFIG_BYTES, readConfig, readStatus, sendConfig, showShade } from "./api";
@@ -206,7 +206,7 @@ async function pollStatus() {
     $("link").textContent = t("common.disconnected");
   }
   $("link").classList.toggle("on", store.device.connected);
-  setTimeout(pollStatus, 5000);
+  laterWhenSeen(pollStatus, 5000);  // a tab that someone forgot does not keep the device awake
 }
 
 export async function startSettings() {
