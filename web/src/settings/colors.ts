@@ -35,9 +35,11 @@ export function palette(hue: number) {
     level: light ? readable(hue, 0.8, 0.6, 0.005, parse(text), 5) : readable(hue, 0.8, 0.4, -1 / 300, parse(text), 5),
   };
 }
-/** The background of an item in the shade. As Palette::option(). */
-export function optionColor(hue: number, share: number) {
-  const { bg, muted } = look(), back = parse(bg), front = parse(hue < 0 ? muted : palette(hue).active);
-  return hex(front.map((v, i) => back[i] + (v - back[i]) * share));
+/** The background with a share of a colour in it. As style::tint(). */
+export function tint(color: string, share: number) {
+  const back = parse(look().bg);
+  return hex(parse(color).map((v, i) => back[i] + (v - back[i]) * share));
 }
+/** The background of an item in the shade. As Palette::option(). */
+export const optionColor = (hue: number, share: number) => tint(hue < 0 ? look().muted : palette(hue).active, share);
 export const hueOf = (p: Page, c?: Control) => c?.hue ?? p.hue ?? store.config.theme.hue ?? -1;

@@ -130,7 +130,7 @@ export function drawShadePreview() {
   inside.append(text(C, 62, 40, front, "21:30"));
   for (let i = 0; i < shown.length && shown.length > 1; i++) {
     const angle = (i - (shown.length - 1) / 2) * 9, half = i === at ? 3 : 1.5;
-    inside.append(arc(angle - half, angle + half, 180, i === at ? 26 : 16, i === at ? front : muted));
+    inside.append(arc(angle - half, angle + half, 180, i === at ? 32 : 18, i === at ? front : muted));
   }
   const picture = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t("shade.preview.title") },
     svg("clipPath", { id: "shade-screen" }, svg("circle", { cx: C, cy: C, r: 180 })),
