@@ -12,6 +12,7 @@
 #include "gesture.h"
 #include "motor.h"
 #include "remote.h"
+#include "standby.h"
 #include "tests.h"
 #include "ui.h"
 #include "web.h"
@@ -54,6 +55,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
     this->frame_.set_from_bottom(from_bottom);
     this->tests_.set_complete_pictures(from_bottom);
   }
+  /// The chip of the screen, which sleeps while the screen is off
+  template<typename T> void set_sleeping_screen(T *screen) { this->standby_.set_screen(screen); }
   void set_pulses_per_step(int pulses) { this->pulses_per_step_ = pulses; }
   void set_steps_per_turn(int steps) {
     this->tests_.set_steps_per_turn(steps);
@@ -162,6 +165,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   Debug debug_{this->frame_};
   bool complete_pictures_{false};
   Backlight backlight_;
+  Standby standby_{this->frame_, this->backlight_};
   Remote remote_{this->canvas_, this->backlight_};
   Tests tests_{this->ui_, this->frame_, this->backlight_};
   GestureRecognizer gestures_{&this->tests_};

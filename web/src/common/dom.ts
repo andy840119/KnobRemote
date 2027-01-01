@@ -56,3 +56,11 @@ export function saveFile(name: string, content: Blob) {
   h("a", { href: url, download: name }).click();
   URL.revokeObjectURL(url);
 }
+
+/** Runs it after this time. While the page is in the background it waits, and runs as soon as someone sees the page again. */
+export function laterWhenSeen(run: () => void, ms: number) {
+  setTimeout(() => {
+    if (document.hidden) document.addEventListener("visibilitychange", run, { once: true });
+    else run();
+  }, ms);
+}

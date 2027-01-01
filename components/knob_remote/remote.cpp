@@ -174,6 +174,8 @@ void Remote::loop(uint32_t now) {
   const uint32_t timeout = this->timeout_s_() * 1000;
   if (this->screen_on_ && timeout > 0 && this->overlay_ != Overlay::HOLD && now - this->last_input_ > timeout) {
     this->screen_on_ = false;
+    if (this->on_screen_)
+      this->on_screen_(false);
     this->backlight_.fade(0);
   }
 }
@@ -1423,6 +1425,8 @@ bool Remote::wake_() {
   if (this->screen_on_)
     return false;
   this->screen_on_ = true;
+  if (this->on_screen_)
+    this->on_screen_(true);
   this->backlight_.fade(this->brightness_());
   return true;
 }

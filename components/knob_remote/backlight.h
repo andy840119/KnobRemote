@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "esphome/core/defines.h"
+#include "esphome/core/hal.h"
 
 #ifdef USE_LIGHT
 #include "esphome/components/light/light_state.h"
@@ -19,7 +20,7 @@ class Backlight {
 #endif
   int get() const {
 #ifdef USE_LIGHT
-    if (this->light_ != nullptr)
+    if (this->light_ != nullptr && !this->is_held_)
       return std::lround(this->light_->remote_values.get_brightness() * 100);
 #endif
     return this->percent_;
@@ -31,6 +32,9 @@ class Backlight {
 #ifdef USE_LIGHT
     if (this->light_ == nullptr)
       return;
+    if (this->is_held_ && percent > 0)
+      return;  // loop() does it
+    this->is_held_ = false;
     auto call = this->light_->make_call();
     call.set_state(percent > 0);
     if (percent > 0)
@@ -44,7 +48,7 @@ class Backlight {
   void set(int percent) {
     this->percent_ = std::clamp(percent, 1, 100);
 #ifdef USE_LIGHT
-    if (this->light_ != nullptr) {
+    if (this->light_ != nullptr && !this->is_held_) {
       this->light_->make_call()
           .set_state(true)
           .set_brightness(this->percent_ / 100.0f)
@@ -53,9 +57,27 @@ class Backlight {
     }
 #endif
   }
+  /// The light only turns on after this time, because the screen has nothing to show yet
+  void hold(uint32_t ms) {
+#ifdef USE_LIGHT
+    this->is_held_ = true;
+    this->held_at_ = millis();
+    this->hold_ms_ = ms;
+#endif
+  }
+  void loop() {
+#ifdef USE_LIGHT
+    if (!this->is_held_ || millis() - this->held_at_ < this->hold_ms_)
+      return;
+    this->is_held_ = false;
+    this->fade(this->percent_);
+#endif
+  }
 
  protected:
 #ifdef USE_LIGHT
+  bool is_held_{false};
+  uint32_t held_at_{0}, hold_ms_{0};
   light::LightState *light_{nullptr};
 #endif
   int percent_{100};

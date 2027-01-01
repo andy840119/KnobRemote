@@ -58,6 +58,8 @@ class Frame {
 
   void setup(lvgl::LvglComponent *lvgl);
   void dump_config() const;
+  /// Waits until the last picture is sent
+  void finish() { this->finish_(true); }
   /// Counts the pictures, and reports once what the refresh signal does
   void loop(uint32_t now);
 
