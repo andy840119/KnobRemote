@@ -49,7 +49,7 @@ const newDebug = (): Debug => ({ screen: { width: 4, height: 2, swapped: true },
 
 const newMeasured = (): Measured => ({ pictures: 0, refresh: 16600, tearing: { pictures: 200, torn: 1 } });
 
-let state = newState(), library = newLibrary(), measured = newMeasured(), debugReads = 0, debug = newDebug(), commands: string[] = [], screenReads = 0;
+let state = newState(), library = newLibrary(), measured = newMeasured(), debugReads = 0, statusReads = 0, debug = newDebug(), commands: string[] = [], screenReads = 0;
 let config = newConfig(), status: Status, refused: DeviceError[] = [];
 let testing = false;  // is a test running on the device?
 const errors: string[] = [];
@@ -102,6 +102,7 @@ const server = createServer((request, answer) => {
     let body = "";
     request.on("data", (part) => { body += part; }).on("end", () => { commands.push(body); answer.end("Update Successful!"); });
   } else if (request.url === "/api/status") {
+    statusReads++;
     answer.end(JSON.stringify(status));
   } else if (request.url === "/api/config" && request.method === "GET") {
     answer.end(JSON.stringify(config));
@@ -197,6 +198,34 @@ test("settings: change a control and apply", async () => {
   await page.click("#apply");
   await has("#status", "已套用");
   await saved(({ pages }) => { const c = pages[0].panels[0].controls[0]; return c.name === "床頭燈" && c.type === "slider" && c.max === 90; });
+  assert.deepEqual(errors, []);
+});
+
+test("settings: in the background the page does not ask the device", async () => {
+  const setHidden = (hidden: boolean) => page.evaluate((value) => {
+    Object.defineProperty(document, "hidden", { value, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+  const reads = async (count: number) => {
+    for (let i = 0; i < 100 && statusReads < count; i++) await new Promise((done) => setTimeout(done, 20));
+    await new Promise((done) => setTimeout(done, 100));  // also none too many
+    assert.equal(statusReads, count);
+  };
+  await page.clock.install();
+  await page.reload();
+  await has("#link.on", "已連上 Home Assistant");
+  statusReads = 0;
+  await page.clock.runFor(5000);
+  await reads(1);
+  await setHidden(true);
+  await page.clock.runFor(60000);
+  await reads(1);
+  status.connected = false;
+  await setHidden(false);
+  await reads(2);
+  await has("#link:not(.on)", "");
+  await page.clock.runFor(5000);
+  await reads(3);
   assert.deepEqual(errors, []);
 });
 
