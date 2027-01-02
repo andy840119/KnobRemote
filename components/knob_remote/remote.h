@@ -75,6 +75,11 @@ class Remote final : public GestureListener {
   void pause();
   void resume();
 
+  /// The device was not used for so long that it may turn off, as set by the user. It must run on its battery, and a
+  /// timer would be lost.
+  bool wants_deep_sleep(uint32_t now) const;
+  /// The web page is used, which also counts
+  void keep_awake(uint32_t now) { this->last_use_ = now; }
   /// The battery is empty, and the user was told. Also during a timer, because more would damage the battery.
   bool wants_to_turn_off() const { return this->must_turn_off_() && !this->screen_on_; }
   /// Something moved while nobody read the knob and the touchscreen. Like any first input, it only turns the screen on.
@@ -301,6 +306,7 @@ class Remote final : public GestureListener {
   uint32_t close_at_{0};
   uint32_t last_turn_{0};
   uint32_t last_input_{0};
+  uint32_t last_use_{0};  ///< of the web page
   uint32_t ignore_turns_until_{0};
   uint32_t ignore_touches_until_{0};
   bool screen_on_{true};

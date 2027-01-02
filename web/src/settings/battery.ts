@@ -4,7 +4,7 @@ import { $, find, h, type Children } from "../common/dom";
 import { t } from "../common/i18n";
 import { forgetBattery } from "./api";
 import { batteryError, ERRORS } from "./checks";
-import { numberField } from "./fields";
+import { changed, numberField, selectField } from "./fields";
 import { admin, store } from "./store";
 
 const volts = (mv: number) => (mv / 1000).toFixed(2);
@@ -27,11 +27,21 @@ function voltage(label: string, key: Key) {
   return [numberField(label, value, "volts", { step: 0.01 }), h("button", { id: `use-${key}`, onclick: () => { set(key, Math.round(seen[key]()! / 10) * 10); draw(); } })];
 }
 
+const HOURS = [1, 3, 6, 12, 24];
+function deepSleep(): Children[] {
+  if (!store.device.can_deep_sleep) return [];
+  const { system } = store.config;
+  return [h("h3", {}, t("system.battery.deep_sleep")),
+    selectField(t("system.battery.deep_sleep_after"), String(system.deep_sleep), [["0", t("common.never")], ...HOURS.map((count): [string, string] => [String(count * 3600), t("common.duration_hours", { count })])],
+      (value) => { system.deep_sleep = Number(value); changed(); }),
+    h("p.muted.small", {}, t("system.battery.deep_sleep_description"))];
+}
+
 export function batterySettings(): Children[] {
   const now = h("p", { id: "battery-now", role: "status" });
   // A sensor for the level needs no voltages
-  if (!store.device.use_adc_battery_calculator) return [now];
-  return [now,
+  if (!store.device.use_adc_battery_calculator) return [now, deepSleep()];
+  return [now, deepSleep(),
     h("p.muted.small", {}, t("system.battery.description")),
     h("h3", {}, t("system.battery.voltage_full")), voltage(t("common.highest"), "battery_full"),
     h("h3", {}, t("system.battery.voltage_empty")), voltage(t("common.lowest"), "battery_empty"),

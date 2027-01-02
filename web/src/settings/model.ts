@@ -117,6 +117,8 @@ export interface System {
   screen_timeout: number;
   /** Instead of screen_timeout while running on the battery. -1: the same */
   battery_timeout?: number;
+  /** Seconds without any use until the deep sleep, only on the battery. 0: never */
+  deep_sleep?: number;
   /** mV at 0 % and at 100 %. Both, or none: then those in the YAML of the board */
   battery_empty?: number;
   battery_full?: number;
@@ -250,7 +252,7 @@ export const BACK = { angle: 180, width: 60 };
 export const newTimer = (id: string, seconds: number | null = null): Timer => ({ id, type: "timer", name: "", icon: "", hue: null, seconds });
 
 export const EMPTY = (): Config => ({ version: 1, pages: [],
-  system: { ux: "normal", brightness: 80, night: false, night_from: "22:00", night_to: "07:00", night_brightness: 20, screen_timeout: 60, battery_timeout: -1,
+  system: { ux: "normal", brightness: 80, night: false, night_from: "22:00", night_to: "07:00", night_brightness: 20, screen_timeout: 60, battery_timeout: -1, deep_sleep: 0,
     vibration: true, volume: 70, timer_sound: "chime", name: "", language: "zh-TW", time_zone: null },
   theme: { hue: 210, light: false, home_hue: -1 },
   shade: [{ id: "s1", type: "brightness" }, newTimer("s2"), { id: "s3", type: "settings" }],

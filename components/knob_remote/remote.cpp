@@ -1490,6 +1490,14 @@ bool Remote::wake_() {
   return true;
 }
 
+bool Remote::wants_deep_sleep(uint32_t now) const {
+  const uint32_t after = this->config_->deep_sleep_after_s * 1000;
+  return after != 0 && !this->screen_on_ && !this->paused_ && this->on_battery_() && now - this->last_input_ > after &&
+         now - this->last_use_ > after &&
+         std::none_of(this->timers_.begin(), this->timers_.end(),
+                      [](const auto &timer) { return timer.second.countdown.is_active(); });
+}
+
 void Remote::wake_up() {
   if (this->wake_())
     this->ignore_turns_until_ = this->ignore_touches_until_ = millis() + WAKE_IGNORE_MS;

@@ -443,7 +443,7 @@ test("settings: the System page", async () => {
   await page.click("#apply");
   await saved(({ system }) => system.time_zone?.standard === -8 * 3600);
   assert.deepEqual(config.system, { ux: "normal", brightness: 80, night: true, night_from: "23:30", night_to: "07:00", night_brightness: 20, screen_timeout: 60,
-    battery_timeout: 15, vibration: true, volume: 55, timer_sound: "bell", name: "bedroom", language: "zh-TW", time_zone: { id: "Asia/Taipei", standard: -28800 } });
+    battery_timeout: 15, deep_sleep: 0, vibration: true, volume: 55, timer_sound: "bell", name: "bedroom", language: "zh-TW", time_zone: { id: "Asia/Taipei", standard: -28800 } });
   await zone.selectOption("Europe/Berlin");
   await page.click("#apply");
   await saved(({ system }) => system.time_zone?.id === "Europe/Berlin");
@@ -472,7 +472,7 @@ test("settings: the System page", async () => {
 });
 
 test("settings: the voltages of the battery", async () => {
-  Object.assign(status, { has_battery: true, use_adc_battery_calculator: true, battery_state: "usb", battery_default_empty_mv: 3400, battery_default_full_mv: 4150 });
+  Object.assign(status, { has_battery: true, can_deep_sleep: true, use_adc_battery_calculator: true, battery_state: "usb", battery_default_empty_mv: 3400, battery_default_full_mv: 4150 });
   await page.reload();
   await button("系統").click();
   await button("電池").click();
@@ -495,6 +495,9 @@ test("settings: the voltages of the battery", async () => {
   assert.equal(await field("最高").inputValue(), "4.15");
   await page.click("#apply");
   await saved(({ system }) => !("battery_empty" in system) && !("battery_full" in system));
+  await field("多久沒使用後進入").selectOption({ label: "12 小時" });
+  await page.click("#apply");
+  await saved(({ system }) => system.deep_sleep === 43200);
   await button("清除紀錄（換電池時）").click();
   await sent("battery reset");
   // With a sensor for the level there are no voltages, and without a battery nothing at all
@@ -504,6 +507,7 @@ test("settings: the voltages of the battery", async () => {
   await button("電池").click();
   await has("#battery-now", "現在 64%");
   assert.equal(await page.locator("#system-battery input, #system-battery button").count(), 0);
+  assert.equal(await field("多久沒使用後進入").inputValue(), "43200");
   status = { ...status, has_battery: false };
   await page.reload();
   await button("系統").click();

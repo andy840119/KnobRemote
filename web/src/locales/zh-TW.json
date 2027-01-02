@@ -1,5 +1,6 @@
 {
   "common": {
+    "never": "永不",
     "device_screen": "裝置的畫面",
     "reconnecting": "連不上裝置，正在重試",
     "not_received": "裝置沒有收到，請再試一次",
@@ -298,7 +299,6 @@
       }
     },
     "preview": {
-      "never": "永不",
       "title": "下拉欄的預覽"
     },
     "timer": {
@@ -316,6 +316,9 @@
   },
   "system": {
     "battery": {
+      "deep_sleep": "深度睡眠",
+      "deep_sleep_after": "多久沒使用後進入",
+      "deep_sleep_description": "只在使用電池時進入。耗電最少，但 HA 和後台都會斷線，只有轉旋鈕能喚醒，觸控不行。喚醒後會重新開機，需要等幾秒。有倒數計時或這個網頁開著時不會進入。",
       "description": "裝置會自動記住用電池時量過的最高和最低電壓。充飽後拔掉 USB，用到裝置自己關機，再接上 USB 回來這裡填入。",
       "voltage_full": "100% 的電壓（V）",
       "voltage_empty": "0% 的電壓（V）",

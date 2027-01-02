@@ -155,10 +155,10 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void on_library_command_(const std::string &command);
   void answer_library_(uint32_t now);
   void set_library_answer_();
-  bool can_deep_sleep_() const;
-  void loop_deep_sleep_(uint32_t now);
   void setup_light_sleep_();
   void set_loop_interval_(uint32_t ms);
+  bool can_deep_sleep_() const;
+  void loop_deep_sleep_(uint32_t now);
   void answer_debug_(uint32_t now);
   void set_debug_answer_();
   void run_vibration_(bool strong);
@@ -200,6 +200,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   bool library_changed_{false};
   std::string host_name_;  // the second address, and where it leads
   std::string host_address_;
+  std::atomic<bool> status_asked_{false};   // by the page, in the task of the web server
 #if defined(USE_ESP32) && defined(USE_SENSOR)
   DeepSleep *deep_sleep_{nullptr};
 #endif

@@ -1,5 +1,6 @@
 {
   "common": {
+    "never": "Never",
     "device_screen": "Screen of the device",
     "reconnecting": "The device cannot be reached, trying again",
     "not_received": "The device did not get it. Please try again",
@@ -298,7 +299,6 @@
       }
     },
     "preview": {
-      "never": "Never",
       "title": "Preview of the pull-down shade"
     },
     "timer": {
@@ -316,6 +316,9 @@
   },
   "system": {
     "battery": {
+      "deep_sleep": "Deep sleep",
+      "deep_sleep_after": "After this time without use",
+      "deep_sleep_description": "Only on the battery. It uses the least power, but the device is disconnected from HA and this page, and only turning the knob wakes it, not a touch. It then starts again, which takes a few seconds. It does not sleep while a timer is active or this page is open.",
       "description": "The device keeps the highest and lowest voltage that it has measured on the battery. Charge it fully, unplug USB, use it until it turns off by itself, then plug USB in and come back here.",
       "voltage_full": "Voltage at 100% (V)",
       "voltage_empty": "Voltage at 0% (V)",
