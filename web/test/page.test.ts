@@ -21,7 +21,7 @@ const newState = (): State => ({
   display: { pattern: "indicator", speed: "slow", place: 100, whole: false, limit: 0, brightness: 60, show_fps: false,
     in_step: true, from_bottom: false },
   microphone: { state: "running", left: -40, right: -50 },
-  battery: { state: "battery", mv: 3900, percent: 70 },
+  battery: { state: "battery", mv: 3900, percent: 70, calibration: { state: "idle", end_mv: 3300 } },
   sd_card: { state: "idle" },
   lights: { mode: "one_by_one", count: 13, current: 2 },
   motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
@@ -471,33 +471,21 @@ test("settings: the System page", async () => {
   assert.deepEqual(errors, []);
 });
 
-test("settings: the voltages of the battery", async () => {
-  Object.assign(status, { has_battery: true, use_adc_battery_calculator: true, battery_state: "usb", battery_default_empty_mv: 3400, battery_default_full_mv: 4150 });
+test("settings: the battery leads to its calibration", async () => {
+  Object.assign(status, { has_battery: true, use_adc_battery_calculator: true, battery_state: "usb", battery_calibrated: false, battery_calibrating: false });
   await page.reload();
   await button("系統").click();
   await button("電池").click();
   await has("#battery-now", "用 USB 供電");
-  assert.equal(await button("還沒有紀錄").count(), 2);
-  assert.deepEqual([await field("最高").inputValue(), await field("最低").inputValue()], ["4.15", "3.4"]);  // from the YAML
-  assert.ok(await button("恢復預設").isDisabled());
-  Object.assign(status, { battery_state: "battery", battery_mv: 4000, battery_percent: 82, battery_lowest_mv: 3448, battery_highest_mv: 4123 });
+  await has("#battery-calibration", "還沒有校正");
+  assert.equal(await page.locator("#system-battery input").count(), 0);
+  Object.assign(status, { battery_state: "battery", battery_mv: 4000, battery_percent: 82, battery_calibrated: true });
   await page.locator("#battery-now", { hasText: "現在 4.00 V，裝置顯示 82%" }).waitFor({ timeout: 8000 });
-  await button("填入最高紀錄 4.12 V").click();
-  await field("最低").fill("4.1");
-  await has("#battery-error", "至少比 0% 高");
-  await button("螢幕").click();
-  await page.click("#apply");  // opens the item with the mistake
-  await has("#status", "還有需要修正的地方");
-  await button("填入最低紀錄 3.45 V").click();
-  await page.click("#apply");
-  await saved(({ system }) => system.battery_empty === 3450 && system.battery_full === 4120);
-  await button("恢復預設").click();
-  assert.equal(await field("最高").inputValue(), "4.15");
-  await page.click("#apply");
-  await saved(({ system }) => !("battery_empty" in system) && !("battery_full" in system));
-  await button("清除紀錄（換電池時）").click();
-  await sent("battery reset");
-  // With a sensor for the level there are no voltages, and without a battery nothing at all
+  await has("#battery-calibration", "已經用這顆電池校正過");
+  await button("前往電池測試").click();
+  await sent("show battery");
+  await has("#calibration-message", "還沒有校正");
+  // With a sensor for the level there is no calibration, and without a battery nothing at all
   status = { ...status, use_adc_battery_calculator: false, battery_mv: undefined, battery_percent: 64 };
   await page.reload();
   await button("系統").click();
@@ -738,8 +726,31 @@ test("lights: modes and the lit LED", async () => {
 test("battery: voltage and range", async () => {
   await show("battery");
   await has("#battery", "約 70%");
-  state.battery = { state: "usb", mv: 4600 };
+  state.battery = { ...state.battery!, state: "usb", mv: 4600 };
   await has("#battery", "最低3.90 V最高4.60 V");
+});
+
+test("battery: the calibration goes on without the page and shows its curve", async () => {
+  await show("battery");
+  await has("#battery-steps", "降到 3.30 V 時會自動結束");
+  await press("開始校正", "battery start");
+  state.battery!.calibration = { state: "discharging", seconds: 11520, end_mv: 3300 };
+  await has("#calibration-message", "放電中，已經 3 小時 12 分鐘");
+  assert.ok(await page.getByRole("tab", { name: "旋鈕" }).isDisabled());
+  assert.equal(await page.locator("#test-stop").isVisible(), false);
+  await button("取消校正").click();
+  await sent("battery cancel");
+  testing = false;  // the battery is empty
+  await has("#test-end-message", "電池校正已經結束");
+  state.battery = { state: "usb", mv: 4600, calibration: { state: "done", end_mv: 3300 }, curve: { seconds: 18720, mv: Array.from({ length: 21 }, (_, i) => i < 20 ? 4120 - i * 30 : 3300) } };
+  await show("battery");
+  await has("#calibration-message", "從充飽到用完是 5 小時 12 分鐘");
+  await page.locator(".curve").hover();
+  await has("#battery-curve", "剩下 55% 時是 3.85 V");
+  await button("清除校正（換電池時）").click();
+  await sent("battery forget");
+  state.battery = { state: "battery", mv: 3900, percent: 70, calibration: { state: "not_full", end_mv: 3300 } };
+  await has("#calibration-message.error", "還沒有充飽");
 });
 
 test("SD card: runs, passes and says what is wrong", async () => {

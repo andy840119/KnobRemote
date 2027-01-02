@@ -18,3 +18,9 @@
 .test th + th, .test td + td { text-align: right; }
 .test input[type=range] { max-width: 400px; }
 #log { height: 330px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }
+#battery-steps { white-space: pre-line; }
+.curve { display: block; width: 100%; max-width: 480px; margin-top: 12px; touch-action: pan-y; }
+.curve line { stroke: var(--line); }
+.curve polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.curve circle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.curve text { fill: var(--muted); font-size: 12px; }

@@ -23,15 +23,15 @@ namespace esphome::knob_remote {
 ///   GET  /api/config            the settings, as JSON
 ///   POST /api/config            check and use new settings: {"ok": true}, or 422 and {"errors": [...]}
 ///   GET  /api/status            what the device has and does, see KnobRemote::set_status_()
-///   POST /api/status            restart, battery reset (forgets the voltages of the battery so far),
-///                               "shade " and the id of an item: opens the pull-down shade there, or shade close,
+///   POST /api/status            restart, "shade " and the id of an item: opens the pull-down shade there, or shade close,
 ///                               or "sound ", an id of sounds.h and the volume in %: plays it
 ///   GET  /api/test              which test is shown, and what the device reports: see Tests::to_json(). {"active": false} without
 ///                               one
 ///   POST /api/test              start, stop, or while a test is shown: reset, vibrate_short, vibrate_long, sound,
 ///                               "show " and a test (tab.h),
 ///                               "lights " and a mode (lights.h), or one for the screen or the motor:
-///                               Tests::on_display_command_() and on_motor_command_()
+///                               Tests::on_display_command_() and on_motor_command_(), or
+///                               for the calibration of the battery: Tests::on_battery_command_()
 ///   GET  /api/library           what the preview of the UI library shows: see Gallery::to_json()
 ///   POST /api/library           what to change in it, or an operation: see Gallery::on_command()
 ///   GET  /api/debug             the tools of the debug menu: see Debug::to_json()

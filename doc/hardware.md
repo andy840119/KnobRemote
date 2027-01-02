@@ -27,7 +27,7 @@
 | 板子 | 電量來源 |
 | --- | --- |
 | 有電量 sensor | 直接使用 sensor，最準確。目前支援的板子都沒有，所以還沒有實作 |
-| 沒有電量 sensor，但有腳位可以量電池電壓 | 用 [`adc_battery_calculator`](../knobs/README.md#battery) 從電壓計算，只能估算 |
+| 沒有電量 sensor，但有腳位可以量電池電壓 | 用 [`adc_battery_calculator`](../knobs/README.md#battery) 從電壓計算，只能估算。[校正](../spec/web/system.md#電池校正)後比較準 |
 | 兩種都沒有 | 可能沒有電池，或有電池但無法知道電壓。都當作沒有電池，裝置和後台不顯示 |
 
 裝置用兩個值告訴後台：

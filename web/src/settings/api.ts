@@ -20,16 +20,13 @@ export interface Status {
   battery_state?: "unknown" | "battery" | "usb" | "implausible";
   /** Only while it runs on the battery */
   battery_percent?: number;
-  /** The level is calculated from the voltage. Only then it has the voltages below. */
+  /** The level is calculated from the voltage. Only then it has the values below. */
   use_adc_battery_calculator?: boolean;
   /** Only while it runs on the battery */
   battery_mv?: number;
-  /** 0 % and 100 % in the YAML of the board */
-  battery_default_empty_mv?: number;
-  battery_default_full_mv?: number;
-  /** What the battery has had so far */
-  battery_lowest_mv?: number;
-  battery_highest_mv?: number;
+  /** The level comes from what the hardware test has measured with this battery */
+  battery_calibrated?: boolean;
+  battery_calibrating?: boolean;
   /** It takes new firmware from this page */
   update?: boolean;
   /** When the firmware was compiled, and with which version */
@@ -64,10 +61,6 @@ export function showShade(id: string | null) {
 /** The device plays it once. The settings stay as they are. Returns whether it has got it */
 export async function playSound(id: string, volume: number) {
   try { return (await fetch("api/status", { method: "POST", body: `sound ${id} ${volume}` })).ok; } catch { return false; }
-}
-/** Forgets the highest and lowest voltage, for another battery */
-export async function forgetBattery() {
-  try { return (await fetch("api/status", { method: "POST", body: "battery reset" })).ok; } catch { return false; }
 }
 /** Returns whether the device has got it */
 export async function restartDevice() {

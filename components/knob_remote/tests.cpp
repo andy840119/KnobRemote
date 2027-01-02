@@ -13,6 +13,7 @@ namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote.tests";
 static constexpr uint32_t DISPLAY_ANSWER_MS = 100;
+static constexpr int CALIBRATION_BRIGHTNESS = 80;  ///< %, whatever the settings are, so that it always needs the same power
 #ifdef USE_SPEAKER
 static constexpr int TEST_VOLUME = 70;  ///< %, whatever the settings are
 #endif
@@ -24,7 +25,8 @@ void Tests::setup() {
   if (this->battery_voltage_ != nullptr) {
     this->battery_voltage_->add_on_state_callback([this](float voltage) {
       this->battery_.set_voltage(voltage);
-      this->ui_.refresh_battery(this->battery_);
+      this->loop_calibration_();
+      this->ui_.refresh_battery(this->battery_, this->calibration_);
       this->changed_ = true;
     });
   }
@@ -39,6 +41,7 @@ void Tests::setup() {
 void Tests::start(uint32_t now) {
   if (!this->is_active()) {
     this->tab_ = Tab::KNOB;
+    this->is_battery_empty_ = false;
     this->device_.start(now);
     this->show_tab_(Tab::KNOB);
   }
@@ -48,6 +51,10 @@ void Tests::start(uint32_t now) {
 void Tests::stop() {
   if (!this->is_active())
     return;
+  if (this->is_calibrating()) {
+    this->calibration_.cancel();
+    this->end_calibration_();
+  }
   this->leave_tab_();
   this->tab_ = Tab::KNOB;
   this->device_.stop();
@@ -92,7 +99,7 @@ bool Tests::loop(uint32_t now) {
   if (!this->is_active())
     return false;
   this->changed_ |= this->device_.loop(now);
-  if (!this->changed_ || this->device_.is_timed_out(now) || now - this->answered_at_ < 200)
+  if (!this->changed_ || this->is_timed_out(now) || now - this->answered_at_ < 200)
     return false;
   this->changed_ = false;
   this->answered_at_ = now;
@@ -153,7 +160,7 @@ void Tests::show_tab_(Tab tab) {
 #ifdef USE_HOST
     this->battery_.set_voltage(3.87f);  // the simulator has no battery
 #endif
-    this->ui_.refresh_battery(this->battery_);
+    this->ui_.refresh_battery(this->battery_, this->calibration_);
   }
   if (tab == Tab::SD_CARD)
     this->ui_.refresh_sd_card(this->sd_card_);
@@ -261,10 +268,64 @@ bool Tests::on_display_command_(const std::string &command) {
   return known;
 }
 
+// ---------------- Battery ----------------
+
+/// "battery start", "battery cancel", or "battery forget" for another battery. Only while the test of the battery is shown.
+bool Tests::on_battery_command_(const std::string &command) {
+  if (this->tab_ != Tab::BATTERY)
+    return false;
+  if (command == "battery cancel" && this->is_calibrating()) {
+    this->calibration_.cancel();
+    this->end_calibration_();
+  } else if (command == "battery start" && !this->is_calibrating()) {
+    this->calibration_.start(this->battery_.default_range(), millis());
+    this->old_brightness_ = this->backlight_.get();
+    this->backlight_.set(CALIBRATION_BRIGHTNESS);
+    this->on_calibration_();
+  } else if (command == "battery forget" && !this->is_calibrating()) {
+    this->calibration_.cancel();
+    this->battery_.set_curve({});
+    this->on_calibration_();
+  } else {
+    return false;
+  }
+  this->ui_.refresh_battery(this->battery_, this->calibration_);
+  return true;
+}
+
+/// For every voltage
+void Tests::loop_calibration_() {
+  if (!this->is_calibrating())
+    return;
+  if (const int brightness = this->backlight_.get(); brightness != CALIBRATION_BRIGHTNESS) {
+    this->old_brightness_ = brightness;  // new settings have changed it
+    this->backlight_.set(CALIBRATION_BRIGHTNESS);
+  }
+  this->calibration_.add(this->battery_, millis());
+  if (this->is_calibrating())
+    return;
+  ESP_LOGI(TAG, "Battery calibration: %s after %u s",
+           BatteryCalibration::STATE_KEYS[static_cast<uint8_t>(this->calibration_.state())],
+           static_cast<unsigned>(this->calibration_.seconds()));
+  if (this->calibration_.state() == BatteryCalibration::State::DONE) {
+    this->battery_.set_curve(this->calibration_.curve());
+    this->is_battery_empty_ = true;  // so that the screen can turn off
+  }
+  this->end_calibration_();
+}
+
+void Tests::end_calibration_() {
+  this->backlight_.set(this->old_brightness_);
+  this->on_calibration_();
+}
+
 // ---------------- Commands of the web page ----------------
 
 void Tests::on_command(const std::string &command) {
   if (!this->is_active())
+    return;
+  // Everything else would need another amount of power
+  if (this->is_calibrating() && command != "battery cancel")
     return;
   if (command == "reset") {
     this->device_.reset();
@@ -286,7 +347,8 @@ void Tests::on_command(const std::string &command) {
     this->sd_card_.start();
     this->ui_.refresh_sd_card(this->sd_card_);
   } else if (!this->on_show_command_(command) && !this->on_display_command_(command) &&
-             !this->on_lights_command_(command) && !this->on_motor_command_(command)) {
+             !this->on_lights_command_(command) && !this->on_motor_command_(command) &&
+             !this->on_battery_command_(command)) {
     return;
   }
   this->changed_ = true;
@@ -380,6 +442,18 @@ std::string Tests::to_json() const {
         item["mv"] = std::lround(this->battery_.voltage() * 1000);
       if (state == Battery::State::BATTERY)
         item["percent"] = this->battery_.percent();
+      JsonObject calibration = item["calibration"].to<JsonObject>();
+      calibration["state"] = BatteryCalibration::STATE_KEYS[static_cast<uint8_t>(this->calibration_.state())];
+      if (this->is_calibrating())
+        calibration["seconds"] = this->calibration_.seconds();
+      calibration["end_mv"] = std::lround(this->battery_.default_range().empty * 1000);
+      if (const Battery::Curve &curve = this->battery_.curve(); curve.is_measured()) {
+        JsonObject measured = item["curve"].to<JsonObject>();
+        measured["seconds"] = curve.seconds;
+        JsonArray list = measured["mv"].to<JsonArray>();
+        for (const uint16_t mv : curve.mv)
+          list.add(mv);
+      }
     }
     if (this->tab_ == Tab::SD_CARD) {
       const SdCard::State state = this->sd_card_.state();

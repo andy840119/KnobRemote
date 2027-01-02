@@ -8,6 +8,7 @@
 
 #include "backlight.h"
 #include "battery.h"
+#include "battery_calibration.h"
 #include "device_test.h"
 #include "display_test.h"
 #include "frame.h"
@@ -55,6 +56,8 @@ class Tests final : public GestureListener {
     this->vibrate_ = std::move(vibrate);
     this->save_motor_ = std::move(save);
   }
+  /// Called when the calibration of the battery starts or ends, and when there is another curve
+  void set_on_calibration(std::function<void()> callback) { this->on_calibration_ = std::move(callback); }
 #ifdef USE_SENSOR
   /// A sensor that measures now and then is asked more often while its test is shown
   template<typename T> void set_battery_voltage(T *sensor, float empty, float full) {
@@ -107,9 +110,14 @@ class Tests final : public GestureListener {
   /// Leaves the screen to the caller
   void stop();
   bool is_active() const { return this->device_.is_active(); }
-  /// The page no longer asks for news
-  bool is_timed_out(uint32_t now) const { return this->device_.is_timed_out(now); }
+  /// The page no longer asks for news, or the battery is empty. The calibration takes hours and needs no page.
+  bool is_timed_out(uint32_t now) const {
+    return !this->is_calibrating() && (this->is_battery_empty_ || this->device_.is_timed_out(now));
+  }
   Battery &battery() { return this->battery_; }
+  BatteryCalibration &calibration() { return this->calibration_; }
+  /// Until it ends, the device shows nothing else
+  bool is_calibrating() const { return this->calibration_.is_running(); }
   /// Returns true when there is a new answer for the web page, only while a page is open
   bool loop(uint32_t now);
   /// The answer for the web page
@@ -139,6 +147,9 @@ class Tests final : public GestureListener {
   bool on_display_command_(const std::string &command);
   bool on_lights_command_(const std::string &command);
   bool on_motor_command_(const std::string &command);
+  bool on_battery_command_(const std::string &command);
+  void loop_calibration_();
+  void end_calibration_();
   void on_gesture_(const char *kind, const char *detail, const char *text);
   void reset_display_options_();
   void loop_display_(uint32_t now);
@@ -184,6 +195,9 @@ class Tests final : public GestureListener {
   Microphones microphones_;
   Lights lights_;
   Battery battery_;
+  BatteryCalibration calibration_;
+  std::function<void()> on_calibration_;
+  bool is_battery_empty_{false};  // at the end of the calibration
   SdCard sd_card_;
 #ifdef USE_SENSOR
   sensor::Sensor *battery_voltage_{nullptr};

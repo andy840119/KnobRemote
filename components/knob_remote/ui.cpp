@@ -234,7 +234,7 @@ void Ui::refresh_microphones(const Microphones &microphones) {
 }
 
 /// The ring shows how full the battery is
-void Ui::refresh_battery(const Battery &battery) {
+void Ui::refresh_battery(const Battery &battery, const BatteryCalibration &calibration) {
   if (this->tab_ != Tab::BATTERY)
     return;
   const Battery::State state = battery.state();
@@ -246,6 +246,14 @@ void Ui::refresh_battery(const Battery &battery) {
                         : state == Battery::State::USB ? tr(Text::HARDWARE_TEST_BATTERY_USB)
                         : state == Battery::State::IMPLAUSIBLE ? tr(Text::HARDWARE_TEST_BATTERY_IMPLAUSIBLE)
                                                                : tr(Text::HARDWARE_TEST_BATTERY_MEASURING);
+  if (calibration.state() == BatteryCalibration::State::CHARGING)
+    this->reading_.text = tr(Text::HARDWARE_TEST_BATTERY_UNPLUG);
+  if (calibration.state() == BatteryCalibration::State::DISCHARGING) {
+    char time[16];
+    snprintf(time, sizeof(time), "%u:%02u", static_cast<unsigned>(calibration.seconds() / 3600),
+             static_cast<unsigned>(calibration.seconds() / 60 % 60));
+    this->reading_.text = tr(Text::HARDWARE_TEST_BATTERY_CALIBRATING, std::string(time));
+  }
   this->show_reading_();
   this->view_.progress->set(on_battery ? battery.percent() / 100.0f : 0);
 }

@@ -37,7 +37,7 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(CONF_KNOB_REMOTE_ID): cv.use_id(KnobRemote),
             # The voltage of the battery in V, from any sensor
             cv.Required(CONF_BATTERY_VOLTAGE): cv.use_id(sensor.Sensor),
-            # 0 % and 100 %
+            # 0 % and 100 % of a usual battery. A calibration counts instead of them, and ends at the one for 0 %.
             cv.Optional(CONF_BATTERY_EMPTY_VOLTAGE, default="3.30V"): BATTERY_VOLTAGE,
             cv.Optional(CONF_BATTERY_FULL_VOLTAGE, default="4.18V"): BATTERY_VOLTAGE,
         }

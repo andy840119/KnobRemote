@@ -184,7 +184,9 @@
       "measuring": "Measuring",
       "usb": "USB power",
       "implausible": "Bad value",
-      "about": "About {percent}%"
+      "about": "About {percent}%",
+      "unplug": "Charge, then unplug",
+      "calibrating": "Calibrating {time}"
     },
     "sd_card": {
       "testing": "Testing",

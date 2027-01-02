@@ -5,6 +5,7 @@
 #include <string>
 
 #include "battery.h"
+#include "battery_calibration.h"
 #include "device_test.h"
 #include "display_test.h"
 #include "lights.h"
@@ -41,7 +42,7 @@ class Ui {
   void set_fps(int fps);
   void refresh_microphones(const Microphones &microphones);
   void refresh_lights(const Lights &lights);
-  void refresh_battery(const Battery &battery);
+  void refresh_battery(const Battery &battery, const BatteryCalibration &calibration);
   void refresh_sd_card(const SdCard &sd_card);
   /// The text in the middle, for touch, vibration and speaker
   void set_message(Tab tab, const char *text);

@@ -1,4 +1,4 @@
-// Checks what a supply voltage means.
+// Checks what a supply voltage means, and the calibration with a battery that is made up.
 //
 //   g++ -std=c++20 -o /tmp/test_battery dev/test_battery.cpp && /tmp/test_battery
 
@@ -6,8 +6,10 @@
 #include <initializer_list>
 
 #include "../components/knob_remote/battery.h"
+#include "../components/knob_remote/battery_calibration.h"
 
 using esphome::knob_remote::Battery;
+using esphome::knob_remote::BatteryCalibration;
 
 int main() {
   int failures = 0;
@@ -41,31 +43,73 @@ int main() {
   check_range(3.5f + (3.87f - 3.30f) / 0.88f * 0.6f, 60);
   check_range(4.1f, 100);
   check_range(4.2f, 100);
-  {
-    // The range of the user wins, until it is taken back
+
+  // ---- Calibration, with a reading every second
+  using State = BatteryCalibration::State;
+  auto expect = [&](const char *name, bool ok) {
+    if (!ok)
+      printf("FAIL %s\n", name);
+    failures += !ok;
+  };
+  const Battery::Range range{3.30f, 4.13f};
+  // A battery that loses half of its range in the first fifth of the time, and then stays nearly the same until the end
+  auto voltage_at = [](float part) {
+    return part < 0.2f ? 4.13f - part * 2 : part < 0.9f ? 3.73f - (part - 0.2f) * 0.1f : 3.66f - (part - 0.9f) * 3.6f;
+  };
+  // Short, and so long that samples have to be put together several times
+  for (const int duration : {3000, 20000, 200000}) {
+    BatteryCalibration calibration;
     Battery battery;
-    battery.set_default_range({3.5f, 4.1f});
-    battery.set_voltage(4.1f);
-    battery.set_range({3.3f, 4.3f});
-    const int own = battery.percent();
-    battery.set_range(battery.default_range());
-    if (own >= 100 || battery.percent() != 100) {
-      printf("FAIL the range of the user: %d %%, then %d %%\n", own, battery.percent());
+    battery.set_default_range(range);
+    uint32_t now = UINT32_MAX - 100000;  // the clock starts again meanwhile
+    auto read = [&](float voltage) {
+      battery.set_voltage(voltage);
+      calibration.add(battery, now += 1000);
+    };
+    calibration.start(range, now);
+    for (int i = 0; i < 100; i++)
+      read(4.6f);
+    expect("waits while USB is plugged in", calibration.state() == State::CHARGING && calibration.seconds() == 100);
+    for (int i = 0; i < 2 * duration && calibration.is_running(); i++) {
+      const bool is_busy = i % 500 == 250;  // for a moment it needs much more power
+      read(voltage_at(static_cast<float>(i) / duration) + (i % 2 ? 0.004f : -0.004f) - (is_busy ? 0.3f : 0));
+      if (i == 1000)
+        read(NAN);
+    }
+    expect("ends when the battery is empty", calibration.state() == State::DONE);
+    expect("does not go far below the end", battery.voltage() > range.empty - 0.05f);
+    const Battery::Curve &curve = calibration.curve();
+    expect("the time from full to empty", std::abs(static_cast<int>(curve.seconds) - duration) < duration / 50 + 15);
+    battery.set_curve(curve);
+    for (float part = 0.02f; part < 1; part += 0.02f) {
+      battery.set_voltage(voltage_at(part));
+      const int want = std::lround(100 - part * 100);
+      if (std::abs(battery.percent() - want) <= 4)
+        continue;
+      printf("FAIL calibrated with %d s: %d %% instead of %d %%\n", duration, battery.percent(), want);
       failures++;
     }
+    battery.set_voltage(3.2f);
+    expect("calibrated, empty", battery.percent() == 0);
+    battery.set_curve({});
+    battery.set_voltage(3.87f);
+    expect("without the calibration", battery.percent() > 55 && battery.percent() < 70);
   }
-  // What it has had so far, without a single reading from between USB and the battery
-  auto check_seen = [&](const char *name, std::initializer_list<float> voltages, int lowest, int highest) {
+  auto check_end = [&](const char *name, State state, auto voltage_of) {
+    BatteryCalibration calibration;
     Battery battery;
-    for (const float voltage : voltages)
-      battery.set_voltage(voltage);
-    if (battery.seen().lowest_mv == lowest && battery.seen().highest_mv == highest)
-      return;
-    printf("FAIL %s: %d to %d mV\n", name, battery.seen().lowest_mv, battery.seen().highest_mv);
-    failures++;
+    calibration.start(range, 0);
+    for (int i = 0; i < 400; i++) {
+      battery.set_voltage(voltage_of(i));
+      calibration.add(battery, i * 1000);
+    }
+    expect(name, calibration.state() == state);
   };
-  check_seen("one reading", {3.9f}, 0, 0);
-  check_seen("plugged out and in", {4.7f, 4.35f, 4.1f, 4.09f, 3.6f, 3.6f, 3.0f, 4.7f}, 3600, 4100);
+  check_end("a battery that is not full", State::NOT_FULL, [](int) { return 3.9f; });
+  check_end("an empty battery", State::NOT_FULL, [](int) { return 3.2f; });
+  check_end("USB comes back", State::USB, [](int i) { return i < 200 ? 4.1f : 4.6f; });
+  check_end("a single wrong reading", State::DISCHARGING, [](int i) { return i == 200 ? 4.6f : 4.1f; });
+  check_end("it is empty for a moment", State::DISCHARGING, [](int i) { return i >= 200 && i < 205 ? 3.2f : 4.1f; });
   int last = 0;
   for (float voltage = 3.0f; voltage < 4.3f; voltage += 0.005f) {
     Battery battery;

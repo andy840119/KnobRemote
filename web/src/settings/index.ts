@@ -6,7 +6,7 @@ import { hideTests, setupTests, showTests } from "../hardware-test";
 import { closeLibrary, isLibraryActive, openLibrary } from "../ui-library";
 import { MAX_CONFIG_BYTES, readConfig, readStatus, sendConfig, showShade } from "./api";
 import { drawBattery } from "./battery";
-import { batteryError, controlError, ERRORS, firstError, itemError, overlapping, shadeError, stepsError, validHostName } from "./checks";
+import { controlError, ERRORS, firstError, itemError, overlapping, shadeError, stepsError, validHostName } from "./checks";
 import { missingInConfig } from "./glyphs";
 import { startDrag, startItemDrag } from "./drag";
 import { example } from "./example";
@@ -126,12 +126,6 @@ async function apply() {
   const error = firstError(), { name } = store.config.system;
   if (name && !validHostName(name)) {
     store.view = { tab: "system", system: "name" };
-    render();
-    setStatus(t("apply.has_errors"));
-    return;
-  }
-  if (batteryError()) {
-    store.view = { tab: "system", system: "battery" };
     render();
     setStatus(t("apply.has_errors"));
     return;

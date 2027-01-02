@@ -184,7 +184,9 @@
       "measuring": "测量中",
       "usb": "USB 供电",
       "implausible": "读数异常",
-      "about": "约 {percent}%"
+      "about": "约 {percent}%",
+      "unplug": "充饱后拔掉 USB",
+      "calibrating": "校正中 {time}"
     },
     "sd_card": {
       "testing": "测试中",
