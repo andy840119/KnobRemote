@@ -25,6 +25,8 @@ class KnobSensor final : public sensor::Sensor, public Component {
     this->right_.pin = right;
     this->left_.pin = left;
   }
+  int right_pin() const { return this->right_.pin; }
+  int left_pin() const { return this->left_.pin; }
   void setup() override;
   void loop() override;
   void dump_config() override;

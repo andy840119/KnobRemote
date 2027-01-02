@@ -42,6 +42,7 @@ CONF_BACKLIGHT = "backlight"
 CONF_CHINESE = "chinese"
 CONF_CMD_PIN = "cmd_pin"
 CONF_COMPLETE_PICTURES = "complete_pictures"
+CONF_DEEP_SLEEP_ID = "deep_sleep_id"
 CONF_FONTS = "fonts"
 CONF_FROM_BOTTOM = "from_bottom"
 CONF_ICONS = "icons"
@@ -78,6 +79,7 @@ CONF_VIBRATION = "vibration"
 knob_remote_ns = cg.esphome_ns.namespace("knob_remote")
 Icon = cg.esphome_ns.namespace("knob_ui").struct("Icon")
 KnobRemote = knob_remote_ns.class_("KnobRemote", cg.Component)
+DeepSleep = knob_remote_ns.class_("DeepSleep", cg.Component)
 SdPins = knob_remote_ns.class_("SdCard").struct("Pins")
 MotorI2C = knob_remote_ns.class_("MotorI2C", i2c.I2CDevice)
 TurnAction = knob_remote_ns.class_("TurnAction", automation.Action, cg.Parented.template(KnobRemote))
@@ -119,6 +121,7 @@ CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(KnobRemote),
+            cv.GenerateID(CONF_DEEP_SLEEP_ID): cv.declare_id(DeepSleep),
             cv.GenerateID(CONF_LVGL_ID): cv.use_id(LvglComponent),
             cv.GenerateID(CONF_TOUCHSCREEN_ID): cv.use_id(touchscreen.Touchscreen),
             cv.GenerateID(CONF_ICON_DATA_ID): cv.declare_id(Icon),
@@ -257,7 +260,13 @@ async def to_code(config):
     cg.add(var.set_lvgl(await cg.get_variable(config[CONF_LVGL_ID])))
     cg.add(var.set_touchscreen(await cg.get_variable(config[CONF_TOUCHSCREEN_ID])))
     if CONF_KNOB in config:
-        cg.add(var.set_knob(await cg.get_variable(config[CONF_KNOB])))
+        knob = await cg.get_variable(config[CONF_KNOB])
+        cg.add(var.set_knob(knob))
+        if CORE.is_esp32:
+            deep_sleep = cg.new_Pvariable(config[CONF_DEEP_SLEEP_ID])
+            await cg.register_component(deep_sleep, {})
+            cg.add(deep_sleep.set_knob(knob))
+            cg.add(var.set_deep_sleep(deep_sleep))
     if CONF_TIME_ID in config:
         cg.add(var.set_time(await cg.get_variable(config[CONF_TIME_ID])))
     cg.add(var.set_pulses_per_step(config[CONF_PULSES_PER_STEP]))

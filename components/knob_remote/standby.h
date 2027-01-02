@@ -34,6 +34,8 @@ class Standby {
     };
   }
 
+  bool is_resting() const { return this->state_ == State::RESTING; }
+
   void setup(lvgl::LvglComponent *lvgl);
   void dump_config() const;
   /// The light has just been told to turn off or on

@@ -4,6 +4,8 @@
 
 esphome:
   name: knob-simulator
+  includes:
+    - <fstream>
 
 host:
 
@@ -58,7 +60,12 @@ time:
 sensor:
   - platform: template
     id: battery_voltage
-    lambda: return 3.87;
+    lambda: |-
+      // The file has the voltage, so that a test can change it
+      const char *path = getenv("KNOB_REMOTE_BATTERY");
+      std::ifstream file(path == nullptr ? "" : path);
+      float voltage;
+      return file >> voltage ? voltage : 3.87f;
     update_interval: 1s
 
 adc_battery_calculator:

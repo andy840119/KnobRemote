@@ -14,7 +14,7 @@
 | `test_sounds.cpp` | Checks the sounds of the device. With a folder, it also writes them as WAV files to listen to |
 | `test_states.cpp` | Checks how the states, lists and dates of Home Assistant are read |
 | `test_texts.py` | Checks the [texts of the device](#texts-of-the-device) |
-| `test_battery.cpp` | Checks what a supply voltage means, and the battery level calculated from it |
+| `test_battery.cpp` | Checks what a supply voltage means, the battery level calculated from it, and when a low battery turns the device off |
 | `test_sd_file.cpp` | Checks the test of the SD card, with a folder instead of a card |
 | `JC3636F318.yaml` | Compiles the firmware for the board from the files in this repository |
 
@@ -41,6 +41,7 @@ allow the device to perform actions in its options, as for the real device.
 | --- | --- |
 | `KNOB_REMOTE_PORT` | Port of the web page |
 | `KNOB_REMOTE_CONFIG` | File that keeps the settings |
+| `KNOB_REMOTE_BATTERY` | File with the voltage of the battery. Without it, 3.87 V |
 | `KNOB_REMOTE_SD` | Folder that is used as the SD card. Without it, there is no card |
 
 `components/knob_remote/web/index.html` can also be opened directly in a browser. It then works without a

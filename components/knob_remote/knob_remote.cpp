@@ -111,6 +111,7 @@ void KnobRemote::setup() {
     this->use_host_name_();
   });
   this->standby_.setup(this->lvgl_);
+  this->remote_.set_can_turn_off(this->can_deep_sleep_());
   this->web_.setup();
 }
 
@@ -129,6 +130,7 @@ void KnobRemote::loop() {
   this->remote_.loop(now);
   this->backlight_.loop();
   this->standby_.loop(now);
+  this->loop_deep_sleep_(now);
   if (this->tests_.is_active())
     this->gestures_.loop(now);
   if (this->tests_.is_active() && this->tests_.is_timed_out(now))
@@ -146,6 +148,24 @@ void KnobRemote::loop() {
       lv_obj_invalidate(this->lvgl_->get_screen_active());
   }
   this->set_fast_loop_(this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS);
+}
+
+/// Only some pins of a chip can end its deep sleep
+bool KnobRemote::can_deep_sleep_() const {
+#if defined(USE_ESP32) && defined(USE_SENSOR)
+  return this->deep_sleep_ != nullptr && this->deep_sleep_->is_possible();
+#elif defined(USE_HOST)
+  return true;  // the simulator only shows the screens
+#else
+  return false;
+#endif
+}
+
+void KnobRemote::loop_deep_sleep_(uint32_t now) {
+#if defined(USE_ESP32) && defined(USE_SENSOR)
+  if (this->standby_.is_resting() && this->can_deep_sleep_() && this->remote_.wants_to_turn_off())
+    this->deep_sleep_->start();
+#endif
 }
 
 /// ESPHome rests for up to 16 ms between two loops, which would make some pictures of an animation late. This is
