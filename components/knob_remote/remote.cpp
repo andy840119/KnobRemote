@@ -1425,6 +1425,11 @@ bool Remote::wake_() {
   return true;
 }
 
+void Remote::wake_up() {
+  if (this->wake_())
+    this->ignore_turns_until_ = this->ignore_touches_until_ = millis() + WAKE_IGNORE_MS;
+}
+
 void Remote::turned(int steps) {
   const uint32_t now = millis();
   if (this->wake_())
@@ -1511,7 +1516,7 @@ void Remote::turned(int steps) {
 void Remote::touched(int x, int y, uint32_t now) {
   const bool woke = this->wake_();
   this->gestures_.touch(x, y, now);
-  if (woke)
+  if (woke || static_cast<int32_t>(now - this->ignore_touches_until_) < 0)
     this->gestures_.ignore_until_release();
   if (this->overlay_ == Overlay::COUNTDOWN && this->time_field_ != TimeField::NONE) {
     this->hold_time_(this->screens_.time_field_at(x, y));  // the finger slides to another number

@@ -38,9 +38,11 @@ psram:
   speed: 200MHz
 
 # While the screen is off, the processor slows down to 40 MHz whenever it has nothing to do. KnobRemote keeps it at the
-# full speed while the screen is on.
+# full speed while the screen is on. Between two things to do the chip sleeps, but stays connected to the Wi-Fi.
 power_management:
   - platform: esp32_power_management
+    enable_light_sleep: true
+    power_down_peripherals: false # Otherwise the touchscreen could not wake the chip: GPIO8 is not a low-power pin
 
 # ---------------- Buses ----------------
 
@@ -190,6 +192,7 @@ adc_battery_calculator:           # Also in this repository
 knob_remote:                      # This component
   knob: knob
   touchscreen_id: touch
+  touch_pin: GPIO8                # Wakes the chip while the screen is off, like the pins of the knob
   sound: ${enable_sound}
   speaker: codec_speaker
   amplifier_pin: GPIO49           # On only while a sound plays

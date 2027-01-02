@@ -18,6 +18,14 @@ void Standby::setup(lvgl::LvglComponent *lvgl) {
     this->full_speed_ = nullptr;
 #endif
   this->set_full_speed_(true);
+#ifdef KNOB_REMOTE_LIGHT_SLEEP
+  if (this->wake_pins_.empty()) {
+    if (esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "knob_pins", &this->awake_) == ESP_OK)
+      esp_pm_lock_acquire(this->awake_);
+  } else {
+    this->wake_pins_.setup();
+  }
+#endif
 }
 
 void Standby::dump_config() const {
@@ -26,6 +34,11 @@ void Standby::dump_config() const {
   ESP_LOGCONFIG(TAG, "  The processor slows down: %s", YESNO(this->full_speed_ != nullptr));
 #else
   ESP_LOGCONFIG(TAG, "  The processor slows down: NO");
+#endif
+#ifdef KNOB_REMOTE_LIGHT_SLEEP
+  ESP_LOGCONFIG(TAG, "  Light sleep: %s", YESNO(!this->wake_pins_.empty()));
+#else
+  ESP_LOGCONFIG(TAG, "  Light sleep: NO");
 #endif
 }
 
@@ -40,6 +53,7 @@ void Standby::set_screen_on(bool on) {
   }
   if (this->state_ == State::RESTING) {
     this->set_full_speed_(true);
+    this->watch_(false);
     if (this->send_) {
       if (now - this->changed_at_ < SCREEN_CHANGE_MS)
         delay(SCREEN_CHANGE_MS - (now - this->changed_at_));
@@ -55,6 +69,10 @@ void Standby::set_screen_on(bool on) {
 void Standby::loop(uint32_t now) {
   if (this->state_ == State::DARKENING && static_cast<int32_t>(now - this->changed_at_) >= (int32_t) DARK_AFTER_MS)
     this->rest_(now);
+#ifdef KNOB_REMOTE_LIGHT_SLEEP
+  if (this->state_ == State::RESTING && this->wake_pins_.take() && this->on_wake_)
+    this->on_wake_();
+#endif
 }
 
 void Standby::rest_(uint32_t now) {
@@ -65,7 +83,25 @@ void Standby::rest_(uint32_t now) {
   this->state_ = State::RESTING;
   this->changed_at_ = now;
   ESP_LOGD(TAG, "Resting");
+  this->watch_(true);
   this->set_full_speed_(false);
+}
+
+/// The pins of the knob and the touchscreen: with true, a change only wakes the device
+void Standby::watch_(bool watch) {
+#ifdef KNOB_REMOTE_LIGHT_SLEEP
+  if (this->wake_pins_.empty())
+    return;
+  if (watch) {
+    if (this->on_watch_)
+      this->on_watch_(true);
+    this->wake_pins_.arm();
+  } else {
+    this->wake_pins_.disarm();
+    if (this->on_watch_)
+      this->on_watch_(false);
+  }
+#endif
 }
 
 void Standby::set_full_speed_(bool full) {
