@@ -3,7 +3,7 @@ import { t } from "../common/i18n";
 import { svg } from "../common/dom";
 import { arc, C, polar, text } from "../common/drawing";
 import { controlError, itemError, overlapping } from "./checks";
-import { hueOf, look, palette } from "./colors";
+import { hueOf, look, palette, tint } from "./colors";
 import { ICONS } from "virtual:icons";
 import type { Control, InfoItem, Page, Panel, Property, Slider } from "./model";
 import { controlsOf, DEFAULT_ICONS, isReadOnly, mainControl, newId, TYPES } from "./model";
@@ -42,6 +42,12 @@ function sample(c: Slider, short = false) {
   if (!short) return number;
   return number + (c.unit === "%" ? "%" : c.unit.startsWith("°") ? "°" : "");
 }
+/** What the middle of a panel shows as a large number, with its unit */
+function sampleNumber(c: Control): [value: string, unit: string] | undefined {
+  if (c.type === "slider") return [sample(c), c.unit];
+  if (c.type === "sensor") return c.unit ? ["58", c.unit] : ["123", ""];
+  return c.type === "weather" ? ["28", "°"] : undefined;
+}
 /** What a panel shows below the icon. A switch shows its name, because its colour already tells the state. */
 export const showState = (c: Control) => c.type !== "button" && c.type !== "plus_minus" && (c.show ?? (c.type === "switch" ? "name" : "state")) === "state";
 export const titleOf = (c: Control) => c.name || ("entity" in c && c.entity) || TYPES[c.type];
@@ -52,7 +58,41 @@ export function fit(s: string, size: number, width: number) {
   while (s && textWidth(s + "…", size) > width) s = [...s].slice(0, -1).join("");
   return s + "…";
 }
-const cut = (s: string, n: number) => ([...s].length > n ? [...s].slice(0, n - 1).join("") + "…" : s);
+/** As the browser draws it, in the font of `.screen text` */
+const pen = document.createElement("canvas").getContext("2d");
+function drawnWidth(s: string, size: number) {
+  if (!pen) return textWidth(s, size);
+  pen.font = `600 ${size}px Barlow, system-ui, sans-serif`;
+  return pen.measureText(s).width;
+}
+/** A number with its unit, in the middle as one group. As Canvas::set_number(). */
+function numberWithUnit(x: number, y: number, size: number, fill: string, unitFill: string, value: string, unit: string, room: number) {
+  let unitSize = 40;
+  const widths = () => [drawnWidth(value, size), drawnWidth(unit, unitSize)] as const;
+  if (widths()[0] + widths()[1] > room) { size = Math.min(size, 64); unitSize = 24; }
+  const [width, unitWidth] = widths(), gap = unit ? size * 0.06 : 0, left = x - (width + gap + unitWidth) / 2;
+  const dy = 0.355 * (size - unitSize) * (unit.startsWith("°") ? -1 : 1);
+  return [text(left + width / 2, y, size, fill, value), ...(unit ? [text(left + width + gap + unitWidth / 2, y + dy, unitSize, unitFill, unit)] : [])];
+}
+
+/** Lines::THIN of LOOKS in knob_ui/theme.h: a line of 2 px between two parts */
+const RING_R = 180, RING_W = 66, CENTER_R = 112, LINE = 2, FOCUS_W = 5;
+const RING_MIDDLE = RING_R - RING_W / 2;
+
+/** The line between two parts of the ring. As Canvas::seam(). */
+function seam(angle: number) {
+  const [x1, y1] = polar(angle, RING_R - RING_W - 1), [x2, y2] = polar(angle, RING_R + 1);
+  return svg("line", { class: "seam", x1, y1, x2, y2, stroke: look().bg, "stroke-width": LINE });
+}
+
+/** One tick for each page or panel, at the bottom. As RingPage with Size::SMALL. */
+function ticks(count: number, at: number, hue = -1) {
+  const shown = Math.min(count, 10), first = Math.max(0, Math.min(at - 7, count - shown)), color = palette(hue).line;
+  return Array.from({ length: count > 1 ? shown : 0 }, (_, i) => {
+    const here = first + i === at, middle = 180 - (i - (shown - 1) / 2) * 9, width = here ? 6 : 3, start = Math.round(middle - width / 2);
+    return arc(start, start + width, RING_R, here ? 16 : 10, here ? color : hue < 0 ? look().muted : tint(color, 0.6));
+  });
+}
 
 export function drawPanel(p: Page, pan: Panel) {
   const root = svg("svg", { viewBox: "-6 -6 372 372", class: "screen preview", role: "img", "aria-label": t("preview.panel", { name: pan.name }) },
@@ -61,35 +101,36 @@ export function drawPanel(p: Page, pan: Panel) {
   for (const c of pan.controls) {
     const colors = palette(hueOf(p, c)), on = c.type === "switch";
     const swatch = c.type === "color" && showState(c);
-    const fill = on ? colors.active : isReadOnly(c) ? look().surface : colors.inactive, front = on ? colors.ink : look().text, tint = on ? colors.ink : colors.line;
+    const fill = on ? colors.active : isReadOnly(c) ? look().surface : colors.inactive, front = on ? colors.ink : look().text, line = on ? colors.ink : colors.line;
     const selected = c.id === store.view.control;
     const part = svg("g", { class: "part" + (selected ? " selected" : ""), "data-id": c.id });
     if (c.layout.type === "center") {
-      part.append(svg("circle", { cx: C, cy: C, r: 106, fill: swatch ? SAMPLE_COLOR : fill }));
-      if (selected) part.append(svg("circle", { cx: C, cy: C, r: 103.5, fill: "none", stroke: look().text, "stroke-width": 5 }));
+      part.append(svg("circle", { cx: C, cy: C, r: CENTER_R, fill: swatch ? SAMPLE_COLOR : fill }));
       const label = fit(showState(c) ? sampleState(c) : titleOf(c), 40, 180);
       if (c.type === "slider") {
-        const y = C + 106 - 212 * LEVEL, x = Math.sqrt(106 ** 2 - (y - C) ** 2);
-        part.append(svg("path", { d: `M${C - x} ${y}H${C + x}A106 106 0 ${+(LEVEL > 0.5)} 1 ${C - x} ${y}Z`, fill: colors.level }));
-        if (selected) part.append(svg("circle", { cx: C, cy: C, r: 103.5, fill: "none", stroke: look().text, "stroke-width": 5 }));
+        const y = C + CENTER_R - 2 * CENTER_R * LEVEL, x = Math.sqrt(CENTER_R ** 2 - (y - C) ** 2);
+        part.append(svg("path", { d: `M${C - x} ${y}H${C + x}A${CENTER_R} ${CENTER_R} 0 ${+(LEVEL > 0.5)} 1 ${C - x} ${y}Z`, fill: colors.level }));
       }
-      if (c.type === "slider" && showState(c)) {
-        const value = sample(c), w = value.length * 36, unit = c.unit.length * 24;
-        part.append(glyph(iconOf(c), C, 138, 64, front), text(C - unit / 2, 206, 64, front, value));
-        if (c.unit) part.append(text(C + w / 2 + 4, c.unit.startsWith("°") ? 198 : 214, 40, front, c.unit));
+      if (selected) part.append(svg("circle", { cx: C, cy: C, r: CENTER_R - FOCUS_W / 2, fill: "none", stroke: look().text, "stroke-width": FOCUS_W }));
+      const number = showState(c) && sampleNumber(c);
+      if (number) {
+        part.append(glyph(iconOf(c), C, 138, 64, c.type === "slider" ? front : line), ...numberWithUnit(C, 206, 64, front, front, ...number, 170));
       } else if (swatch) {
         part.append(glyph(iconOf(c), C, C, 80, "#000"));
       } else if (c.type === "datetime" && showState(c)) {
-        part.append(glyph(iconOf(c), C, 118, 56, tint), text(C, 184, 40, front, "12/31"), text(C, 232, 40, front, "07:45"));
+        part.append(glyph(iconOf(c), C, 118, 56, line), text(C, 184, 40, front, "12/31"), text(C, 232, 40, front, "07:45"));
       } else {
-        part.append(glyph(iconOf(c), C, 150, 80, c.type === "slider" ? front : tint), text(C, 222, 40, front, label));
+        part.append(glyph(iconOf(c), C, 150, 80, c.type === "slider" ? front : line), text(C, 222, 40, front, label));
         if (c.type === "plus_minus") part.append(glyph("plus-minus-variant", C + 62, 120, 28, look().muted));
       }
     } else {
-      const { angle, width } = c.layout, a = angle - width / 2 + 1, b = angle + width / 2 - 1;
-      part.append(arc(a, b, 178, 64, fill));
-      if (c.type === "slider") part.append(arc(a, a + (b - a) * LEVEL, 178, 64, colors.level));
-      const [x, y] = polar(angle, 146), color = c.type === "slider" ? front : tint;
+      const { angle, width } = c.layout, inset = selected ? FOCUS_W : 0, side = (inset / RING_MIDDLE) * (180 / Math.PI);
+      const a = angle - width / 2 + side, b = angle + width / 2 - side;
+      // A white part with a smaller one on top makes the outline, as on the device
+      if (selected) part.append(arc(angle - width / 2, angle + width / 2, RING_R, RING_W, look().text));
+      part.append(arc(a, b, RING_R - inset, RING_W - 2 * inset, fill));
+      if (c.type === "slider") part.append(arc(a, a + (b - a) * LEVEL, RING_R - inset, RING_W - 2 * inset, colors.level));
+      const [x, y] = polar(angle, RING_MIDDLE), color = c.type === "slider" ? front : line;
       const value = c.type === "plus_minus" ? "" : showState(c) ? sampleState(c, true) : titleOf(c);
       const w = textWidth(value, 24) + 4;
       const beside = Math.abs(Math.cos((angle * Math.PI) / 180)) > 0.7;
@@ -97,12 +138,11 @@ export function drawPanel(p: Page, pan: Panel) {
       if (c.type === "plus_minus") part.append(glyph(iconOf(c), x, y - 12, 36, color), glyph("plus-minus-variant", x, y + 19, 22, look().muted));
       else if (swatch) {
         const dx = beside ? 17 : 0, dy = beside ? 0 : 17;
-        part.append(glyph(iconOf(c), x - dx, y - dy, 32, tint), svg("circle", { cx: x + dx, cy: y + dy, r: 10, fill: SAMPLE_COLOR, stroke: look().text, "stroke-width": 2 }));
+        part.append(glyph(iconOf(c), x - dx, y - dy, 32, line), svg("circle", { cx: x + dx, cy: y + dy, r: 10, fill: SAMPLE_COLOR, stroke: look().text, "stroke-width": 2 }));
       } else if (c.type === "datetime" && showState(c)) part.append(text(x, y - 14, 24, front, "12/31"), text(x, y + 14, 24, front, "07:45"));
       else if (!value || w > room) part.append(glyph(iconOf(c), x, y, 36, color));
       else if (beside) part.append(glyph(iconOf(c), x - (38 + w) / 2 + 16, y, 32, color), text(x + 19, y, 24, front, value));
       else part.append(glyph(iconOf(c), x, y - 17, 32, color), text(x, y + 17, 24, front, value));
-      if (selected) part.append(arc(a, b, 178, 4, look().text), arc(a, b, 118, 4, look().text));
     }
     if (problems.has(c.id) || controlError(c)) {
       const [x, y] = c.layout.type === "center" ? [C, 92] : polar(c.layout.angle - c.layout.width / 2 + 9, 128);
@@ -110,11 +150,14 @@ export function drawPanel(p: Page, pan: Panel) {
     }
     root.append(part);
   }
-  root.append(arc(151, 209, 178, 64, look().surface), glyph("home-variant", C, C + 146, 36, look().text));
+  for (const { layout } of pan.controls) if (layout.type === "border") root.append(seam(layout.angle - layout.width / 2), seam(layout.angle + layout.width / 2));
+  const count = p.panels.length;
+  root.append(arc(150, 210, RING_R, RING_W + LINE, look().bg), arc(150, 210, RING_R, RING_W, look().surface), seam(150), seam(210),
+    count > 1 ? glyph("home-variant", C, C + 135, 32, look().text) : glyph("home-variant", C, C + 146, 36, look().text), ...ticks(count, p.panels.indexOf(pan)));
   const chosen = control();
   if (chosen?.layout.type === "border") {
     for (const end of [-1, 1]) {
-      const [x, y] = polar(chosen.layout.angle + (end * chosen.layout.width) / 2, 146);
+      const [x, y] = polar(chosen.layout.angle + (end * chosen.layout.width) / 2, RING_MIDDLE);
       root.append(svg("circle", { class: "grip", cx: x, cy: y, r: 11, "data-end": end }));
     }
   }
@@ -151,9 +194,8 @@ function drawItem(p: Page, item: InfoItem) {
   const part = svg("g", { class: "item" + (selected ? " selected" : ""), "data-item": item.id }, svg("rect", { x: x - width / 2, y: y - height / 2, width, height, fill: "transparent" }));
   if (icon) part.append(glyph(item.icon, x, y, size, color));
   else if (item.type === "value" && size >= 52) {
-    const { text: number, unit } = sampleOf(item), w = number.length * size * 0.64, unitWidth = textWidth(unit, 40);
-    part.append(text(x - unitWidth / 2, y, size, color, number));
-    if (unit) part.append(text(x + w / 2 + 6, y + (unit.startsWith("°") ? -0.2 : 0.2) * size, 40, look().muted, unit));
+    const { text: number, unit } = sampleOf(item);
+    part.append(...numberWithUnit(x, y, size, color, look().muted, number, unit, item.width));
   } else {
     const value = item.type === "text" ? item.text : sampleOf(item).text + sampleOf(item).unit, line = size * 1.25;
     const lines: string[] = [];
@@ -190,22 +232,13 @@ export function drawInfoCard(p: Page) {
     const slider = c.type === "slider", name = titleOf(c), state = !["button", "plus_minus", "color"].includes(c.type), sub = state && name !== p.name;
     const height = (slider ? 96 : 40) * 0.72, gap = slider ? 20 : 18;
     let y = C - (92 + gap + height + (sub ? 44 : 0)) / 2;
-    root.append(glyph(iconOf(c), C, y + 28, 56, palette(hueOf(p, c)).line), text(C, y + 81, 24, look().muted, cut(p.name, 10)));
+    root.append(glyph(iconOf(c), C, y + 28, 56, palette(hueOf(p, c)).line), text(C, y + 81, 24, look().muted, fit(p.name, 24, 250)));
     y += 92 + gap + height / 2;
-    if (slider) {
-      const value = sample(c), w = value.length * 54;
-      root.append(text(C - (c.unit ? 20 : 0), y, 96, look().text, value));
-      if (c.unit) root.append(text(C - 20 + w / 2 + 12 + c.unit.length * 12, y + (c.unit.startsWith("°") ? -20 : 20), 40, look().muted, c.unit));
-    } else root.append(text(C, y, 40, look().text, state ? cut(sampleState(c), 11) : cut(name, 7)));
-    if (sub) root.append(text(C, y + height / 2 + 34, 24, look().muted, cut(name, 9)));
-  } else root.append(text(C, C, 40, look().text, cut(p.name, 7)));
-  const count = store.config.pages.length, shown = Math.min(count, 10), at = store.config.pages.indexOf(p);
-  const first = Math.max(0, Math.min(at - (shown - 3), count - shown));
-  const tick = palette(store.config.theme.home_hue ?? -1).line;
-  for (let i = 0; i < shown && count > 1; i++) {
-    const here = first + i === at, middle = 180 - (i - (shown - 1) / 2) * 9, half = here ? 3 : 1.5;
-    root.append(arc(middle - half, middle + half, 178, here ? 32 : 18, here ? tick : look().muted));
-  }
+    if (slider) root.append(...numberWithUnit(C, y, 96, look().text, look().muted, sample(c), c.unit, 250));
+    else root.append(text(C, y, 40, look().text, fit(state ? sampleState(c) : name, 40, 290)));
+    if (sub) root.append(text(C, y + height / 2 + 34, 24, look().muted, fit(name, 24, 220)));
+  } else root.append(text(C, C, 40, look().text, fit(p.name, 40, 290)));
+  root.append(...ticks(store.config.pages.length, store.config.pages.indexOf(p), store.config.theme.home_hue ?? -1));
   return root;
 }
 const infoControl = (p: Page): Control | undefined => controlsOf(p).find((c) => c.id === p.info_control) || mainControl(p.panels[0]);

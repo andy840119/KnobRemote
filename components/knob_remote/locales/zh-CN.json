@@ -25,6 +25,12 @@
       "volume": "音量 {value}"
     }
   },
+  "battery": {
+    "low": "电量不足",
+    "charge": "请充电",
+    "empty": "电量用尽",
+    "turning_off": "即将关机，请充电"
+  },
   "timer": {
     "title": "倒计时",
     "running": "倒计时中",

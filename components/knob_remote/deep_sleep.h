@@ -20,7 +20,8 @@ class DeepSleep final : public Component {
 
   /// Only some pins of a chip can end its deep sleep
   bool is_possible() const;
-  /// Returns only when the knob rests between two steps, where it would end the sleep at once
+  /// The knob can rest between two steps, where one of its lines would end the sleep at once. Then only the other one
+  /// ends it. Returns only when both would.
   void start();
 
  protected:

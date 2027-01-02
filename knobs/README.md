@@ -58,6 +58,9 @@ How full the battery is can come from different places, depending on the board:
 | No such sensor, but a pin that measures the voltage of the battery | [`adc_battery_calculator`](../components/adc_battery_calculator). It calculates the level from the voltage, which is less exact |
 | Neither | Nothing. The board has no battery, or nobody can tell its voltage, which is about the same |
 
+With the second one, the device [turns itself off](../spec/device/settings.md#電量不足) at `battery_empty_voltage`, so that the
+battery is not damaged. Only the knob starts it again.
+
 In the last case KnobRemote shows no battery and no settings for it.
 
 ```yaml

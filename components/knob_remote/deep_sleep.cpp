@@ -67,10 +67,11 @@ void DeepSleep::start() {
 #ifdef KNOB_REMOTE_DEEP_SLEEP
   uint64_t mask = 0;
   for (const int pin : {this->knob_->right_pin(), this->knob_->left_pin()}) {
-    if (gpio_get_level(static_cast<gpio_num_t>(pin)) == 0)
-      return;
-    mask |= 1ULL << pin;
+    if (gpio_get_level(static_cast<gpio_num_t>(pin)) != 0)
+      mask |= 1ULL << pin;
   }
+  if (mask == 0)
+    return;
   ESP_LOGI(TAG, "Deep sleep until the knob moves");
   App.run_safe_shutdown_hooks();
   App.run_powerdown_hooks();

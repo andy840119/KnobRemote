@@ -118,6 +118,7 @@ void KnobRemote::setup() {
   this->setup_light_sleep_();
 #endif
   this->standby_.setup(this->lvgl_);
+  this->remote_.set_can_turn_off(this->can_deep_sleep_());
   this->loop_interval_ = App.get_loop_interval();
   this->web_.setup();
 }
@@ -160,12 +161,12 @@ void KnobRemote::loop() {
   this->set_loop_interval_(this->standby_.is_resting() ? RESTING_LOOP_MS : fast ? 1 : this->loop_interval_);
 }
 
-/// Also without a battery, where it is not offered
+/// Only some pins of a chip can end its deep sleep
 bool KnobRemote::can_deep_sleep_() const {
 #if defined(USE_ESP32) && defined(USE_SENSOR)
   return this->deep_sleep_ != nullptr && this->deep_sleep_->is_possible();
 #elif defined(USE_HOST)
-  return true;  // the simulator only shows the setting
+  return true;  // the simulator only shows the screens and the setting
 #else
   return false;
 #endif
@@ -175,7 +176,8 @@ void KnobRemote::loop_deep_sleep_(uint32_t now) {
   if (this->status_asked_.exchange(false))
     this->remote_.keep_awake(now);
 #if defined(USE_ESP32) && defined(USE_SENSOR)
-  if (this->standby_.is_resting() && this->can_deep_sleep_() && this->remote_.wants_deep_sleep(now))
+  if (this->standby_.is_resting() && this->can_deep_sleep_() &&
+      (this->remote_.wants_to_turn_off() || this->remote_.wants_deep_sleep(now)))
     this->deep_sleep_->start();
 #endif
 }

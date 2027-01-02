@@ -9,6 +9,7 @@
 
 #include "backlight.h"
 #include "battery.h"
+#include "battery_guard.h"
 #include "config.h"
 #include "countdown.h"
 #include "gesture.h"
@@ -44,6 +45,8 @@ class Remote final : public GestureListener {
   void set_on_screen(std::function<void(bool on)> callback) { this->on_screen_ = std::move(callback); }
   /// Without it, the shade does not show the battery
   void set_battery(Battery *battery) { this->battery_ = battery; }
+  /// With true, the knob can start the device again after it has turned off
+  void set_can_turn_off(bool can) { this->can_turn_off_ = can; }
   Battery *battery() const { return this->battery_; }
 #ifdef USE_TIME
   void set_time(time::RealTimeClock *time) { this->time_ = time; }
@@ -77,7 +80,8 @@ class Remote final : public GestureListener {
   bool wants_deep_sleep(uint32_t now) const;
   /// The web page is used, which also counts
   void keep_awake(uint32_t now) { this->last_use_ = now; }
-
+  /// The battery is empty, and the user was told. Also during a timer, because more would damage the battery.
+  bool wants_to_turn_off() const { return this->must_turn_off_() && !this->screen_on_; }
   /// Something moved while nobody read the knob and the touchscreen. Like any first input, it only turns the screen on.
   void wake_up();
   void turned(int steps);
@@ -106,6 +110,7 @@ class Remote final : public GestureListener {
     COUNTDOWN,
     ADDRESS,     ///< of the web page
     TIME_IS_UP,  ///< until any input
+    BATTERY,     ///< a warning
   };
 
   /// What follows the finger
@@ -122,6 +127,13 @@ class Remote final : public GestureListener {
   /// Asks for the forecasts that are old, and counts the time since an event
   void loop_read_only_(uint32_t now);
   template<typename F> void each_control_(F &&f);
+  bool must_turn_off_() const {
+    return this->can_turn_off_ && this->battery_guard_.level() == BatteryGuard::Level::EMPTY;
+  }
+  void loop_battery_(uint32_t now);
+  /// An input closes the warning and does nothing else. The one before the device turns off stays.
+  bool dismiss_battery_();
+  void turn_screen_off_();
 
   // Screens
   /// direction: 1 slides to the next info card, -1 to the previous one
@@ -298,6 +310,10 @@ class Remote final : public GestureListener {
   uint32_t ignore_turns_until_{0};
   uint32_t ignore_touches_until_{0};
   bool screen_on_{true};
+  bool can_turn_off_{false};
+  BatteryGuard battery_guard_;
+  BatteryGuard::Level warned_{BatteryGuard::Level::OK};  ///< what the user was told
+  uint32_t warned_at_{0};
   bool connected_{false};
   bool paused_{false};
 };

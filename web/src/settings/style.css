@@ -37,7 +37,7 @@ input.hue::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; b
 .preview { touch-action: none; user-select: none; }
 .preview .part { cursor: pointer; }
 .preview .part.selected { cursor: move; }
-.preview text, .preview .glyph { pointer-events: none; }
+.preview text, .preview .glyph, .preview .seam { pointer-events: none; }
 .preview .item { cursor: pointer; }
 .preview .item.selected { cursor: move; }
 .preview .frame { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 6 4; pointer-events: none; }

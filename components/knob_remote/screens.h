@@ -93,6 +93,8 @@ class Screens {
       this->view_.level->push_over();
   }
   void show_time_is_up(const std::string &name);
+  /// Low, or so empty that the device turns off now
+  void show_battery_warning(bool is_empty);
   /// Where to find the web page. `ip` is empty without a network.
   void show_address(const std::string &name, const std::string &ip, int hue);
   void hide_overlay();

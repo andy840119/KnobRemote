@@ -6,8 +6,10 @@
 #include <initializer_list>
 
 #include "../components/knob_remote/battery.h"
+#include "../components/knob_remote/battery_guard.h"
 
 using esphome::knob_remote::Battery;
+using esphome::knob_remote::BatteryGuard;
 
 int main() {
   int failures = 0;
@@ -76,6 +78,34 @@ int main() {
     }
     last = battery.percent();
   }
+  // When the device warns and turns off, with one voltage every 10 s
+  auto check_guard = [&](const char *name, std::initializer_list<float> voltages, BatteryGuard::Level level) {
+    Battery battery;
+    battery.set_range({2.6f, 4.2f});  // that of the user must not change anything
+    BatteryGuard guard;
+    uint32_t now = UINT32_MAX - 25000;  // the clock starts again in between
+    for (const float voltage : voltages) {
+      battery.set_voltage(voltage);
+      guard.update(battery, now);
+      now += 10000;
+    }
+    if (guard.level() == level)
+      return;
+    printf("FAIL %s: level %d\n", name, static_cast<int>(guard.level()));
+    failures++;
+  };
+  using Level = BatteryGuard::Level;
+  check_guard("normal", {3.7f, 3.7f, 3.7f, 3.7f, 3.7f}, Level::OK);
+  check_guard("low for a moment", {3.45f, 3.45f, 3.6f, 3.45f, 3.45f, 3.45f}, Level::OK);
+  check_guard("low", {3.45f, 3.45f, 3.45f, 3.45f}, Level::LOW);
+  check_guard("low, and a little more", {3.45f, 3.45f, 3.45f, 3.45f, 3.55f}, Level::LOW);
+  check_guard("empty for less than 30 s", {3.4f, 3.4f, 3.4f, 3.4f, 3.25f, 3.25f, 3.25f}, Level::LOW);
+  check_guard("empty", {3.3f, 3.3f, 3.3f, 3.3f}, Level::EMPTY);
+  check_guard("empty, and the screen is off", {3.25f, 3.25f, 3.25f, 3.25f, 3.38f}, Level::EMPTY);
+  check_guard("empty, and recovered", {3.25f, 3.25f, 3.25f, 3.25f, 3.45f}, Level::LOW);
+  check_guard("empty, then USB", {3.25f, 3.25f, 3.25f, 3.25f, 4.7f}, Level::OK);
+  check_guard("USB, then empty for a moment", {4.7f, 3.25f, 3.25f, 3.25f}, Level::OK);
+  check_guard("no battery", {1.0f, 1.0f, 1.0f, 1.0f, 1.0f}, Level::OK);
   printf("%d failures\n", failures);
   return failures != 0;
 }
