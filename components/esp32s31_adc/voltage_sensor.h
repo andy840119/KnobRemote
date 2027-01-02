@@ -22,6 +22,7 @@ class VoltageSensor : public sensor::Sensor, public PollingComponent {
 
  protected:
   esp_err_t start_();
+  esp_err_t read_(int *raw);
 
   int pin_{0};
   int samples_{8};
