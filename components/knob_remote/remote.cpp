@@ -38,6 +38,8 @@ static constexpr uint32_t TURN_GAP_MS = 500;
 /// When the screen can turn off. The web page has the same choices. 0: never
 static constexpr uint32_t TIMEOUTS_S[] = {15, 30, 60, 300, 0};
 static constexpr uint32_t WAKE_IGNORE_MS = 400;
+static constexpr uint32_t BATTERY_LOW_MS = 4000;   ///< how long the warnings are shown
+static constexpr uint32_t BATTERY_EMPTY_MS = 6000;
 static constexpr uint32_t ADDED_MS = 1000;  ///< how long the time that was added to a timer is shown
 static constexpr uint32_t ALERT_PAUSE_MS = 800;  ///< before the sound is repeated, with the time that the speaker needs
 static constexpr uint32_t TRY_VOLUME_MS = 300;  ///< without a turn, until the new volume can be heard
@@ -168,16 +170,73 @@ void Remote::loop(uint32_t now) {
   if ((this->overlay_ == Overlay::TURN || this->overlay_ == Overlay::FLASH) &&
       static_cast<int32_t>(now - this->close_at_) >= 0)
     this->close_overlay_();
+  this->loop_battery_(now);
   if (this->paused_)
     this->last_input_ = now;  // the screen stays on
   this->loop_night_(now);
   const uint32_t timeout = this->timeout_s_() * 1000;
-  if (this->screen_on_ && timeout > 0 && this->overlay_ != Overlay::HOLD && now - this->last_input_ > timeout) {
-    this->screen_on_ = false;
-    if (this->on_screen_)
-      this->on_screen_(false);
-    this->backlight_.fade(0);
+  if (this->screen_on_ && timeout > 0 && this->overlay_ != Overlay::HOLD && now - this->last_input_ > timeout)
+    this->turn_screen_off_();
+}
+
+void Remote::turn_screen_off_() {
+  this->screen_on_ = false;
+  if (this->on_screen_)
+    this->on_screen_(false);
+  this->backlight_.fade(0);
+}
+
+/// Warns once when the battery gets low, and again before the device turns off. It never turns the screen on for that,
+/// because it could be night. A low battery is then shown when somebody uses the device.
+void Remote::loop_battery_(uint32_t now) {
+  using Level = BatteryGuard::Level;
+  if (this->battery_ == nullptr)
+    return;
+  this->battery_guard_.update(*this->battery_, now);
+  const bool must_turn_off = this->must_turn_off_();
+  const Level level = must_turn_off ? Level::EMPTY : std::min(this->battery_guard_.level(), Level::LOW);
+  if (!this->screen_on_) {
+    this->warned_ = std::min({this->warned_, level, Level::LOW});  // an empty one is shown each time it turns on
+    return;
   }
+  if (level < this->warned_) {  // USB was plugged in
+    if (this->overlay_ == Overlay::BATTERY)
+      this->close_overlay_();
+    this->warned_ = level;
+  }
+  if (level > this->warned_) {
+    if (this->paused_) {  // a test has the screen
+      if (must_turn_off)
+        this->turn_screen_off_();
+      return;
+    }
+    // A low battery can wait until nothing else is open. Turning off cannot.
+    if (!must_turn_off && (this->shade_open_ || this->overlay_ != Overlay::NONE))
+      return;
+    this->close_overlay_();
+    this->close_shade_();
+    this->gestures_.ignore_until_release();
+    this->overlay_ = Overlay::BATTERY;
+    this->warned_ = level;
+    this->warned_at_ = this->last_input_ = now;
+    this->vibrate_(true);
+    this->screens_.show_battery_warning(must_turn_off);
+    return;
+  }
+  if (must_turn_off && now - this->warned_at_ >= BATTERY_EMPTY_MS) {  // whatever is on the screen now
+    this->close_overlay_();
+    this->turn_screen_off_();
+  } else if (this->overlay_ == Overlay::BATTERY && !must_turn_off && now - this->warned_at_ >= BATTERY_LOW_MS) {
+    this->close_overlay_();
+  }
+}
+
+bool Remote::dismiss_battery_() {
+  if (this->overlay_ != Overlay::BATTERY)
+    return false;
+  if (!this->must_turn_off_())
+    this->close_overlay_();
+  return true;
 }
 
 void Remote::pause() {
@@ -973,7 +1032,7 @@ void Remote::close_shade_() {
 }
 
 void Remote::show_shade(const std::string &item_id) {
-  if (this->overlay_ == Overlay::TIME_IS_UP)
+  if (this->overlay_ == Overlay::TIME_IS_UP || (this->overlay_ == Overlay::BATTERY && this->must_turn_off_()))
     return;  // the user has to see it
   this->wake_();
   this->gestures_.ignore_until_release();
@@ -1448,7 +1507,7 @@ void Remote::turned(int steps) {
   if (new_turn)
     this->limit_ = 0;
 
-  if (this->overlay_ == Overlay::TIME_IS_UP)
+  if (this->overlay_ == Overlay::TIME_IS_UP || this->dismiss_battery_())
     return;
   if (this->overlay_ == Overlay::COUNTDOWN) {
     Countdown &countdown = this->countdown_();
@@ -1538,6 +1597,8 @@ void Remote::on_tap(int x, int y) {
     this->stop_alert_();
     return;
   }
+  if (this->dismiss_battery_())
+    return;
   if (this->overlay_ == Overlay::COUNTDOWN) {
     // Also in Knob UX: there is no other way to cancel, and nobody does that without looking
     if (this->screens_.overlay_part_at(x, y) != OverlayPart::BUTTON) {
@@ -1625,6 +1686,8 @@ void Remote::on_hold(int x, int y) {
     this->stop_alert_();
     return;
   }
+  if (this->dismiss_battery_())
+    return;
   if (this->overlay_ == Overlay::COUNTDOWN) {
     this->hold_time_(this->screens_.time_field_at(x, y));
     return;
@@ -1677,6 +1740,8 @@ void Remote::on_swipe(Direction direction) {
     this->stop_alert_();
     return;
   }
+  if (this->dismiss_battery_())
+    return;
   if (this->overlay_ != Overlay::NONE && this->overlay_ != Overlay::FLASH) {
     if (direction == Direction::UP && this->overlay_ == Overlay::COUNTDOWN) {
       this->leave_timer_();

@@ -8,7 +8,7 @@ import json
 import subprocess
 import sys
 
-from test_simulator import ENV, FakeHomeAssistant, drag, flick, main, press, release, tap, turn, web
+from test_simulator import BATTERY, ENV, FakeHomeAssistant, drag, flick, main, press, release, tap, turn, web
 
 NOODLES, FREE, EGG = "s2", "s3", "s4"
 
@@ -270,6 +270,26 @@ async def run(program, shots):
     await asyncio.sleep(0.4)
     check("the next one is used", (await system())["vibration"], False)
     check("nothing is sent to Home Assistant", ha.take(), [])
+
+    # ---- A low battery: the warning, and the one before the device turns off
+    await web("/api/config", settings([{"id": "s1", "type": "vibration"}]))
+    BATTERY.write_text("3.45")
+    await asyncio.sleep(32)
+    await shot("battery-low")
+    await flick(0, 100)
+    await shot("battery-low-closed")  # an input only closes it
+    BATTERY.write_text("3.25")
+    await asyncio.sleep(32)
+    await tap(180, 180)
+    await shot("battery-empty")  # and not this one
+    await asyncio.sleep(5)
+    await shot("battery-empty-off")
+    await tap(180, 180)
+    await shot("battery-empty-again")
+    BATTERY.write_text("4.7")
+    await asyncio.sleep(1.5)
+    await shot("battery-usb")
+    BATTERY.unlink()
     await web("/api/config", settings(SHADE))
     return failures
 

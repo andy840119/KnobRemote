@@ -25,6 +25,12 @@
       "volume": "Volume {value}"
     }
   },
+  "battery": {
+    "low": "Low",
+    "charge": "Charge the battery",
+    "empty": "Empty",
+    "turning_off": "Turning off. Charge it"
+  },
   "timer": {
     "title": "Timer",
     "running": "Running",

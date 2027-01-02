@@ -898,6 +898,17 @@ void Screens::show_time_is_up(const std::string &name) {
   this->overlay_.enter();
 }
 
+void Screens::show_battery_warning(bool is_empty) {
+  this->open_overlay_(true);
+  this->overlay_.set_tone({.hue = style::HUE_DANGER});
+  this->overlay_.add<MiddleStatus>()->set({.hue = style::HUE_DANGER,
+                                           .icon = this->canvas_.glyph(is_empty ? "power-plug-off" : "power-plug"),
+                                           .text = tr(is_empty ? Text::BATTERY_EMPTY : Text::BATTERY_LOW)});
+  this->canvas_.label(this->overlay_.middle(), this->canvas_.text_s,
+                      tr(is_empty ? Text::BATTERY_TURNING_OFF : Text::BATTERY_CHARGE), style::text(), C, 316, 230);
+  this->overlay_.enter();
+}
+
 void Screens::show_address(const std::string &name, const std::string &ip, int hue) {
   this->open_overlay_(true);
   this->overlay_.set_tone({.hue = hue});

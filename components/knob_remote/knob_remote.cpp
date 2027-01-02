@@ -117,6 +117,7 @@ void KnobRemote::setup() {
   this->setup_light_sleep_();
 #endif
   this->standby_.setup(this->lvgl_);
+  this->remote_.set_can_turn_off(this->can_deep_sleep_());
   this->loop_interval_ = App.get_loop_interval();
   this->web_.setup();
 }
@@ -136,6 +137,7 @@ void KnobRemote::loop() {
   this->remote_.loop(now);
   this->backlight_.loop();
   this->standby_.loop(now);
+  this->loop_deep_sleep_(now);
   if (this->tests_.is_active())
     this->gestures_.loop(now);
   if (this->tests_.is_active() && this->tests_.is_timed_out(now))
@@ -156,6 +158,24 @@ void KnobRemote::loop() {
   // enough, and unlike a loop without a rest it leaves time to other tasks, and the processor is not always busy.
   const bool fast = this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS;
   this->set_loop_interval_(this->standby_.is_resting() ? RESTING_LOOP_MS : fast ? 1 : this->loop_interval_);
+}
+
+/// Only some pins of a chip can end its deep sleep
+bool KnobRemote::can_deep_sleep_() const {
+#if defined(USE_ESP32) && defined(USE_SENSOR)
+  return this->deep_sleep_ != nullptr && this->deep_sleep_->is_possible();
+#elif defined(USE_HOST)
+  return true;  // the simulator only shows the screens
+#else
+  return false;
+#endif
+}
+
+void KnobRemote::loop_deep_sleep_(uint32_t now) {
+#if defined(USE_ESP32) && defined(USE_SENSOR)
+  if (this->standby_.is_resting() && this->can_deep_sleep_() && this->remote_.wants_to_turn_off())
+    this->deep_sleep_->start();
+#endif
 }
 
 void KnobRemote::set_loop_interval_(uint32_t ms) {

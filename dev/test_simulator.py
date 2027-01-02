@@ -26,6 +26,8 @@ WEB = "http://localhost:8097"
 ENV = {**os.environ, "DISPLAY": DISPLAY, "KNOB_REMOTE_PORT": "8097"}
 SD_CARD = tempfile.mkdtemp(prefix="knobremote-sd-")  # the folder that is the SD card of the simulator
 ENV["KNOB_REMOTE_SD"] = SD_CARD
+BATTERY = Path(SD_CARD + "-battery")  # with the voltage, if it is not the usual one of the simulator
+ENV["KNOB_REMOTE_BATTERY"] = str(BATTERY)
 LIGHT, FAN, SCRIPT = "light.bedroom", "switch.fan", "script.movie_mode"
 
 
@@ -893,6 +895,7 @@ async def main(run, after_restart):
             device.kill()
             screen.terminate()
             shutil.rmtree(SD_CARD, ignore_errors=True)
+            BATTERY.unlink(missing_ok=True)
             if shots:
                 (shots / "log.txt").write_text(Path(f"{folder}/log.txt").read_text())
     print(f"{len(failures)} failed" if failures else "All passed")
