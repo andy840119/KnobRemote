@@ -23,6 +23,9 @@ static constexpr uint32_t LIBRARY_ANSWER_MS = 250;  ///< the page asks about as 
 static constexpr uint32_t MEASURING_ANSWER_MS = 2000;  ///< for a movement without an end
 static constexpr uint32_t DEBUG_ANSWER_MS = 1000;  ///< the page asks about as often
 
+/// While the screen is off. The chip sleeps in between, and the network and the pins of the input wake it sooner.
+static constexpr uint32_t RESTING_LOOP_MS = 100;
+
 // ---------------- Setup and loop ----------------
 
 void KnobRemote::setup() {
@@ -110,8 +113,12 @@ void KnobRemote::setup() {
     this->save_battery_seen_();
     this->use_host_name_();
   });
+#ifdef KNOB_REMOTE_LIGHT_SLEEP
+  this->setup_light_sleep_();
+#endif
   this->standby_.setup(this->lvgl_);
   this->remote_.set_can_turn_off(this->can_deep_sleep_());
+  this->loop_interval_ = App.get_loop_interval();
   this->web_.setup();
 }
 
@@ -147,7 +154,10 @@ void KnobRemote::loop() {
     if (this->debug_.is_redrawing())  // there is always a next picture
       lv_obj_invalidate(this->lvgl_->get_screen_active());
   }
-  this->set_fast_loop_(this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS);
+  // ESPHome rests for up to 16 ms between two loops, which would make some pictures of an animation late. 1 ms is short
+  // enough, and unlike a loop without a rest it leaves time to other tasks, and the processor is not always busy.
+  const bool fast = this->has_finger_ || now - this->picture_at_ <= ANIMATION_END_MS;
+  this->set_loop_interval_(this->standby_.is_resting() ? RESTING_LOOP_MS : fast ? 1 : this->loop_interval_);
 }
 
 /// Only some pins of a chip can end its deep sleep
@@ -168,19 +178,41 @@ void KnobRemote::loop_deep_sleep_(uint32_t now) {
 #endif
 }
 
-/// ESPHome rests for up to 16 ms between two loops, which would make some pictures of an animation late. This is
-/// short enough, and unlike a loop without a rest it leaves time to other tasks, and the processor is not always busy.
-void KnobRemote::set_fast_loop_(bool fast) {
-  if (fast == (this->loop_interval_ != 0))
-    return;
-  if (fast) {
-    this->loop_interval_ = std::max<uint32_t>(App.get_loop_interval(), 1);
-    App.set_loop_interval(1);
-  } else {
-    App.set_loop_interval(this->loop_interval_);
-    this->loop_interval_ = 0;
-  }
+void KnobRemote::set_loop_interval_(uint32_t ms) {
+  if (ms != App.get_loop_interval())
+    App.set_loop_interval(ms);
 }
+
+#ifdef KNOB_REMOTE_LIGHT_SLEEP
+/// ESPHome keeps the interrupt of a touchscreen to itself, but the pin has to be watched in another way meanwhile
+struct TouchInterrupt : touchscreen::Touchscreen {
+  static touchscreen::TouchscreenInterrupt *of(touchscreen::Touchscreen *touchscreen) {
+    return &(touchscreen->*&TouchInterrupt::store_);
+  }
+};
+
+void KnobRemote::setup_light_sleep_() {
+  if (this->resting_knob_ == nullptr || this->touch_pin_ < 0)
+    return;  // something could not wake the device, so the chip does not sleep
+  this->standby_.add_wake_pin(this->resting_knob_->right_pin());
+  this->standby_.add_wake_pin(this->resting_knob_->left_pin());
+  this->standby_.add_wake_pin(this->touch_pin_);
+  this->standby_.set_on_watch([this](bool watching) {
+    if (watching) {
+      this->resting_knob_->rest();
+      return;
+    }
+    this->resting_knob_->resume();
+    const auto pin = static_cast<gpio_num_t>(this->touch_pin_);
+    auto *interrupt = TouchInterrupt::of(this->touchscreen_);
+    gpio_set_intr_type(pin, GPIO_INTR_NEGEDGE);
+    gpio_isr_handler_add(pin, reinterpret_cast<gpio_isr_t>(touchscreen::TouchscreenInterrupt::gpio_intr), interrupt);
+    gpio_intr_enable(pin);
+    interrupt->touched = true;  // look for the finger that woke the device
+  });
+  this->standby_.set_on_wake([this]() { this->remote_.wake_up(); });
+}
+#endif
 
 // ---------------- Status and tests ----------------
 

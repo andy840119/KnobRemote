@@ -77,6 +77,8 @@ class Remote final : public GestureListener {
 
   /// The battery is empty, and the user was told. Also during a timer, because more would damage the battery.
   bool wants_to_turn_off() const { return this->must_turn_off_() && !this->screen_on_; }
+  /// Something moved while nobody read the knob and the touchscreen. Like any first input, it only turns the screen on.
+  void wake_up();
   void turned(int steps);
   void touched(int x, int y, uint32_t now);
   void released(uint32_t now) { this->gestures_.release(now); }
@@ -300,6 +302,7 @@ class Remote final : public GestureListener {
   uint32_t last_turn_{0};
   uint32_t last_input_{0};
   uint32_t ignore_turns_until_{0};
+  uint32_t ignore_touches_until_{0};
   bool screen_on_{true};
   bool can_turn_off_{false};
   BatteryGuard battery_guard_;

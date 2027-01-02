@@ -34,6 +34,17 @@ bool KnobSensor::Line::setup() {
          pcnt_unit_clear_count(this->counter) == ESP_OK && pcnt_unit_start(this->counter) == ESP_OK;
 }
 
+/// A running counter keeps the chip awake
+void KnobSensor::Line::run(bool on) {
+  if (on) {
+    pcnt_unit_enable(this->counter);
+    pcnt_unit_start(this->counter);
+  } else {
+    pcnt_unit_stop(this->counter);
+    pcnt_unit_disable(this->counter);
+  }
+}
+
 bool KnobSensor::Line::is_low() const { return gpio_get_level(static_cast<gpio_num_t>(this->pin)) == 0; }
 
 bool KnobSensor::Line::has_pulsed() {
@@ -63,6 +74,23 @@ void KnobSensor::setup() {
     return;
   }
   this->publish_state(0);
+}
+
+void KnobSensor::rest() {
+  if (this->is_failed())
+    return;
+  esp_timer_stop(this->timer_);
+  this->right_.run(false);
+  this->left_.run(false);
+}
+
+void KnobSensor::resume() {
+  if (this->is_failed())
+    return;
+  this->switch_ = {};  // the movement that woke the device is not a step
+  this->right_.run(true);
+  this->left_.run(true);
+  esp_timer_start_periodic(this->timer_, SAMPLE_US);
 }
 
 void KnobSensor::loop() {

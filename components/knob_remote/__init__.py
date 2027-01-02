@@ -74,6 +74,7 @@ CONF_TE_PIN = "te_pin"
 CONF_TIME_ID = "time_id"
 CONF_TEST_PINS = "test_pins"
 CONF_TOUCHSCREEN_ID = "touchscreen_id"
+CONF_TOUCH_PIN = "touch_pin"
 CONF_VIBRATION = "vibration"
 
 knob_remote_ns = cg.esphome_ns.namespace("knob_remote")
@@ -126,6 +127,9 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(CONF_TOUCHSCREEN_ID): cv.use_id(touchscreen.Touchscreen),
             cv.GenerateID(CONF_ICON_DATA_ID): cv.declare_id(Icon),
             cv.GenerateID(CONF_PAGE_DATA_ID): cv.declare_id(cg.uint8),
+            # The interrupt pin of the touchscreen, which is low when it is touched. A plain number, because the pin
+            # belongs to the touchscreen. Without it, the chip does not sleep while the screen is off.
+            cv.Optional(CONF_TOUCH_PIN): cv.All(cv.only_on_esp32, _gpio_number),
             cv.Optional(CONF_KNOB): cv.use_id(sensor.Sensor),
             cv.Required(CONF_FONTS): cv.Schema(
                 {
@@ -257,8 +261,12 @@ async def to_code(config):
     if CORE.is_esp32:
         # Counts the time of each task, so that the debug menu can show how busy the processor is
         esp32.add_idf_sdkconfig_option("CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS", True)
+        # Tells what woke the chip. Only has an effect with `enable_light_sleep` of esp32_power_management.
+        esp32.add_idf_sdkconfig_option("CONFIG_PM_LIGHT_SLEEP_CALLBACKS", True)
     cg.add(var.set_lvgl(await cg.get_variable(config[CONF_LVGL_ID])))
     cg.add(var.set_touchscreen(await cg.get_variable(config[CONF_TOUCHSCREEN_ID])))
+    if CONF_TOUCH_PIN in config:
+        cg.add(var.set_touch_pin(config[CONF_TOUCH_PIN]))
     if CONF_KNOB in config:
         knob = await cg.get_variable(config[CONF_KNOB])
         cg.add(var.set_knob(knob))

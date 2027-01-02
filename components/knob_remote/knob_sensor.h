@@ -25,6 +25,9 @@ class KnobSensor final : public sensor::Sensor, public Component {
     this->right_.pin = right;
     this->left_.pin = left;
   }
+  /// Stops reading the lines, so that the chip can sleep. What happens meanwhile is not counted.
+  void rest();
+  void resume();
   int right_pin() const { return this->right_.pin; }
   int left_pin() const { return this->left_.pin; }
   void setup() override;
@@ -39,6 +42,7 @@ class KnobSensor final : public sensor::Sensor, public Component {
     int count{0};
 
     bool setup();
+    void run(bool on);
     bool is_low() const;
     /// True when the line went low since the last call
     bool has_pulsed();
