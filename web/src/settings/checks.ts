@@ -17,7 +17,6 @@ export const ERRORS: Partial<Record<string, string>> = {
   too_many_pages: t("validation.too_many_pages"),
   type_unknown: t("validation.type_unknown"),
   too_many_shade_items: t("validation.too_many_shade_items"),
-  battery_invalid: t("validation.battery_invalid"),
   time_missing: t("validation.time_missing"),
   timer_steps_invalid: t("validation.timer_steps_invalid"),
   json_invalid: t("validation.json_invalid"),
@@ -27,12 +26,6 @@ export const ERRORS: Partial<Record<string, string>> = {
 };
 
 export const validHostName = (name: string) => name.length <= 31 && /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(name);
-/** As in config.cpp */
-export function batteryError() {
-  const { battery_empty: empty, battery_full: full } = store.config.system;
-  if (!store.device.use_adc_battery_calculator || (empty === undefined && full === undefined)) return false;
-  return empty === undefined || full === undefined || empty < 2500 || full > 4400 || full < empty + 100;
-}
 const ID_PATTERN = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const domain = (id: string) => id.split(".")[0];
 

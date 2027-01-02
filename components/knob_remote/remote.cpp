@@ -224,12 +224,6 @@ void Remote::use_config_(std::unique_ptr<Config> config) {
   this->screens_.use_theme(this->config_->light);
   this->brightness_control_.name = tr(Text::SETTINGS_SCREEN_BRIGHTNESS);
   this->volume_control_.name = tr(Text::SETTINGS_VOLUME);
-  if (this->battery_ != nullptr) {
-    Battery::Range range = this->battery_->default_range();
-    if (this->config_->battery_full_mv != 0)
-      range = {.empty = this->config_->battery_empty_mv / 1000.0f, .full = this->config_->battery_full_mv / 1000.0f};
-    this->battery_->set_range(range);
-  }
   this->close_shade_();
   this->timer_ = nullptr;
   this->find_shade_items_();

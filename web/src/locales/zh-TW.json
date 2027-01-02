@@ -316,17 +316,14 @@
   },
   "system": {
     "battery": {
-      "description": "裝置會自動記住用電池時量過的最高和最低電壓。充飽後拔掉 USB，用到裝置自己關機，再接上 USB 回來這裡填入。",
-      "voltage_full": "100% 的電壓（V）",
-      "voltage_empty": "0% 的電壓（V）",
-      "clear_record": "清除紀錄（換電池時）",
-      "accuracy": "電壓大約每 10 秒量一次。中間的電量照鋰電池的放電曲線計算，不是照比例。",
       "on_usb": "現在用 USB 供電，量不到電池。請拔掉 USB。",
-      "no_record": "還沒有紀錄",
       "now": "現在 {volts} V，裝置顯示 {percent}%",
       "now_level": "現在 {percent}%",
-      "use_highest": "填入最高紀錄 {volts} V",
-      "use_lowest": "填入最低紀錄 {volts} V"
+      "seems_wrong": "電量不準？",
+      "not_calibrated": "還沒有校正，電量是照一般的鋰電池估算。每顆電池的電壓變化不同，覺得不準時，可以完整放電一次來校正。",
+      "calibrated": "已經用這顆電池校正過。換電池，或用久了又變得不準時，可以再校正一次。",
+      "calibrating": "正在校正。打開電池測試可以看進度或取消。",
+      "open_test": "前往電池測試"
     },
     "timer": {
       "unit_minutes": "分鐘",
@@ -425,7 +422,6 @@
   "validation": {
     "type_unknown": "這個版本不支援這種元件",
     "too_many_shade_items": "下拉欄最多 10 個項目",
-    "battery_invalid": "電壓要在 2.5 到 4.4 V 之間，而且 100% 至少比 0% 高 0.1 V",
     "time_missing": "時間要大於 0",
     "timer_steps_invalid": "每一段的時間要比前一段長，而且每格不能比這一段長。最長 24 小時",
     "json_invalid": "設定檔的格式不對",
@@ -519,7 +515,28 @@
       "level": "估計電量",
       "about_percent": "約 {percent}%",
       "description": "插著 USB 時，量到的是 USB 的電壓（約 4.6 V），看不到電池。要測電池，請接上電池並拔掉 USB，數字應該在 3.3–4.2 V 之間。",
-      "accuracy": "電量是用電壓估算的，亮度或音量高時會偏低。這塊板子讀不到是否正在充電。"
+      "accuracy": "電量是用電壓估算的，亮度或音量高時會偏低。這塊板子讀不到是否正在充電。",
+      "calibration": "完整放電校正",
+      "calibration_description": "鋰電池的電壓不是直線下降：中間很平，快沒電時才急速下降。實際放電一次，就能知道這顆電池在每個電壓還剩多少電。",
+      "unplug": "充飽後拔掉 USB",
+      "calibrating": "校正中 {time}",
+      "calibration_steps": "1. 插著 USB 充飽。這塊板子讀不到是否充飽，請多充一段時間。\n2. 按「開始校正」，再拔掉 USB。已經充飽並拔掉 USB 時，也可以直接開始。\n3. 放著等它用完，通常要好幾個小時。螢幕會一直亮著，不能操作家電，倒數計時也要等結束才會響。可以關掉這個網頁。\n4. 降到 {volts} 時會自動結束並儲存，不會把電池放到更低。之後請盡快插上 USB。",
+      "start": "開始校正",
+      "cancel": "取消校正",
+      "forget": "清除校正（換電池時）",
+      "not_calibrated": "還沒有校正，電量是照一般的鋰電池估算。",
+      "calibrated": "已經校正，從充飽到用完是 {time}。",
+      "charging": "請充飽後拔掉 USB，拔掉後就開始計時。已經等了 {time}。",
+      "discharging": "放電中，已經 {time}。降到 {volts} 時結束，期間請不要插上 USB。",
+      "not_full": "沒有完成：拔掉 USB 後電壓太低，電池還沒有充飽。請充久一點再試。",
+      "usb_came_back": "沒有完成：放電時插上了 USB。請充飽後重新開始。",
+      "restarted": "上次的校正沒有完成，因為裝置中途關機或重新啟動。請充飽後重新開始。",
+      "ended": "電池校正已經結束。請插上 USB 充電，再打開電池測試看結果。",
+      "calibrating_description": "裝置正在校正電池，所以不能換到其他測試。離開這一頁或關閉網頁，校正仍會繼續。",
+      "curve": "從充飽到用完的電壓",
+      "curve_description": "橫軸是剩下的電量，縱軸是電壓。移到線上可以看數值。",
+      "curve_point": "剩下 {percent}% 時是 {volts} V",
+      "hours_and_minutes": "{hours} 小時 {minutes} 分鐘"
     },
     "display": {
       "no_limit": "不限制",

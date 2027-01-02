@@ -82,6 +82,7 @@ void KnobRemote::setup() {
   this->tests_.set_vibration(
       this->motor_.get(), [this](bool strong) { this->run_vibration_(strong); }, [this]() { this->save_motor_(); });
   this->tests_.set_on_sending_changed([this]() { this->debug_.forget(); });
+  this->tests_.set_on_calibration([this]() { this->save_battery_(); });
   this->tests_.setup();
 
   this->web_.set_answer(Web::TEST, this->tests_.to_json());
@@ -102,15 +103,20 @@ void KnobRemote::setup() {
   if (this->frame_.picture() != nullptr)
     this->web_.set_screen(this->frame_.picture(), this->frame_.picture_size());
   if (this->use_adc_battery_calculator_) {
-    this->battery_preference_ = global_preferences->make_preference<Battery::Seen>(fnv1_hash("knob_remote_battery"));
-    if (this->battery_preference_.load(&this->battery_saved_))
-      this->remote_.battery()->set_seen(this->battery_saved_);
+    this->battery_preference_ = global_preferences->make_preference<SavedBattery>(fnv1_hash("knob_remote_battery_curve"));
+    SavedBattery saved;
+    if (this->battery_preference_.load(&saved)) {
+      this->tests_.battery().set_curve(saved.curve);
+      if (saved.is_calibrating) {
+        this->tests_.calibration().set_restarted();
+        this->save_battery_();
+      }
+    }
   }
   this->set_status_();
   this->web_.set_on_command(Web::STATUS, [this](const std::string &command) { this->on_status_command_(command); });
   this->set_interval("status", 1000, [this]() {
     this->set_status_();
-    this->save_battery_seen_();
     this->use_host_name_();
   });
 #ifdef KNOB_REMOTE_LIGHT_SLEEP
@@ -225,12 +231,8 @@ void KnobRemote::set_status_() {
   if (this->use_adc_battery_calculator_) {
     if (battery->state() == Battery::State::BATTERY)
       doc["battery_mv"] = std::lround(battery->voltage() * 1000);
-    doc["battery_default_empty_mv"] = std::lround(battery->default_range().empty * 1000);
-    doc["battery_default_full_mv"] = std::lround(battery->default_range().full * 1000);
-    if (const Battery::Seen &seen = battery->seen(); seen.highest_mv != 0) {
-      doc["battery_lowest_mv"] = seen.lowest_mv;
-      doc["battery_highest_mv"] = seen.highest_mv;
-    }
+    doc["battery_calibrated"] = battery->curve().is_measured();
+    doc["battery_calibrating"] = this->tests_.is_calibrating();
   }
 #if defined(USE_ESP32) && defined(USE_WEBSERVER_OTA)
   doc["update"] = true;  // the page can send new firmware to /update
@@ -244,28 +246,17 @@ void KnobRemote::set_status_() {
   this->web_.set_answer(Web::STATUS, text);
 }
 
-/// In steps, because the flash wears out. At once, because the device turns off when the battery is empty.
-void KnobRemote::save_battery_seen_() {
-  static constexpr int STEP_MV = 10;
+void KnobRemote::save_battery_() {
   if (!this->use_adc_battery_calculator_)
     return;
-  const Battery::Seen &seen = this->remote_.battery()->seen();
-  if (std::abs(seen.highest_mv - this->battery_saved_.highest_mv) < STEP_MV &&
-      std::abs(seen.lowest_mv - this->battery_saved_.lowest_mv) < STEP_MV)
-    return;
-  this->battery_saved_ = seen;
-  this->battery_preference_.save(&this->battery_saved_);
-  global_preferences->sync();
+  const SavedBattery saved{.curve = this->tests_.battery().curve(), .is_calibrating = this->tests_.is_calibrating()};
+  if (!this->battery_preference_.save(&saved) || !global_preferences->sync())  // at once, the battery can be empty
+    ESP_LOGW(TAG, "The calibration of the battery could not be saved");
 }
 
 void KnobRemote::on_status_command_(const std::string &command) {
   if (command == "restart")
     this->set_timeout("restart", 500, []() { App.safe_reboot(); });  // after the answer
-  if (command == "battery reset" && this->use_adc_battery_calculator_) {
-    this->remote_.battery()->set_seen({});  // for another battery
-    this->save_battery_seen_();
-    this->set_status_();
-  }
   int volume;
   if (command == "shade close") {
     this->remote_.hide_shade();
@@ -311,8 +302,11 @@ void KnobRemote::use_host_name_() {
 }
 
 /// "start", "stop", or a command for the test that is shown, see Tests::on_command(). While testing, input is only
-/// shown, and nothing is sent to Home Assistant.
+/// shown, and nothing is sent to Home Assistant. The calibration of the battery goes on when the page is closed, so only
+/// its own command ends it.
 void KnobRemote::on_test_command_(const std::string &command) {
+  if (command == "stop" && this->tests_.is_calibrating())
+    return;
   if (command == "stop") {
     this->stop_test_();
   } else if (command != "start") {
@@ -361,6 +355,8 @@ void KnobRemote::answer_library_(uint32_t now) {
 }
 
 void KnobRemote::on_library_command_(const std::string &command) {
+  if (this->tests_.is_calibrating())
+    return;  // it would end, after hours
   const bool was_active = this->gallery_.is_active();
   this->gallery_.on_command(command);
   if (was_active && !this->gallery_.is_active())

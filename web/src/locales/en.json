@@ -316,17 +316,14 @@
   },
   "system": {
     "battery": {
-      "description": "The device keeps the highest and lowest voltage that it has measured on the battery. Charge it fully, unplug USB, use it until it turns off by itself, then plug USB in and come back here.",
-      "voltage_full": "Voltage at 100% (V)",
-      "voltage_empty": "Voltage at 0% (V)",
-      "clear_record": "Forget them (for another battery)",
-      "accuracy": "The voltage is measured about every 10 seconds. The levels between follow the curve of a lithium battery and are not in proportion.",
       "on_usb": "USB supplies the device now, so the battery cannot be measured. Unplug USB.",
-      "no_record": "Nothing measured yet",
       "now": "Now {volts} V, the device shows {percent}%",
       "now_level": "Now {percent}%",
-      "use_highest": "Use the highest so far, {volts} V",
-      "use_lowest": "Use the lowest so far, {volts} V"
+      "seems_wrong": "Does the level seem wrong?",
+      "not_calibrated": "Not calibrated. The level is estimated as for a usual lithium battery, but every battery is a bit different. If it seems wrong, run the battery down once to calibrate it.",
+      "calibrated": "Calibrated with this battery. Do it again for another battery, or when the level seems wrong after a long time.",
+      "calibrating": "The calibration is running. Open the battery test to follow or cancel it.",
+      "open_test": "Open the battery test"
     },
     "timer": {
       "unit_minutes": "min",
@@ -425,7 +422,6 @@
   "validation": {
     "type_unknown": "This version does not know this control",
     "too_many_shade_items": "The pull-down shade has no more than 10 items",
-    "battery_invalid": "The voltages have to be from 2.5 to 4.4 V, and the one for 100% at least 0.1 V above the one for 0%",
     "time_missing": "The time has to be above 0",
     "timer_steps_invalid": "Every part has to end after the one before it, and a step cannot be longer than its part. 24 hours at most",
     "json_invalid": "The settings have a wrong format",
@@ -519,7 +515,28 @@
       "level": "Estimated level",
       "about_percent": "About {percent}%",
       "description": "With USB plugged in, this is the voltage of USB (about 4.6 V) and not the one of the battery. To test the battery, connect it and unplug USB. It should be 3.3–4.2 V.",
-      "accuracy": "The level is estimated from the voltage, and is too low while the screen is bright or the sound is loud. This board does not tell whether it is charging."
+      "accuracy": "The level is estimated from the voltage, and is too low while the screen is bright or the sound is loud. This board does not tell whether it is charging.",
+      "calibration": "Calibration with a full discharge",
+      "calibration_description": "The voltage of a lithium battery does not fall in a straight line: it is nearly flat in the middle and drops quickly at the end. One full discharge shows how much is left at each voltage of this battery.",
+      "unplug": "Charge, then unplug",
+      "calibrating": "Calibrating {time}",
+      "calibration_steps": "1. Charge the battery fully over USB. This board does not tell when it is full, so give it some extra time.\n2. Press “Start”, then unplug USB. If it is already full and unplugged, just start.\n3. Leave it until the battery is empty, usually several hours. The screen stays on, home appliances cannot be controlled, and timers only ring after the end. You can close this page.\n4. It ends and saves by itself at {volts}, so the battery is not drained further. Plug USB in soon after that.",
+      "start": "Start",
+      "cancel": "Cancel the calibration",
+      "forget": "Forget the calibration (for another battery)",
+      "not_calibrated": "Not calibrated. The level is estimated as for a usual lithium battery.",
+      "calibrated": "Calibrated. From full to empty it took {time}.",
+      "charging": "Unplug USB once the battery is full. The time counts from then. Waiting for {time}.",
+      "discharging": "Discharging for {time}. It ends at {volts}. Do not plug USB in until then.",
+      "not_full": "Not finished: the voltage was too low after unplugging USB, so the battery was not full. Charge it longer and try again.",
+      "usb_came_back": "Not finished: USB was plugged in while discharging. Charge it fully and start again.",
+      "restarted": "The last calibration did not finish, because the device was turned off or restarted. Charge it fully and start again.",
+      "ended": "The calibration of the battery has ended. Plug USB in, then open the battery test to see the result.",
+      "calibrating_description": "The device is calibrating the battery, so other tests are not available. The calibration goes on when you leave or close this page.",
+      "curve": "Voltage from full to empty",
+      "curve_description": "Across: the level that is left. Up: the voltage. Point at the line for the values.",
+      "curve_point": "{volts} V at {percent}%",
+      "hours_and_minutes": "{hours} h {minutes} min"
     },
     "display": {
       "no_limit": "No limit",

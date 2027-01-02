@@ -1,6 +1,6 @@
 // One section for each test, chosen in the list. The device decides which one is shown, so every open page and the device agree.
 import { t } from "../common/i18n";
-import { readState, sendCommand, type State, type Tab } from "./api";
+import { isCalibrating, readState, sendCommand, type State, type Tab } from "./api";
 import { DEMO } from "../common/demo";
 import { $, choices, saveFile, svg } from "../common/dom";
 import { C, GREY, text } from "../common/drawing";
@@ -45,7 +45,7 @@ async function poll(id: number) {
     const state = await readState();
     if (!running || id !== run) return;
     if (!state.active) {
-      end(t("hardware_test.ended_by_device"));
+      end(t(isCalibrating(page.state) ? "hardware_test.battery.ended" : "hardware_test.ended_by_device"));
       return;
     }
     receive(state);
@@ -56,7 +56,8 @@ async function poll(id: number) {
   setTimeout(() => poll(id), isMeasuring() ? MEASURING_POLL_MS : POLL_MS);
 }
 
-async function start() {
+/** `tab` is the test to begin with. While a calibration runs, the device stays there. */
+async function start(tab?: Tab) {
   const id = ++run;
   running = true;
   seen = 0;
@@ -67,6 +68,7 @@ async function start() {
   draw();
   try {
     await sendCommand("start");
+    if (tab) await sendCommand(`show ${tab}`);
     poll(id);
   } catch {
     if (id === run) end(t("common.disconnected"));
@@ -112,6 +114,10 @@ function draw() {
   if (!s) return;
   const names = Object.fromEntries(s.tabs.map((tab) => [tab, TESTS[tab].name])) as Partial<Record<Tab, string>>;
   choices("test-tabs", names, s.tab, (tab) => send(`show ${tab}`), "tab");
+  const calibrating = isCalibrating(s);
+  for (const button of $("test-tabs").querySelectorAll("button")) button.disabled = calibrating && button.dataset.key !== s.tab;
+  $("test-stop").hidden = calibrating;  // only its own button ends it
+  $("test-note").textContent = t(calibrating ? "hardware_test.battery.calibrating_description" : "hardware_test.running_description");
   $("test-panel").setAttribute("aria-label", TESTS[s.tab].name);
   for (const part of document.querySelectorAll<HTMLElement>("[data-tab]")) part.hidden = part.dataset.tab !== s.tab;
   for (const test of tests) test.draw?.(s);
@@ -132,7 +138,7 @@ export function setupTests() {
   $("download").onclick = () => saveFile("knobremote-test.txt", new Blob([report()], { type: "text/plain" }));
   $("test-stop").onclick = stop;
   const button = $<HTMLButtonElement>("test-start");
-  button.onclick = start;
+  button.onclick = () => start();
   button.disabled = DEMO;
   if (DEMO) button.textContent = t("hardware_test.no_device");
 }
@@ -143,7 +149,10 @@ export function showTests() {
   draw();
 }
 
-/** Also ends a running test */
+/** For a button somewhere else, after showTests() */
+export const startTest = (tab: Tab) => start(tab);
+
+/** Also ends a running test, but not the calibration of the battery */
 export function hideTests() {
   $("hardware-test").hidden = true;
   stop();

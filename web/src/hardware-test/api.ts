@@ -34,7 +34,21 @@ export interface Battery {
   state: "unknown" | "battery" | "usb" | "implausible";
   mv?: number;
   percent?: number;
+  calibration: Calibration;
+  /** What the calibration has measured: the voltages at 100 %, 95 % and so on down to 0 %, and the time from full to empty */
+  curve?: { seconds: number; mv: number[] };
 }
+
+/** The states after `discharging` are results */
+export interface Calibration {
+  state: "idle" | "charging" | "discharging" | "done" | "not_full" | "usb" | "restarted";
+  /** Only while it runs: since USB was unplugged, or before that since the start */
+  seconds?: number;
+  /** It ends at this voltage, to protect the battery */
+  end_mv: number;
+}
+
+export const isCalibrating = (state: State | null) => ["charging", "discharging"].includes(state?.battery?.calibration.state ?? "");
 
 export type SdError = "no_card" | "card" | "format" | "write" | "read" | "content" | "remove";
 

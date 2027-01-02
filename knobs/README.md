@@ -68,7 +68,7 @@ adc_battery_calculator:
 ```
 
 `knob_remote` finds it by itself. The voltages can be from 2.5 V to 4.4 V. In your own file, write only the ones that
-you want to change. Voltages that you set on the web page (System > 電池) win over both. If you run the knob without a battery, you can leave the preset as it is, or take the battery out:
+you want to change. They are for a usual battery. If the level seems wrong, calibrate it in the battery test of the web page: that measures your own battery with a full discharge, and then counts instead of them. The discharge ends at `battery_empty_voltage`, which protects the battery. If you run the knob without a battery, you can leave the preset as it is, or take the battery out:
 
 ```yaml
 adc_battery_calculator: !remove
