@@ -10,6 +10,7 @@
 #include "frame.h"
 #include "gallery.h"
 #include "gesture.h"
+#include "knob_sensor.h"
 #include "motor.h"
 #include "remote.h"
 #include "standby.h"
@@ -37,6 +38,13 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void set_lvgl(lvgl::LvglComponent *lvgl) { this->lvgl_ = lvgl; }
 #ifdef USE_SENSOR
   void set_knob(sensor::Sensor *knob) { this->knob_ = knob; }
+#ifdef KNOB_REMOTE_LIGHT_SLEEP
+  /// The one of this component, which can rest while its pins only wake the device
+  void set_knob(KnobSensor *knob) {
+    this->knob_ = knob;
+    this->resting_knob_ = knob;
+  }
+#endif
   /// Called by the component `adc_battery_calculator`, which calculates the level from the voltage
   template<typename T> void set_battery_voltage(T *sensor, float empty, float full) {
     this->tests_.set_battery_voltage(sensor, empty, full);
@@ -47,7 +55,13 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
 #ifdef USE_TIME
   void set_time(time::RealTimeClock *time) { this->remote_.set_time(time); }
 #endif
-  void set_touchscreen(touchscreen::Touchscreen *touchscreen) { touchscreen->register_listener(this); }
+  void set_touchscreen(touchscreen::Touchscreen *touchscreen) {
+    touchscreen->register_listener(this);
+    this->touchscreen_ = touchscreen;
+  }
+  /// Its interrupt pin, which goes low when it is touched. With it and the pins of the knob, the chip can sleep while
+  /// the screen is off.
+  void set_touch_pin(int pin) { this->touch_pin_ = pin; }
   /// Send complete pictures. `te_pin` is the refresh signal of the screen, or nullptr.
   void set_complete_pictures(InternalGPIOPin *te_pin, bool from_bottom) {
     this->complete_pictures_ = true;
@@ -137,7 +151,8 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   void on_library_command_(const std::string &command);
   void answer_library_(uint32_t now);
   void set_library_answer_();
-  void set_fast_loop_(bool fast);
+  void setup_light_sleep_();
+  void set_loop_interval_(uint32_t ms);
   void answer_debug_(uint32_t now);
   void set_debug_answer_();
   void run_vibration_(bool strong);
@@ -147,7 +162,12 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   lvgl::LvglComponent *lvgl_{nullptr};
 #ifdef USE_SENSOR
   sensor::Sensor *knob_{nullptr};
+#ifdef KNOB_REMOTE_LIGHT_SLEEP
+  KnobSensor *resting_knob_{nullptr};
 #endif
+#endif
+  touchscreen::Touchscreen *touchscreen_{nullptr};
+  int touch_pin_{-1};
   int pulses_per_step_{1};
   float knob_position_{NAN};
   bool has_vibration_{false};
@@ -178,7 +198,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   uint32_t library_asked_at_{0};
   bool has_finger_{false};
   uint32_t pictures_{0}, picture_at_{0};  // the last new picture on the screen
-  uint32_t loop_interval_{0};             // of ESPHome, to go back to. 0: it is not changed
+  uint32_t loop_interval_{0};             // of ESPHome, from before this one changes it
   uint32_t debug_at_{0};                  // of the last answer for the page
 };
 
