@@ -168,6 +168,7 @@
     "vibration": {
       "short": "短震動",
       "long": "長震動",
+      "playing": "播放中",
       "checking": "檢查馬達中",
       "checked": "檢查完成"
     },

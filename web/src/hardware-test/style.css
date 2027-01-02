@@ -11,10 +11,30 @@
   #test-tabs { display: flex; overflow-x: auto; }
   #test-panel { grid-column: auto; }
 }
-#motor { margin-top: 20px; }
 .test table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
 .test th, .test td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
 .test th { font-size: 13px; color: var(--muted); }
 .test th + th, .test td + td { text-align: right; }
 .test input[type=range] { max-width: 400px; }
+#motor h2:not(:first-child) { margin-top: 24px; }
+#motor .effect { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 8px; margin-top: 8px; }
+#motor fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+#motor .custom { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+#motor .custom .effect { grid-template-columns: minmax(0, 1fr) 64px 64px; }
+#motor .custom .effect span { overflow-wrap: anywhere; }
+#motor .editor { margin: 8px 0 4px; padding-left: 12px; border-left: 3px solid var(--accent-soft); }
+.rotating .brake { display: none; }
+#custom-add { margin-top: 10px; }
+#motor .editor .step { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+#motor .editor .step label { display: flex; align-items: center; gap: 6px; }
+#motor .editor .step label > span { min-width: 44px; font-variant-numeric: tabular-nums; }
+#motor .editor .step input[type=range] { width: 140px; }
+#motor .editor input:not([type=range]) { font: inherit; color: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); min-width: 0; }
+#motor .editor .step input[type=number] { width: 72px; }
+#motor .editor .step button { margin-left: auto; }
 #log { height: 330px; overflow: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; margin: 0; white-space: pre-wrap; }
+.recording { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.wave { display: block; width: 100%; margin-top: 6px; }
+.wave rect { fill: var(--accent-soft); }
+.wave polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#recording { margin-top: 24px; }

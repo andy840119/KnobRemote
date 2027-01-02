@@ -153,7 +153,7 @@ class KnobRemote final : public Component, public touchscreen::TouchListener {
   bool has_vibration_{false};
   bool use_adc_battery_calculator_{false};
   std::unique_ptr<Motor> motor_;
-  ESPPreferenceObject motor_preference_;
+  ESPPreferenceObject motor_preference_, waveforms_preference_;
   ESPPreferenceObject battery_preference_;
   Battery::Seen battery_saved_;
   esphome::Trigger<bool> vibrate_trigger_;

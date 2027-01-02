@@ -63,8 +63,35 @@
           </div>
         </div>
         <div data-tab="vibration" hidden>
-          <div class="actions"><button id="vibrate-short" data-i18n="hardware_test.vibration.short"></button><button id="vibrate-long" data-i18n="hardware_test.vibration.long"></button></div>
-          <div id="motor" hidden></div>
+          <div class="actions" id="vibrate"><button id="vibrate-short" data-i18n="hardware_test.vibration.short"></button><button id="vibrate-long" data-i18n="hardware_test.vibration.long"></button></div>
+          <div id="motor" hidden>
+            <h2 data-i18n="hardware_test.vibration.motor"></h2>
+            <p id="motor-result" class="small" role="status"></p>
+            <fieldset id="motor-controls">
+            <div class="actions"><button id="motor-check" data-i18n="hardware_test.vibration.check"></button></div>
+            <div class="effect"><label for="motor-type" data-i18n="hardware_test.vibration.type"></label><select id="motor-type"></select><span id="motor-calibrated" class="muted small"></span></div>
+            <h2 data-i18n="hardware_test.vibration.used"></h2>
+            <p class="muted small" data-i18n="hardware_test.vibration.choose_description"></p>
+            <div class="effect"><label for="motor-short" data-i18n="hardware_test.vibration.short"></label><select id="motor-short"></select><button id="motor-short-play" data-i18n-aria-label="hardware_test.vibration.test_short" data-i18n="hardware_test.vibration.test"></button></div>
+            <div class="effect"><label for="motor-long" data-i18n="hardware_test.vibration.long"></label><select id="motor-long"></select><button id="motor-long-play" data-i18n-aria-label="hardware_test.vibration.test_long" data-i18n="hardware_test.vibration.test"></button></div>
+            <h2 data-i18n="hardware_test.vibration.custom_title"></h2>
+            <p class="muted small"><span data-i18n="hardware_test.vibration.custom_description"></span> <span id="swing"></span></p>
+            <div id="customs"></div>
+            <div class="actions"><button id="custom-add" data-i18n="hardware_test.vibration.add"></button></div>
+            <div id="recording" hidden>
+              <h2 data-i18n="hardware_test.vibration.record.title"></h2>
+              <p class="muted small" data-i18n="hardware_test.vibration.record.description"></p>
+              <div class="actions"><button id="record" data-i18n="hardware_test.vibration.record.start"></button></div>
+              <p id="record-message" class="small" role="status"></p>
+              <div id="recordings"></div>
+            </div>
+            <h2 data-i18n="hardware_test.vibration.file.title"></h2>
+            <p class="muted small" data-i18n="hardware_test.vibration.file.description"></p>
+            <div class="actions"><button id="export" data-i18n="hardware_test.vibration.file.export"></button><button id="import" data-i18n="hardware_test.vibration.file.import"></button><button id="import-undo" hidden data-i18n="hardware_test.vibration.file.undo"></button></div>
+            <input id="import-file" type="file" accept=".json,application/json" data-i18n-aria-label="hardware_test.vibration.file.choose" hidden>
+            <p id="file-message" class="small" role="status"></p>
+            </fieldset>
+          </div>
         </div>
         <div data-tab="speaker" hidden>
           <p class="muted small" data-i18n="hardware_test.speaker.description"></p>

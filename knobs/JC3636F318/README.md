@@ -5,6 +5,7 @@ The first supported board: a 1.8" round touch screen with a knob.
 | File | Content |
 | --- | --- |
 | [`config.yaml`](config.yaml) | The preset (ESPHome package) for this board |
+| [`vibration.md`](vibration.md) | The effects of the vibration chip, and how to make your own (in Chinese) |
 | [`examples/JC3636F318.yaml`](../../examples/JC3636F318.yaml) | A complete device configuration that uses the preset |
 
 **Status:** [Tested](../README.md#status). Most parts of the board are set up in the preset and were tested on it.

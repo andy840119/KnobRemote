@@ -4,6 +4,7 @@
 export type Tab = "knob" | "touch" | "display" | "vibration" | "speaker" | "microphone" | "lights" | "battery" | "sd_card";
 export type Direction = "left" | "right" | "up" | "down";
 export type MotorType = "linear" | "rotating";
+export type Brake = "off" | "normal" | "strong" | "manual";
 export type Pattern = "indicator" | "bar_x" | "bar_y" | "checker" | "lines" | "gradient" | "red" | "green" | "blue" | "white" | "black";
 export type Speed = "knob" | "slow" | "normal" | "fast";
 export type LightMode = "off" | "red" | "green" | "blue" | "white" | "one_by_one";
@@ -52,14 +53,38 @@ export interface Lights {
   current: number;
 }
 
-export interface Motor {
+/** A vibration made on the page: for each step the strength in % and the time in ms. Below 0 it pushes the other way. */
+export interface Custom {
+  name: string;
+  brake: Brake;
+  steps: [strength: number, ms: number][];
+}
+
+/** Numbers up to 123 are effects of the chip, from 128 on they are the custom ones */
+export interface Vibrations {
+  short: number;
+  long: number;
+  customs: Custom[];
+}
+
+/** The sound of a vibration, from -100 to 100 */
+export interface Recording {
+  state: "idle" | "recording" | "done" | "failed";
+  rate?: number;
+  loudness?: number;
+  samples?: number[];
+}
+
+export interface Motor extends Vibrations {
   ready: boolean;
   checking: boolean;
   result: "" | MotorType | "unknown" | "no_answer";
   type: MotorType;
   calibrated: boolean;
-  short: number;
-  long: number;
+  /** Whether the brake "manual" works */
+  can_push_back: boolean;
+  /** Only with microphones, and while this test is shown */
+  recording?: Recording;
   hz: number[];
 }
 

@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <iterator>
 
 #include "texts.h"
 
@@ -12,6 +14,7 @@
 namespace esphome::knob_remote {
 
 static const char *const TAG = "knob_remote.tests";
+static constexpr const char *BRAKE_KEYS[] = {"off", "normal", "strong", "manual"};  // as Waveform::Brake
 static constexpr uint32_t DISPLAY_ANSWER_MS = 100;
 #ifdef USE_SPEAKER
 static constexpr int TEST_VOLUME = 70;  ///< %, whatever the settings are
@@ -63,7 +66,9 @@ bool Tests::loop(uint32_t now) {
     this->changed_ = true;
   }
 #endif
-  if (this->microphones_.loop(now)) {
+  if (this->motor_recorder_.is_running()) {
+    this->changed_ |= this->motor_recorder_.loop(now);
+  } else if (this->microphones_.loop(now)) {
     this->ui_.refresh_microphones(this->microphones_);
     this->changed_ = true;
   }
@@ -122,6 +127,7 @@ bool Tests::has_tab_(Tab tab) const {
 
 /// The microphones and the LEDs only run while their test is shown
 void Tests::leave_tab_() {
+  this->motor_recorder_.stop();
   if (this->tab_ == Tab::MICROPHONE)
     this->microphones_.stop();
   if (this->tab_ == Tab::LIGHTS)
@@ -304,7 +310,48 @@ bool Tests::on_lights_command_(const std::string &command) {
   return false;
 }
 
-/// "motor_check", or a word and a value: "motor_type linear", "motor_play 24", "motor_short 24", "motor_long 14"
+/// {"name": "點一下", "brake": "normal", "steps": [[100, 10], [0, 60]]}: for each step the strength in % and the time in ms
+static bool read_waveform(JsonObject item, Waveform &waveform) {
+  const std::string name = item["name"] | "", brake = item["brake"] | "";
+  size_t kind = 0;
+  while (kind < std::size(BRAKE_KEYS) && brake != BRAKE_KEYS[kind])
+    kind++;
+  JsonArray steps = item["steps"];
+  if (kind == std::size(BRAKE_KEYS) || name.size() >= sizeof(waveform.name) || steps.size() > Waveform::MAX_STEPS)
+    return false;
+  std::copy(name.begin(), name.end(), waveform.name);
+  waveform.brake = static_cast<Waveform::Brake>(kind);
+  waveform.count = 0;
+  for (JsonArray step : steps) {
+    const int strength = step[0] | -101, ms = step[1] | 0;
+    if (strength < -100 || strength > 100 || ms < 1 || ms > Waveform::MAX_MS)
+      return false;
+    waveform.steps[waveform.count++] = {static_cast<int8_t>(strength), static_cast<uint16_t>(ms)};
+  }
+  return waveform.is_valid();
+}
+
+/// {"short": 24, "long": 128, "customs": [...]}. Changes nothing when a part of it is wrong.
+static bool read_vibrations(JsonObject root, Motor &motor) {
+  Motor read(nullptr);
+  JsonArray customs = root["customs"];
+  if (customs.size() > Waveforms::MAX)
+    return false;
+  for (JsonObject item : customs) {
+    if (!read_waveform(item, read.waveforms.list[read.waveforms.count++]))
+      return false;
+  }
+  const int short_effect = root["short"] | 0, long_effect = root["long"] | 0;
+  if (!read.can_play(short_effect) || !read.can_play(long_effect))
+    return false;
+  motor.waveforms = read.waveforms;
+  motor.settings.short_effect = short_effect;
+  motor.settings.long_effect = long_effect;
+  return true;
+}
+
+/// "motor_check", or a word and a value: "motor_type linear", "motor_play 24", "motor_record 24" (plays it and listens),
+/// "motor_set " and read_vibrations()
 bool Tests::on_motor_command_(const std::string &command) {
   if (this->motor_ == nullptr || this->motor_->is_checking())
     return false;
@@ -322,19 +369,24 @@ bool Tests::on_motor_command_(const std::string &command) {
     this->save_motor_();
     return true;
   }
+  if (word == "motor_set") {
+    if (!json::parse_json(value, [this](JsonObject root) { return read_vibrations(root, *this->motor_); }))
+      return false;
+    this->save_motor_();
+    return true;
+  }
   const int effect = std::atoi(value.c_str());
-  if (effect < 1 || effect > Motor::MAX_EFFECT)
+  if (!this->motor_->can_play(effect))
     return false;
-  if (word == "motor_short") {
-    this->motor_->settings.short_effect = effect;
-  } else if (word == "motor_long") {
-    this->motor_->settings.long_effect = effect;
-  } else if (word != "motor_play") {
-    return false;
+  if (word == "motor_record" && this->has_microphone_ && this->tab_ == Tab::VIBRATION &&
+      !this->motor_recorder_.is_running()) {
+    this->motor_recorder_.start(this->motor_, effect, millis());
+    return true;
   }
   if (word != "motor_play")
-    this->save_motor_();
+    return false;
   this->motor_->play(effect);
+  this->ui_.set_message(Tab::VIBRATION, tr(Text::HARDWARE_TEST_VIBRATION_PLAYING));
   return true;
 }
 
@@ -414,6 +466,32 @@ std::string Tests::to_json() const {
     item["calibrated"] = motor.settings.calibrated;
     item["short"] = motor.settings.short_effect;
     item["long"] = motor.settings.long_effect;
+    JsonArray customs = item["customs"].to<JsonArray>();
+    for (int i = 0; i < motor.waveforms.count; i++) {
+      const Waveform &waveform = motor.waveforms.list[i];
+      JsonObject custom = customs.add<JsonObject>();
+      custom["name"] = std::string(waveform.name);
+      custom["brake"] = BRAKE_KEYS[static_cast<uint8_t>(waveform.brake)];
+      JsonArray steps = custom["steps"].to<JsonArray>();
+      for (int j = 0; j < waveform.count; j++) {
+        JsonArray step = steps.add<JsonArray>();
+        step.add(waveform.steps[j].strength);
+        step.add(waveform.steps[j].ms);
+      }
+    }
+    item["can_push_back"] = motor.can_push_back();
+    if (this->has_microphone_ && this->tab_ == Tab::VIBRATION) {
+      static const char *const STATES[] = {"idle", "recording", "recording", "done", "failed"};
+      JsonObject recording = item["recording"].to<JsonObject>();
+      recording["state"] = STATES[static_cast<uint8_t>(this->motor_recorder_.state())];
+      if (this->motor_recorder_.state() == MotorRecorder::State::DONE) {
+        recording["rate"] = Microphones::CAPTURE_HZ;
+        recording["loudness"] = this->motor_recorder_.loudness();
+        JsonArray samples = recording["samples"].to<JsonArray>();
+        for (int i = 0; i < Microphones::CAPTURE_SAMPLES; i++)
+          samples.add(this->motor_recorder_.sample(i));
+      }
+    }
     JsonArray measured = item["hz"].to<JsonArray>();
     for (int i = 0; i < Motor::GUESSES; i++)
       measured.add(motor.measured(i));

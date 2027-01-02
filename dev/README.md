@@ -9,7 +9,7 @@
 | `test_shade.py` | The same for the pull-down shade: its items, timers and the settings on the device |
 | `test_knob_switch.cpp` | Checks how the steps of the knob are counted |
 | `test_gesture.cpp` | Checks how taps, holds, swipes and drags are told apart |
-| `test_motor.cpp` | Checks how the kind of vibration motor is found |
+| `test_motor.cpp` | Checks how the kind of vibration motor is found, and the timing of the custom vibration |
 | `test_beam.cpp` | Checks when a picture is sent, so that it does not tear |
 | `test_sounds.cpp` | Checks the sounds of the device. With a folder, it also writes them as WAV files to listen to |
 | `test_states.cpp` | Checks how the states, lists and dates of Home Assistant are read |

@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import { type Browser, chromium, type Page } from "playwright";
 import type { Command, Debug, Measured } from "../src/debug/api";
-import type { State, Tab } from "../src/hardware-test/api";
+import type { Custom, State, Tab, Vibrations } from "../src/hardware-test/api";
 import type { DeviceError, Status } from "../src/settings/api";
 import type { Config, Timer } from "../src/settings/model";
 import type { Command as LibraryCommand, Library } from "../src/ui-library/api";
@@ -24,7 +25,7 @@ const newState = (): State => ({
   battery: { state: "battery", mv: 3900, percent: 70 },
   sd_card: { state: "idle" },
   lights: { mode: "one_by_one", count: 13, current: 2 },
-  motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, short: 1, long: 14, hz: [170, 171] },
+  motor: { ready: true, checking: false, result: "linear", type: "linear", calibrated: true, can_push_back: true, short: 1, long: 14, customs: [{ name: "點一下", brake: "normal", steps: [[100, 10]] }], hz: [170, 171] },
 });
 
 const newConfig = (): Config => ({
@@ -96,6 +97,7 @@ const server = createServer((request, answer) => {
       if (body === "start") testing = true;
       if (body === "stop") testing = false;
       if (body.startsWith("show ")) state.tab = body.slice(5) as Tab;
+      if (body.startsWith("motor_set ")) Object.assign(state.motor!, JSON.parse(body.slice(10)));
       answer.end();
     });
   } else if (request.url === "/update" || (request.url === "/api/status" && request.method === "POST")) {
@@ -703,14 +705,132 @@ test("display: patterns, brightness and how pictures are sent", async () => {
 
 test("vibration: both lengths and the motor", async () => {
   await show("vibration");
-  await press("短震動", "vibrate_short");
-  await press("長震動", "vibrate_long");
+  await press("測試短震動", "vibrate_short");
+  await press("測試長震動", "vibrate_long");
   await press("檢查馬達", "motor_check");
   await has("#motor", "量到 170 Hz 和 171 Hz");
   await page.getByLabel("種類").selectOption("rotating");
   await sent("motor_type rotating");
-  await page.locator("#motor").getByLabel("短震動").selectOption("7");
-  await sent("motor_short 7");
+  assert.equal(await page.locator("#motor-short option").count(), 124, "123 effects and a custom one");
+  commands = [];
+  await page.getByLabel("短震動", { exact: true }).selectOption("7");
+  await hasVibrations({ short: 7, long: 14 });
+  await page.getByLabel("長震動", { exact: true }).selectOption("點一下");
+  await hasVibrations({ short: 7, long: 128 });
+  assert.ok(commands.every((command) => command.startsWith("motor_set ")), "choosing does not vibrate");
+});
+
+/** The device has these vibrations now */
+async function hasVibrations(part: Partial<Vibrations>) {
+  const now = () => Object.fromEntries(Object.keys(part).map((key) => [key, state.motor![key as keyof Vibrations]]));
+  for (let i = 0; i < 100 && !isDeepStrictEqual(now(), part); i++) await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(now(), part);
+}
+const custom = (n: number) => page.getByRole("group", { name: `自訂 ${n}` });
+const step = (n: number) => page.getByRole("group", { name: `第 ${n} 段` });
+const click = (name: string) => page.locator("#test-panel").getByRole("button", { name, exact: true }).click();
+
+test("vibration: custom ones", async () => {
+  await show("vibration");
+  await has("#swing", "擺動一次約 5.9 ms");
+  await custom(1).getByRole("button", { name: "測試" }).click();
+  await sent("motor_play 128");
+
+  // A second one starts as a copy of the first
+  await custom(1).getByRole("button", { name: "編輯" }).click();
+  await click("複製成新的一組");
+  await page.getByLabel("名稱").fill("輕點");
+  await page.getByLabel("力道").fill("60");
+  await page.getByLabel("煞車").selectOption("strong");
+  await click("加一段");
+  await step(2).getByLabel("力道").fill("0");
+  await step(2).getByLabel("時間").fill("9999");
+  await custom(2).getByRole("button", { name: "測試" }).click();
+  await sent("motor_play 129");
+  const first: Custom = { name: "點一下", brake: "normal", steps: [[100, 10]] };
+  const second: Custom = { name: "輕點", brake: "strong", steps: [[60, 10], [0, 500]] };
+  await hasVibrations({ customs: [first, second] });
+  assert.equal(commands.at(-1), "motor_play 129", "everything is saved before it plays");
+
+  // The used one cannot be deleted, and it moves up when the first one is deleted
+  await page.getByLabel("短震動", { exact: true }).selectOption("輕點");
+  assert.ok(await page.getByRole("button", { name: "使用中，不能刪除" }).isDisabled());
+  await custom(1).getByRole("button", { name: "編輯" }).click();
+  await click("刪除這組");
+  await hasVibrations({ short: 128, customs: [second] });
+
+  // A change from another page, and a motor that cannot brake
+  state.motor = { ...state.motor!, type: "rotating", customs: [{ name: "別頁", brake: "off", steps: [[30, 20]] }] };
+  await has("#customs", "別頁");
+  await custom(1).getByRole("button", { name: "編輯" }).click();
+  assert.equal(await page.getByLabel("煞車").isVisible(), false);
+});
+
+test("vibration: pushing back", async () => {
+  await show("vibration");
+  await custom(1).getByRole("button", { name: "編輯" }).click();
+  await page.getByLabel("煞車").selectOption("manual");
+  await hasVibrations({ customs: [{ name: "點一下", brake: "manual", steps: [[100, 10], [-100, 9]] }] });
+  await page.getByLabel("煞車").selectOption("normal");
+  await hasVibrations({ customs: [{ name: "點一下", brake: "normal", steps: [[100, 10], [0, 9]] }] });
+  // A new one swings once and back, at the frequency of the motor
+  await custom(1).getByRole("button", { name: "收起" }).click();
+  await click("加一組");
+  await hasVibrations({ customs: [state.motor!.customs[0], { name: "", brake: "manual", steps: [[100, 6], [-100, 5]] }] });
+});
+
+test("vibration: how long the motor moves", async () => {
+  // 40 ms of 170 Hz that get quieter to 20 %, after some noise
+  const samples = Array.from({ length: 800 }, (_, i) => {
+    const ms = (i - 200) / 2;
+    return Math.round(ms < 0 ? (i % 3) - 1 : 100 * Math.exp((-ms / 40) * Math.log(5)) * Math.cos((2 * Math.PI * 170 * ms) / 1000));
+  });
+  state.motor!.recording = { state: "idle" };
+  await show("vibration");
+  await custom(1).getByRole("button", { name: "測試" }).click();
+  await page.click("#record");
+  await sent("motor_record 128");
+  state.motor!.recording = { state: "recording" };
+  await has("#record-message", "錄音中");
+  state.motor!.recording = { state: "done", rate: 2000, loudness: 10000, samples };
+  await has("#recordings", "點一下");
+  const [, ms, swings] = /約 (\d+) ms，約晃了 (\d+) 下/.exec(await page.textContent("#recordings") ?? "")!.map(Number);
+  assert.ok(Math.abs(ms - 40) <= 4 && Math.abs(swings - 7) <= 1, `${ms} ms, ${swings}`);
+  await page.click("#record");
+  state.motor!.recording = { state: "recording" };
+  await has("#record-message", "錄音中");
+  state.motor!.recording = { state: "failed" };
+  await has("#record-message", "沒有錄到聲音");
+});
+
+test("vibration: export and import", async () => {
+  await show("vibration");
+  const [download] = await Promise.all([page.waitForEvent("download"), click("匯出")]);
+  const content = readFileSync(await download.path(), "utf8");
+  const { customs } = newState().motor!;
+  assert.deepEqual(JSON.parse(content), { format: "knobremote-vibration", version: 1, motor: { type: "linear", hz: 171 }, short: 1, long: 14, customs });
+
+  const choose = (text: string) => page.setInputFiles("#import-file", { name: "vibration.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  for (const [text, reason] of [["oops", "這不是 JSON 檔案"], ["{}", "這不是震動設定的檔案"], [content.replace('"short": 1,', '"short": 129,'), "短震動或長震動不正確"],
+    [content.replace("100,", "101,"), "第 1 組自訂震動不正確"]]) {
+    await choose(text);
+    await has("#file-message", reason);
+  }
+  await hasVibrations({ short: 1, long: 14, customs });
+  assert.ok(!commands.some((command) => command.startsWith("motor_set ")), "a wrong file changes nothing");
+
+  await choose(content.replace('"linear"', '"rotating"').replace('"short": 1,', '"short": 128,').replace("點一下", "別塊板子"));
+  await has("#file-message", "已匯入 1 組自訂震動。這個檔案是在轉子馬達上做的");
+  await hasVibrations({ short: 128, customs: [{ ...customs[0], name: "別塊板子" }] });
+  await click("復原匯入");
+  await hasVibrations({ short: 1, customs });
+});
+
+test("vibration: without a chip there are only two buttons", async () => {
+  delete state.motor;
+  await show("vibration");
+  await press("短震動", "vibrate_short");
+  assert.equal(await page.locator("#motor").isVisible(), false);
 });
 
 test("speaker: plays and shows a failure", async () => {

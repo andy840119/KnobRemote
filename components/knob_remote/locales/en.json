@@ -168,6 +168,7 @@
     "vibration": {
       "short": "Short",
       "long": "Long",
+      "playing": "Playing",
       "checking": "Checking",
       "checked": "Checked"
     },

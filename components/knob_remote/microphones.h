@@ -11,7 +11,7 @@
 
 namespace esphome::knob_remote {
 
-/// Measures how loud the two microphones are. Nothing is recorded or sent.
+/// Measures how loud the two microphones are. Only capture() keeps the sound, for a moment and up to 1 kHz.
 /// The microphones only run between start() and stop(). Without them (simulator) it makes up a level.
 class Microphones {
  public:
@@ -32,6 +32,12 @@ class Microphones {
   /// 0 is left, 1 is right. dB below the loudest possible sound, so 0 or less.
   float level(int channel) const { return this->levels_[channel]; }
 
+  static constexpr int CAPTURE_HZ = 2000, CAPTURE_SAMPLES = 800;
+  /// Starts to keep the sound of both microphones together. Only while they run.
+  void capture() { this->captured_ = 0; }
+  bool is_captured() const { return this->captured_ == CAPTURE_SAMPLES; }
+  const int32_t *samples() const { return this->samples_; }
+
  protected:
   static constexpr uint32_t WINDOW_MS = 100;
   static constexpr uint32_t TIMEOUT_MS = 3000;
@@ -48,9 +54,13 @@ class Microphones {
   int64_t sum_[2]{};
   double energy_[2]{};
   uint32_t frames_{0};
+  int64_t capture_sum_{0};
+  uint32_t capture_frames_{0};
   // From that task to loop()
   std::atomic<float> measured_[2]{SILENCE_DB, SILENCE_DB};
   std::atomic<bool> fresh_{false};
+  int32_t samples_[CAPTURE_SAMPLES]{};
+  std::atomic<int> captured_{CAPTURE_SAMPLES};
 };
 
 }  // namespace esphome::knob_remote
